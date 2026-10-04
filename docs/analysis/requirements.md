@@ -1,234 +1,232 @@
-# Requirements — Phineas (Gestion des opérations en concession automobile)
+# Requirements — Phineas (Dealership Operations Management)
 
-> **Client :** Phineas — Représentant : Mehdi Zalai (mehdizalai@gmail.com)
-> **Dernière mise à jour :** 2026-09-27
-
----
-
-## Table des matières
-
-- [1. Contexte et objectifs](#1-contexte-et-objectifs)
-- [2. Portée du projet](#2-portée-du-projet)
-- [3. Acteurs et rôles](#3-acteurs-et-rôles)
-- [4. Exigences fonctionnelles](#4-exigences-fonctionnelles)
-- [5. Règles métier (proposées)](#5-règles-métier-proposées)
-- [6. Exigences non fonctionnelles](#6-exigences-non-fonctionnelles)
-- [7. Contraintes techniques](#7-contraintes-techniques)
-- [8. Sécurité et confidentialité](#8-sécurité-et-confidentialité)
-- [9. Multilinguisme](#9-multilinguisme)
-- [10. Priorisation (MoSCoW)](#10-priorisation-moscow)
-- [11. Hypothèses et questions ouvertes pour le client](#11-hypothèses-et-questions-ouvertes-pour-le-client)
-- [12. Références](#12-références)
+> **Client:** Phineas — Representative: Mehdi Zalai (mehdizalai@gmail.com)
+> **Last updated:** 2026-09-27
 
 ---
 
-## 1. Contexte et objectifs
+## Table of Contents
 
-Phineas est une concession automobile qui souhaite centraliser la gestion de ses opérations de vente et de financement (F&A) dans une application web unique. Actuellement, la recherche d'un véhicule physique ou d'un dossier client repose sur des processus manuels/dispersés, ce qui fait perdre du temps aux équipes et augmente le risque d'erreurs sur des données sensibles (dossiers financiers).
-
-Objectifs principaux :
-
-- Centraliser les opérations des départements des ventes et du financement (F&A)
-- Réduire les pertes de temps liées à la recherche physique des véhicules ou des dossiers, notamment via un système de suivi par codes QR
-- Garantir la sécurité et la confidentialité des données financières des clients (RBAC, piste d'audit, conformité Loi 25)
-- Automatiser une partie de la création de contenu marketing (génération de description de véhicule assistée par IA)
-
----
-
-## 2. Portée du projet
-
-### 2.1 Dans le périmètre
-
-- Gestion CRUD de l'inventaire de véhicules
-- Suivi du cycle de vie d'un véhicule via code QR (génération, scan, changement de statut)
-- Tableau de bord mis à jour en temps réel (SignalR) lors d'un changement de statut
-- Gestion documentaire sécurisée (documents liés à un client et/ou un véhicule, contrôle d'accès par rôle, piste d'audit)
-- Authentification et autorisation basées sur les rôles (ASP.NET Core Identity, puis Duende IdentityServer + JWT)
-- Génération assistée par IA de descriptions de véhicules pour la vente, avec relecture obligatoire par l'utilisateur
-- Exposition progressive de certaines fonctionnalités via une Web API documentée (Swagger/OpenAPI), consommée par des interfaces React
-- Interface multilingue (FR/EN/ES)
-
-### 2.2 Hors périmètre
-
-- Place de marché publique multi-concessionnaires — l'application reste interne à une seule concession
-- Intégration comptable ou de paie complète (facturation détaillée, comptabilité) — seul le suivi des transactions liées aux véhicules est visé
-- Application mobile native — l'interface de scan QR est web responsive
-- Intégration avec un DMS (Dealer Management System) tiers existant, sauf validation contraire avec l'enseignant
-
-### 2.3 Extensions créatives proposées par l'équipe
-
-_À compléter une fois les fonctionnalités de la section 4 livrées. Toute extension doit être présentée à l'enseignant/au client et documentée dans le backlog avant d'être développée._
-
-Exemples de pistes possibles (à valider, non confirmées) :
-- Notifications par courriel lors d'un changement de statut critique
-- Export PDF d'une fiche véhicule
-- Statistiques/tableau de bord analytique pour le directeur des ventes
+- [1. Context and Objectives](#1-context-and-objectives)
+- [2. Project Scope](#2-project-scope)
+- [3. Actors and Roles](#3-actors-and-roles)
+- [4. Functional Requirements](#4-functional-requirements)
+- [5. Business Rules (Proposed)](#5-business-rules-proposed)
+- [6. Non-Functional Requirements](#6-non-functional-requirements)
+- [7. Technical Constraints](#7-technical-constraints)
+- [8. Security and Confidentiality](#8-security-and-confidentiality)
+- [9. Multilingual Support](#9-multilingual-support)
+- [10. Prioritization (MoSCoW)](#10-prioritization-moscow)
+- [11. Assumptions and Open Questions for the Client](#11-assumptions-and-open-questions-for-the-client)
+- [12. References](#12-references)
 
 ---
 
-## 3. Acteurs et rôles
+## 1. Context and Objectives
 
-| Rôle | Description | Accès / Droits principaux |
+Phineas is a car dealership that wants to centralize its sales and financing (F&A) operations into a single web application. Currently, locating a physical vehicle or a client file relies on manual, scattered processes, which wastes staff time and increases the risk of errors on sensitive data (financing files).
+
+Main objectives:
+
+- Centralize operations across the sales and financing (F&A) departments
+- Reduce time lost searching for vehicles or physical files, notably through a QR code tracking system
+- Guarantee the security and confidentiality of clients' financial data (RBAC, audit trail, Law 25 compliance)
+- Automate part of the marketing content creation process (AI-assisted vehicle description generation)
+
+---
+
+## 2. Project Scope
+
+### 2.1 In Scope
+
+- CRUD management of vehicle inventory
+- Tracking a vehicle's lifecycle via QR code (generation, scan, status change)
+- Real-time dashboard updates (SignalR) upon a status change
+- Secure document management (documents linked to a client and/or vehicle, role-based access control, audit trail)
+- Role-based authentication and authorization (ASP.NET Core Identity, then Duende IdentityServer + JWT)
+- AI-assisted generation of vehicle descriptions for sale, with mandatory user review
+- Progressive exposure of certain features via a documented Web API (Swagger/OpenAPI), consumed by React interfaces
+- Multilingual interface (FR/EN/ES)
+
+### 2.2 Out of Scope
+
+- Public multi-dealer marketplace — the application remains internal to a single dealership
+- Full accounting or payroll integration (detailed invoicing, accounting) — only vehicle-related transaction tracking is targeted
+- Native mobile application — the QR scan interface is web-responsive
+- Integration with a third-party DMS (Dealer Management System), unless otherwise approved by the instructor
+
+### 2.3 Creative Extensions Proposed by the Team
+
+_To be completed once the features in Section 4 are delivered. Any extension must be presented to the instructor/client and documented in the backlog before being developed._
+
+Possible directions (to be validated, not confirmed):
+- Email notifications on a critical status change
+- PDF export of a vehicle sheet
+- Analytics dashboard for the sales director
+
+---
+
+## 3. Actors and Roles
+
+| Role | Description | Main Access / Rights |
 |---|---|---|
-| Directeur des ventes / F&A | Gère l'équipe et supervise les opérations | Accès à l'ensemble des dossiers de financement, approbation des transactions, suivi de l'inventaire global |
-| Conseiller aux ventes | Gère la relation client et les annonces | Création des profils clients, génération des annonces via l'IA, téléversement des documents de base, scan des QR |
-| Mécanicien / Préparateur | Gère la préparation physique des véhicules | Scan des QR pour mise à jour de statut, accès limité aux fiches techniques |
+| Sales / F&A Director | Manages the team and oversees operations | Access to all financing files, transaction approval, oversight of global inventory |
+| Sales Advisor | Manages client relationships and listings | Creates client profiles, generates AI listings, uploads base documents, scans QR codes |
+| Mechanic / Preparer | Handles physical vehicle preparation | Scans QR codes to update status, limited access to technical sheets |
 
-**Remarque :** le cahier des charges ne mentionne pas de rôle "Administrateur système" distinct. À décider en équipe si un rôle technique séparé est nécessaire (ex. gestion des comptes utilisateurs), ou si cette responsabilité reste au Directeur.
-
----
-
-## 4. Exigences fonctionnelles
-
-> Le détail (acteurs, scénarios, préconditions/postconditions) est développé dans `use-cases.md`. Cette section liste les capacités attendues telles que décrites au client.
-
-### 4.1 Gestion de l'inventaire et opérations CRUD
-- Créer, consulter, modifier et supprimer les véhicules selon les droits de l'utilisateur
-- Conserver les caractéristiques nécessaires au suivi et à la génération d'annonces (marque, modèle, année, kilométrage, etc.)
-- Permettre la recherche et la consultation de l'inventaire
-
-### 4.2 Suivi par codes QR
-- Générer un code QR unique lors de l'ajout d'un véhicule
-- Fournir une interface web/mobile permettant de scanner le code et d'identifier le véhicule
-- Permettre à un utilisateur autorisé de modifier le statut (ex. *Inspection terminée*, *Nettoyage en cours*)
-
-### 4.3 Temps réel (SignalR — obligatoire)
-- Après un changement de statut, mettre à jour instantanément le tableau de bord des utilisateurs connectés
-- Démontrer une véritable communication serveur-client en temps réel (pas de polling)
-
-### 4.4 Gestion documentaire sécurisée
-- Téléverser des documents avec validation des formats (PDF, images)
-- Associer strictement les documents aux dossiers clients et/ou véhicules
-- Restreindre l'accès aux documents financiers selon les rôles
-- Prévoir une piste d'audit (qui a accédé à quel document, quand)
-
-### 4.5 Sécurité et authentification
-- ASP.NET Core Identity pour l'inscription/connexion
-- Contrôle d'accès basé sur les rôles (RBAC)
-- Authentification à deux facteurs (2FA)
-- Protection renforcée des données et documents financiers
-
-### 4.6 Générateur d'annonces IA
-- Saisir les caractéristiques de base du véhicule (marque, modèle, année, kilométrage, autres infos pertinentes)
-- Appeler une API d'IA pour générer une description destinée à la vente
-- Permettre à l'utilisateur de relire et modifier le contenu généré avant utilisation
-
-### 4.7 Web API, Swagger et React
-- Exposer certaines fonctionnalités sous forme d'API REST documentée avec Swagger, après la version MVC/Razor et SignalR
-- Faire évoluer certaines interfaces vers React (particulièrement recommandé pour le scan QR et les interfaces interactives)
-
-### 4.8 Sécurité avancée
-- Sécuriser l'architecture API/React avec Duende IdentityServer et JWT, après la mise en place d'ASP.NET Core Identity
-
-### 4.9 Multilinguisme
-- Application disponible au minimum en français (FR), anglais (EN) et espagnol (ES)
-- Changement de langue facile pour l'utilisateur
-- Localisation des libellés, menus, messages de validation et contenus principaux
-- Utilisation des mécanismes natifs d'internationalisation/localisation d'ASP.NET Core
+**Note:** The client brief does not mention a separate "System Administrator" role. To be decided by the team whether a dedicated technical role is needed (e.g. user account management), or whether this responsibility stays with the Director.
 
 ---
 
-## 5. Règles métier (proposées)
+## 4. Functional Requirements
 
-Le client ne fournit pas de règles métier détaillées ; les règles ci-dessous sont **proposées par l'équipe** et doivent être validées avant implémentation.
+> Details (actors, scenarios, pre/postconditions) are developed in `use-cases.md`. This section lists the capabilities expected as described by the client.
 
-| # | Règle proposée | Justification |
+### 4.1 Inventory Management and CRUD Operations
+- Create, view, edit, and delete vehicles according to user permissions
+- Retain the characteristics needed for tracking and listing generation (make, model, year, mileage, etc.)
+- Allow searching and browsing the inventory
+
+### 4.2 QR Code Tracking
+- Generate a unique QR code when a vehicle is added
+- Provide a web/mobile interface to scan the code and identify the vehicle
+- Allow an authorized user to update the status (e.g. *Inspection completed*, *Cleaning in progress*)
+
+### 4.3 Real-Time Updates (SignalR — mandatory)
+- After a status change, instantly update the dashboard for connected users
+- Demonstrate genuine server-client real-time communication (no polling)
+
+### 4.4 Secure Document Management
+- Upload documents with format validation (PDF, images)
+- Strictly associate documents with client and/or vehicle files
+- Restrict access to financial documents based on roles
+- Maintain an audit trail (who accessed which document, when)
+
+### 4.5 Security and Authentication
+- ASP.NET Core Identity for registration/login
+- Role-based access control (RBAC)
+- Two-factor authentication (2FA)
+- Enhanced protection for financial data and documents
+
+### 4.6 AI Listing Generator
+- Enter the vehicle's basic characteristics (make, model, year, mileage, other relevant info)
+- Call an AI API to generate a sales-oriented description
+- Allow the user to review and edit the generated content before use
+
+### 4.7 Web API, Swagger, and React
+- Expose certain features as a documented REST API with Swagger, after the MVC/Razor and SignalR version
+- Evolve certain interfaces toward React (particularly recommended for QR scanning and interactive interfaces)
+
+### 4.8 Advanced Security
+- Secure the API/React architecture with Duende IdentityServer and JWT, after ASP.NET Core Identity is in place
+
+### 4.9 Multilingual Support
+- Application available at minimum in French (FR), English (EN), and Spanish (ES)
+- Easy language switching for the user
+- Localization of labels, menus, validation messages, and main content
+- Use of ASP.NET Core's native internationalization/localization mechanisms
+
+---
+
+## 5. Business Rules (Proposed)
+
+The client does not provide detailed business rules; the rules below are **proposed by the team** and must be validated before implementation.
+
+| # | Proposed Rule | Justification |
 |---|---|---|
-| RG-01 | Un véhicule possède un cycle de statuts défini (ex. `En inspection → Nettoyage → Disponible → Réservé → Vendu`) | Nécessaire pour que SignalR notifie des transitions cohérentes |
-| RG-02 | Seul un Mécanicien/Préparateur ou un rôle supérieur peut modifier le statut d'un véhicule via scan QR | Cahier des charges, section 4.B |
-| RG-03 | Un Mécanicien/Préparateur n'a pas accès aux dossiers financiers des clients | Cahier des charges, section 6 (RBAC) |
-| RG-04 | Toute consultation d'un document financier doit être journalisée (utilisateur, date/heure, document) | Cahier des charges, section 4.D et 6 |
-| RG-05 | Un document ne peut être téléversé que dans un format PDF ou image (jpg/png), avec une taille maximale à définir | Cahier des charges, section 4.D |
-| RG-06 | Le contenu généré par l'IA ne peut pas être publié tel quel : une validation/édition humaine est obligatoire | Cahier des charges, section 4.F |
+| RG-01 | A vehicle follows a defined status cycle (e.g. `In Inspection → Cleaning → Available → Reserved → Sold`) | Needed so SignalR notifies consistent transitions |
+| RG-02 | Only a Mechanic/Preparer or a higher role can update a vehicle's status via QR scan | Client brief, section 4.B |
+| RG-03 | A Mechanic/Preparer does not have access to clients' financial files | Client brief, section 6 (RBAC) |
+| RG-04 | Any access to a financial document must be logged (user, date/time, document) | Client brief, sections 4.D and 6 |
+| RG-05 | A document can only be uploaded in PDF or image format (jpg/png), with a maximum size to be defined | Client brief, section 4.D |
+| RG-06 | AI-generated content cannot be published as-is: human review/editing is mandatory | Client brief, section 4.F |
 
-_À enrichir/ajuster pendant l'analyse et à faire valider par le client si un doute subsiste._
+_To be refined/adjusted during analysis and validated with the client if any doubt remains._
 
 ---
 
-## 6. Exigences non fonctionnelles
+## 6. Non-Functional Requirements
 
-| Catégorie | Exigence |
+| Category | Requirement |
 |---|---|
-| Performance | Mise à jour du tableau de bord en temps quasi réel (< quelques secondes) après un changement de statut |
-| Disponibilité | Application utilisable pendant les heures d'ouverture de la concession (pas d'exigence 24/7 formalisée par le client — à clarifier) |
-| Utilisabilité | Interface responsive ; scan QR utilisable depuis un navigateur mobile sans application native |
-| Maintenabilité | Respect des conventions du `CONTRIBUTING.md` ; couverture de tests ≥ 70 % (SonarQube) |
-| Scalabilité | Non spécifiée par le client — hypothèse : usage interne à une seule concession, volumétrie modeste |
-| Auditabilité | Piste d'audit obligatoire sur les accès aux documents sensibles |
-| Conformité légale | Loi 25 du Québec sur les renseignements personnels |
+| Performance | Near real-time dashboard update (within a few seconds) after a status change |
+| Availability | Application usable during dealership business hours (no formal 24/7 requirement from the client — to be clarified) |
+| Usability | Responsive interface; QR scanning usable from a mobile browser without a native app |
+| Maintainability | Compliance with `CONTRIBUTING.md` conventions; test coverage ≥ 70% (SonarQube) |
+| Scalability | Not specified by the client — assumption: internal use within a single dealership, modest volume |
+| Auditability | Mandatory audit trail for access to sensitive documents |
+| Legal Compliance | Québec's Law 25 on personal information |
 
 ---
 
-## 7. Contraintes techniques
+## 7. Technical Constraints
 
-| Couche | Technologie imposée | Rôle |
+| Layer | Required Technology | Role |
 |---|---|---|
-| Backend (v1) | ASP.NET Core MVC + Razor | Première version du backend, interfaces dynamiques initiales |
-| Persistance | Entity Framework Core + SQL Server | Persistance, relations, LINQ, migrations, CRUD |
-| Authentification | ASP.NET Core Identity → Duende IdentityServer + JWT | Inscription, rôles, sécurité du compte, puis sécurisation avancée API/React |
-| Temps réel | SignalR (obligatoire) | Communication serveur-client en temps réel |
-| API | ASP.NET Core Web API + Swagger/OpenAPI | Endpoints REST documentés et testables |
-| Frontend (évolution) | React | Interfaces évoluées, notamment scan QR et tableau de bord |
-| IA | API d'IA externe (à choisir par l'équipe) | Génération de descriptions de véhicules |
-| CI/CD | GitLab / Azure DevOps (option) | Gestion de versions, pipeline d'intégration/déploiement |
+| Backend (v1) | React + ASP.NET Core Web API  | First version of the backend, initial dynamic interfaces |
+| Persistence | Entity Framework Core + SQL Server | Persistence, relations, LINQ, migrations, CRUD |
+| Authentication | ASP.NET Core Identity → Duende IdentityServer + JWT | Registration, roles, account security, then advanced API/React security |
+| Real-time | SignalR (mandatory) | Real-time server-client communication |
+| API | ASP.NET Core Web API + Swagger/OpenAPI | Documented, testable REST endpoints |
+| Frontend (evolution) | React | Evolved interfaces, notably QR scanning and dashboard |
+| AI | External AI API (chosen by the team) | Vehicle description generation |
+| CI/CD | GitLab / Azure DevOps (optional) | Version control, integration/deployment pipeline |
 
 ---
 
-## 8. Sécurité et confidentialité
+## 8. Security and Confidentiality
 
-- Conformité visée avec la Loi 25 du Québec pour les renseignements personnels
-- TLS/SSL pour les données en transit ; protection appropriée des documents sensibles au repos
-- Minimisation des données collectées
-- Piste d'audit pour les accès aux documents
-- RBAC strict : un Mécanicien/Préparateur ne doit pas obtenir les mêmes accès qu'un Directeur des ventes/F&A
-- 2FA activée au minimum pour les rôles ayant accès aux données financières 
-
----
-
-## 9. Multilinguisme
-
-- Langues minimales : Français (FR), Anglais (EN), Espagnol (ES)
-- Mécanisme technique : internationalisation/localisation native d'ASP.NET Core (fichiers de ressources `.resx` ou équivalent)
-- Éléments à localiser : libellés, menus, messages de validation, contenus principaux de l'interface
-- Sélecteur de langue accessible facilement (ex. en-tête de l'application)
+- Target compliance with Québec's Law 25 on personal information
+- TLS/SSL for data in transit; appropriate protection for sensitive documents at rest
+- Data minimization
+- Audit trail for document access
+- Strict RBAC: a Mechanic/Preparer must not have the same access as a Sales/F&A Director
+- 2FA enabled at minimum for roles with access to financial data
 
 ---
 
-## 10. Priorisation (MoSCoW)
+## 9. Multilingual Support
 
-| Fonctionnalité | Priorité | Justification |
+- Minimum languages: French (FR), English (EN), Spanish (ES)
+- Technical mechanism: ASP.NET Core's native internationalization/localization (`.resx` resource files or equivalent)
+- Elements to localize: labels, menus, validation messages, main interface content
+- Easily accessible language selector (e.g. in the application header)
+
+---
+
+## 10. Prioritization (MoSCoW)
+
+| Feature | Priority | Justification |
 |---|---|---|
-| CRUD Inventaire | Must | Fonctionnalité de base, socle du projet |
-| Authentification / RBAC | Must | Exigence sécurité explicite du client |
-| Suivi par QR | Must | Fonctionnalité phare demandée explicitement |
-| Temps réel (SignalR) | Must | Techno obligatoire du cours et du client |
-| Gestion documentaire sécurisée | Must | Exigence sécurité/confidentialité explicite |
-| Multilinguisme FR/EN/ES | Must | Exigence explicite section 4.I |
-| Générateur d'annonces IA | Should | Fonctionnalité différenciante mais non bloquante pour le MVP |
-| Web API + Swagger | Should | Étape planifiée après MVC/Razor (Phase 6) |
-| Migration vers React | Should | Étape planifiée après l'API (Phase 7) |
-| Duende IdentityServer + JWT | Should | Sécurité avancée, planifiée en fin de parcours (Phase 8) |
-| 2FA | Should | Mentionnée "selon progression" dans le cahier des charges |
-| CI/CD | Could | Présenté comme optionnel dans le cahier des charges |
-| Extensions créatives | Won't (pour l'instant) | À proposer seulement après livraison des fonctionnalités "Must"/"Should" |
+| Inventory CRUD | Must | Core feature, foundation of the project |
+| Authentication / RBAC | Must | Explicit client security requirement |
+| QR Tracking | Must | Flagship feature explicitly requested |
+| Real-time (SignalR) | Must | Mandatory course and client technology |
+| Secure Document Management | Must | Explicit security/confidentiality requirement |
+| Multilingual FR/EN/ES | Must | Explicit requirement, section 4.I |
+| AI Listing Generator | Should | Differentiating feature but not blocking for the MVP |
+| Web API + Swagger | Should | Step planned after MVC/Razor (Phase 6) |
+| Migration to React | Should | Step planned after the API (Phase 7) |
+| Duende IdentityServer + JWT | Should | Advanced security, planned near the end (Phase 8) |
+| 2FA | Should | Mentioned "according to progression" in the client brief |
+| CI/CD | Could | Presented as optional in the client brief |
+| Creative Extensions | Won't (for now) | To be proposed only after delivering "Must"/"Should" features |
 
 ---
 
-## 11. Hypothèses et questions ouvertes pour le client
+## 11. Assumptions and Open Questions for the Client
 
-| # | Question | Statut | Réponse du client |
+| # | Question | Status | Client Response |
 |---|---|---|---|
-| Q1 | Quels statuts précis doit suivre un véhicule ? | En attente | |
-| Q4 | La langue par defaud du site est elle prédéfini ou est ce qu'elle dépend de la langue du navigateur de l'utilisateur ? | En attente | |
-| Q5 | Quel est le périmètre de l'audit ? | En attente | |
-
-
+| Q1 | What precise statuses should a vehicle follow? | Pending | |
+| Q4 | Is the site's default language predefined, or does it depend on the user's browser language? | Pending | |
+| Q5 | What is the scope of the audit? | Pending | |
 
 ---
 
-## 12. Références
+## 12. References
 
-- Cahier des charges — Phineas, Applications Web 3 (420-G63-RO), fourni par l'enseignant D. Ahamada
+- Client Brief — Phineas, Applications Web 3 (420-G63-RO), provided by instructor D. Ahamada
 - [`use-cases.md`](./use-cases.md)
 - [`data-model.md`](../database/data-model.md)
 - [`architecture-backend.md`](../../backend/docs/architecture-backend.md)
