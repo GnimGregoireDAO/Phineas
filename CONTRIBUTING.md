@@ -15,7 +15,7 @@ Please read at least Branch naming convention, Commit message, Issue workflow be
 - [Testing Requirements](#testing-requirements)
 - [Definition of Done](#definition-of-done)
 - [Coding Standards](#coding-standards)
-- [Development Setup](#development-setup)
+- [Development Setup](#development-kxzsetup)
 
 ---
 
