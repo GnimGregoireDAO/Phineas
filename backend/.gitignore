@@ -1,0 +1,54 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww]in32/
+[Aa]rm/
+[Aa]rm64/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio and .NET tooling
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+artifacts/
+TestResults/
+*.coverage
+*.coveragexml
+
+# JetBrains IDEs
+.idea/
+*.sln.iml
+
+# Local configuration and secrets
+appsettings.Local.json
+appsettings.*.local.json
+*.secrets.json
+secrets.json
+secrets/
+*.pfx
+*.p12
+*.key
+
+# Local databases and generated data
+*.db
+*.sqlite
+*.sqlite3
+
+# NuGet packages and tool caches
+packages/
+.nuget/
+project.lock.json
+project.fragment.lock.json
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
