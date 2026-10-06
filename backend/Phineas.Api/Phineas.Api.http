@@ -1,0 +1,6 @@
+@Phineas.Api_HostAddress = http://localhost:5131
+
+GET {{Phineas.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
