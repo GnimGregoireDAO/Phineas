@@ -1,6 +1,6 @@
 # Backend Architecture — Phineas
 
-> Related documents: [`overview.md`](/docs/analysis/overview.md) · [`requirements.md`](/docs/analysis/requirements.md) · [`data-model.md`](../database/data-model.md)
+> Related documents: [`overview.md`](../overview.md) · [`requirements.md`](./requirements.md) · [`data-model.md`](../database/data-model.md) · [`component-diagram.md`](./component-diagram.md)
 
 ---
 
@@ -10,17 +10,17 @@ Phineas is built as a **decoupled architecture** with two independent codebases:
 - A **backend**: an ASP.NET Core Web API solution, exposing all business operations as REST endpoints
 - A **frontend**: a standalone React single-page application, consuming the API over HTTPS
 
-The two do not share code and communicate exclusively through HTTP (REST + SignalR). There is no server-rendered UI (Razor).
+The two do not share code and communicate exclusively through HTTP (REST + SignalR). There is no server-rendered UI (Razor). Authentication is delegated to **Clerk**, an external identity service.
 
 ## 2. Repository Structure
 
-Both codebases live in the same Git repository (monorepo), under clearly separated top-level folders, so the team can run and deploy each independently while still sharing one issue tracker and CI pipeline.
+Both codebases live in the same Git repository (monorepo), under clearly separated top-level folders.
 
 ```
 /phineas
   /backend                    → ASP.NET Core solution (see Section 5)
   /frontend                   → React application (see Section 5)
-  /docs                        → Project documentation (this folder)
+  /docs                       → Project documentation (this folder)
   .gitlab-ci.yml
 ```
 
@@ -28,18 +28,17 @@ Both codebases live in the same Git repository (monorepo), under clearly separat
 
 ```mermaid
 graph LR
-    React["React SPA<br/>(frontend)"] -->|REST / JSON over HTTPS| API["ASP.NET Core Web API<br/>(backend)"]
-    API --> Identity["ASP.NET Core Identity"]
-    Identity --> Duende["Duende IdentityServer<br/>(JWT issuance)"]
-    React -->|Bearer JWT| API
+    React["React SPA<br/>(frontend)"] -->|Sign-in / sign-up UI| Clerk["Clerk<br/>(authentication service)"]
+    Clerk -->|session JWT| React
+    React -->|REST + Bearer JWT over HTTPS| API["ASP.NET Core Web API<br/>(backend)"]
+    API -->|"validates JWT via JWKS"| Clerk
+    Clerk -.->|"webhooks: user created or updated"| API
     API --> EF["Entity Framework Core"]
-    EF --> DB[("Postgre SQL")]
+    EF --> DB[("PostgreSQL")]
     API --> SignalR["SignalR Hub<br/>(VehicleStatusHub)"]
     SignalR -.->|real-time push| React
     API -->|HTTPS| AI[["External AI API"]]
 ```
-
-> Source file for the detailed version: `docs/diagrams/architecture-diagram.md`.
 
 ## 4. Layers
 
@@ -47,139 +46,136 @@ graph LR
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| API | ASP.NET Core Web API | Exposes business operations as REST endpoints; documented via Swagger/OpenAPI; validates JWTs on protected routes |
-| Application | C# services layer | Business use cases, orchestration, validation — see "Domain vs Application" below |
+| API | ASP.NET Core Web API | REST endpoints, Swagger/OpenAPI, Clerk JWT validation, authorization policies, Clerk webhook endpoint |
+| Application | C# services layer | Business use cases, orchestration, validation |
 | Domain | Plain C# | Entities and business rules, no external dependencies |
-| Infrastructure | Entity Framework Core | ORM, migrations, LINQ queries, SignalR hub implementation |
-| Identity | ASP.NET Core Identity → Duende IdentityServer | User accounts, roles, authentication, JWT issuance |
-| Persistence |  Postgre SQL | Relational storage |
+| Infrastructure | EF Core + Npgsql | ORM, migrations, repositories, SignalR hub, AI API client |
+| Persistence | PostgreSQL | Relational storage |
 
 ### Frontend (`/frontend`)
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| UI | React (Vite + TypeScript) | All screens: inventory, QR scanning, dashboards, document management, listings |
-| Auth | OIDC client (e.g. `oidc-client-ts`) | Redirects to Duende for login, stores and refreshes the JWT |
-| State / Data | React Query | API calls, caching, real-time state sync |
-| Real-time | SignalR JS client | Subscribes to `VehicleStatusHub` for live dashboard updates |
-| i18n | `react-i18next` | FR/EN/ES translations |
+| UI | React (Vite + TypeScript) | All screens: inventory, QR scanning, dashboards, documents, listings |
+| Auth | Clerk React SDK | Sign-in/sign-up UI, session handling, token retrieval |
+| State / Data | React Query (or similar) | API calls and caching |
+| Real-time | SignalR JS client | Subscribes to `VehicleStatusHub` |
+| i18n | `react-i18next` | FR/EN/ES |
 
-### Domain vs Application — why two separate layers
+### Domain vs Application
 
-- **`Domain`** is the pure business core: entities (`Vehicle`, `Document`, `StatusHistory`, etc.), enums, and rules that belong intrinsically to an object (e.g. "a vehicle cannot go from `Sold` back to `InInspection`"). This layer has **no dependency** on EF Core, ASP.NET Core, or the database — it's plain C#.
-- **`Application`** orchestrates use cases: services that use Domain entities to carry out a full action (e.g. `VehicleService.UpdateStatusAsync()` — fetch the vehicle, check the rule, save, trigger a SignalR notification). It also holds the DTOs (the shapes actually sent/received through the API, distinct from the entities) and request validation.
+- **`Domain`**: entities (`Vehicle`, `Document`, `Listing`...), enums, value objects, domain exceptions, and rules that belong to an object (e.g. the vehicle status transitions of RG-01). No dependency on EF Core, ASP.NET Core or the database.
+- **`Application`**: orchestrates use cases (e.g. `VehicleService.UpdateStatusAsync()`), holds DTOs, validation, and the interfaces it needs (`IVehicleRepository`, `IListingGenerator`, `ICurrentUser`).
 
-In short: **Domain** defines *what a vehicle is and its rules*; **Application** defines *what happens when someone scans a QR code*.
+Rules about **who may do what** (RG-02, RG-03) are authorization concerns and live in the API/Application layer, not in the entities.
 
 ## 5. Project Structure
 
 ```
 /backend
-  /Phineas.Api                → Web API project (controllers, Program.cs, Swagger, JWT auth middleware)
-  /Phineas.Application         → Services, DTOs, validation (FluentValidation)
-  /Phineas.Domain               → Entities, enums, domain rules (no external dependencies)
-  /Phineas.Infrastructure       → EF Core DbContext, migrations, repository implementations, SignalR hub
-  /Phineas.Identity             → ASP.NET Core Identity configuration, Duende IdentityServer host/config
-  /Phineas.Tests                → Unit and integration tests
+  /Phineas.Api                → Controllers, Program.cs, Swagger, JWT auth, Clerk webhook endpoint
+  /Phineas.Application        → Services, DTOs, validation (FluentValidation), interfaces
+  /Phineas.Domain             → Entities, enums, domain exceptions (no external dependencies)
+  /Phineas.Infrastructure     → EF Core DbContext, migrations, repositories, SignalR hub, AI client
+  /Phineas.Tests              → Unit and integration tests
 
 /frontend
   /src
-    /features                   → Feature-based folders (inventory, qr-scan, dashboard, documents, listings)
-    /shared                     → Shared components, hooks, API client
-    /i18n                       → Localization resources (FR/EN/ES)
-    main.tsx
-  vite.config.ts
+    /features                 → inventory, qr-scan, dashboard, documents, listings
+    /shared                   → Shared components, hooks, API client
+    /i18n                     → FR/EN/ES resources
 ```
 
-Where entities concretely live, to make the Domain/Application split tangible:
+> There is no `Phineas.Identity` project: user accounts, credentials, sessions and 2FA are handled by Clerk.
 
-```
-/Phineas.Domain
-  /Entities
-    Vehicle.cs           ← the class itself (properties, no DB logic)
-    Document.cs
-    StatusHistory.cs
-  /Enums
-    VehicleStatus.cs
-/Phineas.Application
-  /Services
-    VehicleService.cs    ← uses Vehicle.cs to perform actions
-  /DTOs
-    VehicleDto.cs          ← what actually travels through the API
-/Phineas.Infrastructure
-  /Persistence
-    AppDbContext.cs        ← EF Core maps Vehicle.cs to a SQL table here
-    /Migrations
-```
+## 6. Authentication & Authorization (Clerk)
 
-EF Core (in `Infrastructure`) is the **only** layer that knows `Vehicle` maps to a SQL table — `Domain` has no awareness of this, which keeps business rules testable and portable.
+> The instructor approved Clerk in place of ASP.NET Core Identity + Duende IdentityServer (2026-10-09)
+**Flow**
+1. The React app uses the Clerk SDK for sign-in; Clerk returns a session JWT.
+2. React sends the JWT as `Authorization: Bearer <token>` on every API call (and on the SignalR connection).
+3. The API validates the token with `AddJwtBearer`, using Clerk's issuer and JWKS endpoint (no shared secret in the API).
+4. Authorization policies read the **role claim** and enforce RBAC.
 
-Clean Architecture dependency direction: `Api` → `Application` → `Domain`; `Infrastructure` implements interfaces defined in `Application` (dependency inversion).
+**Roles**
+- `Director`, `SalesAdvisor`, `MechanicPreparer` are stored in Clerk user metadata and exposed as a claim in the session token (custom session claims).
+- Accounts are created by the Director (invitation from Clerk dashboard/API); public sign-up is disabled, consistent with `use-cases.md`.
 
+**2FA**
+- Enabled through Clerk, required at minimum for `Director` and any role with access to financial documents (`requirements.md` section 8).
 
-## 6. API Design
+**Local user table**
+- Domain entities reference users by their Clerk ID (`ClerkUserId`, string). A minimal `AppUser` table (ClerkUserId, display name, role, preferred language) is kept in PostgreSQL and synced through Clerk **webhooks** (`user.created`, `user.updated`, `user.deleted`). This keeps audit trails and history readable even if Clerk is unreachable.
+- Webhook requests must be verified with Svix signatures.
 
-- REST conventions, resource-based routes:
-  - `GET/POST /api/v1/vehicles`
-  - `GET/PUT/DELETE /api/v1/vehicles/{id}`
-  - `POST /api/v1/vehicles/{id}/status` — update status via QR scan
+**RBAC**
+- `[Authorize(Roles = "...")]` or named policies on controllers/endpoints, matching `requirements.md` (RG-02, RG-03).
+
+## 7. API Design
+
+- Resource-based routes, URL versioning (`/api/v1/...`):
+  - `GET/POST /api/v1/vehicles`, `GET/PUT/DELETE /api/v1/vehicles/{id}`
+  - `POST /api/v1/vehicles/{id}/status`
   - `GET/POST /api/v1/documents`
-  - `POST /api/v1/listings/generate` — AI listing generation
+  - `POST /api/v1/listings/generate`
   - `POST /api/v1/transactions/{id}/approve` / `/reject`
-- **Versioning:** URL-based (`/api/v1/...`)
-- Documented via **Swagger/OpenAPI**, available at `/swagger` in development only
-- Standard HTTP status codes (200/201/204 success, 400 validation, 401/403 auth, 404 not found, 409 conflict)
+  - `POST /api/v1/webhooks/clerk` (anonymous, signature-verified)
+- Swagger/OpenAPI at `/swagger` in development only
+- Standard HTTP status codes and a consistent error shape:
+  ```json
+  { "error": "ValidationError", "message": "One or more fields are invalid.",
+    "details": [ { "field": "mileage", "issue": "must be a positive number" } ] }
+  ```
 
-## 7. Real-Time Communication (SignalR)
+## 8. Real-Time Communication (SignalR)
 
-- Hub: **`VehicleStatusHub`**, mapped at `/hubs/vehicle-status`
-- Flow: user updates a vehicle's status (via QR scan or inventory screen) → API persists the change via EF Core → API calls `hubContext.Clients.All.SendAsync("VehicleStatusChanged", payload)` → React dashboard, subscribed via the SignalR JS client, updates instantly
-- Clients reconnect automatically on connection loss; the React app shows a "reconnecting" indicator in the meantime
-- No polling — genuine push-based communication, as required by the course
+- Hub `VehicleStatusHub` at `/hubs/vehicle-status`, authenticated with the same Clerk JWT (passed as `access_token` query parameter for WebSockets)
+- Flow: status update → API persists via EF Core → `SendAsync("VehicleStatusChanged", payload)` → React dashboards update instantly
+- Automatic reconnect with a "reconnecting" indicator; no polling
 
-## 8. Data Access
+## 9. Data Access
 
-- Entity Framework Core, Code-First with migrations
-- See [`data-model.md`](/data-model.md) for entities, relationships, and cardinalities
-- Migrations tracked in source control (`/backend/Phineas.Infrastructure/Migrations`); applied via `dotnet ef database update`
-- Repository pattern used in `Infrastructure`, with interfaces defined in `Application`, to keep business logic testable without a live database
+- EF Core Code-First with migrations, PostgreSQL via `Npgsql.EntityFrameworkCore.PostgreSQL`
+- Entities, relationships and cardinalities: see [`data-model.md`](../database/data-model.md)
+- Repository interfaces in `Application`, implementations in `Infrastructure`
 
 ## 10. External Integrations
 
 | Integration | Purpose | Notes |
 |---|---|---|
-| AI API | Generates vehicle listing descriptions | Provider will be confirmed by the team — called server-side from `Phineas.Api`, never directly from the React client, to keep API keys off the frontend |
+| Clerk | Authentication, accounts, 2FA | Approved by instructor; webhooks + JWT validation |
+| AI API | Vehicle listing generation | Provider TBD; called server-side only to keep keys off the frontend |
 
 ## 11. Security Considerations
 
-- All traffic over HTTPS/TLS, enforced via `UseHttpsRedirection()` and HSTS in production
-- CORS restricted to the frontend's origin(s) (e.g. `https://phineas.app` in production, `http://localhost:5173` in development)
-- Financial documents: access restricted by role + every access logged in an audit trail table (see `requirements.md` RG-04)
-- Secrets (SQL connection string, AI API key, Duende signing keys) stored via **.NET User Secrets** in development and **environment variables** in production/CI — never committed to the repo
-- Data minimization applied at the data model level; personal data limited to what's strictly needed per `requirements.md` section 6
+- HTTPS/TLS everywhere, HSTS in production
+- CORS restricted to the frontend origin(s)
+- Financial documents: role-restricted and every access logged (RG-04)
+- Secrets (PostgreSQL connection string, Clerk secret key, Clerk webhook signing secret, AI API key) in .NET User Secrets (dev) and environment variables (prod/CI), never committed
+- Law 25: data minimization; note that Clerk is a third-party processor storing identity data, to be mentioned in the privacy section of the final report
 
 ## 12. Localization (FR/EN/ES)
 
-- Backend: ASP.NET Core's built-in localization (`.resx` resource files) for server-generated messages (validation errors, API error messages)
-- Frontend: `react-i18next` for UI labels, menus, and content, with translation files under `/frontend/src/i18n`
-- Language preference: stored on the user's Identity profile (custom `PreferredLanguage` field) so it persists across sessions — **to confirm with the client (see Q4 in `requirements.md`)**
+- Backend: ASP.NET Core localization (`.resx`) for server-generated messages
+- Frontend: `react-i18next`; Clerk components also support localization
+- Preferred language stored in the `AppUser` table / Clerk metadata — to confirm with the client (Q4 in `requirements.md`)
 
 ## 13. Deployment
 
-- **Backend:** Oracle Cloud or Docker container 
-- **Frontend:** Cloudflare, or any static host, since it's a fully decoupled SPA
-- **Environments:** `Development` (local), `Staging` (optional, for client demos), `Production` (final delivery)
-- **Database:** Supabase for Postgre SQL
-- **CI/CD:** GitLab CI pipeline — separate build/test jobs for `/backend` and `/frontend`; deploy to Staging/Production on merge to `main`
+- Backend: Docker container
+- Frontend: static hosting on Cloudflare
+- Database: managed PostgreSQL on Supabase for production
+- CI/CD: GitLab CI with separate build/test jobs for `/backend` and `/frontend`
 
 ## 14. Architecture Decisions Log
 
 | Date | Decision | Justification |
 |---|---|---|
 | 2026-10-05 | React SPA + ASP.NET Core Web API from the start, no Razor phase
-| 2026-10-05 | Explicit backend/frontend separation within a monorepo | Clearer ownership, independent deployability, easier onboarding |
-| 2026-10-05 | ASP.NET Core Identity + Duende IdentityServer | Keeps both mandatory course technologies, avoids duplicating user management across two systems; Identity scaffolding covers the "fast setup" need originally sought elsewhere |
+| 2026-10-05 | Explicit backend/frontend separation in a monorepo | Clear ownership, independent deployability |
+| 2026-10-09 | Clerk instead of ASP.NET Core Identity + Duende IdentityServer | Faster delivery; **approved by the instructor** |
+| 2026-10-05 | PostgreSQL instead of SQL Server |
 
 ---
 
-*This document should evolve as architectural decisions are made or revised. Log significant changes in Section 14 rather than silently overwriting prior decisions.*
+*Log significant changes in Section 14 rather than silently overwriting prior decisions.*
