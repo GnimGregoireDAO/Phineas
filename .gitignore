@@ -1,0 +1,24 @@
+# .NET build output
+[Bb]in/
+[Oo]bj/
+
+# IDE files
+.idea/
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sln.iml
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.bak_*
+*.lck
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
