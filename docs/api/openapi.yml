@@ -1,0 +1,1543 @@
+openapi: 3.0.3
+info:
+  title: Phineas API
+  version: 1.0.0
+  description: |
+    Contrat REST proposé pour l'application interne de gestion d'une concession
+    automobile Phineas. Les routes sont conçues à partir des exigences et des
+    cas d'utilisation; elles ne sont pas toutes implémentées dans le backend.
+
+    Les rôles utilisés dans les descriptions sont Director, SalesAdvisor et
+    MechanicPreparer. Les règles d'autorisation doivent être appliquées par
+    l'API, même si l'interface masque certaines actions.
+  contact:
+    name: Équipe Phineas
+servers:
+  - url: https://localhost:7001/api/v1
+    description: Serveur local de développement (URL à ajuster)
+tags:
+  - name: Authentication
+  - name: Vehicles
+  - name: Clients
+  - name: Transactions
+  - name: Documents
+  - name: Announcements
+  - name: Users
+  - name: Listings
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Ouvrir une session
+      description: Authentifie un membre du personnel. Si le 2FA est activé, la réponse demande une étape de vérification.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Session ouverte ou vérification 2FA requise
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /auth/2fa/verify:
+    post:
+      tags: [Authentication]
+      summary: Vérifier le code à deux facteurs
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorRequest"
+      responses:
+        "200":
+          description: Code valide; session authentifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /vehicles:
+    get:
+      tags: [Vehicles]
+      summary: Rechercher et lister les véhicules
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: search
+          in: query
+          description: Recherche par marque, modèle, NIV ou code QR.
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/VehicleStatus"
+      responses:
+        "200":
+          description: Page de véhicules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehiclePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Vehicles]
+      summary: Ajouter un véhicule
+      description: Génère un code QR unique lors de la création.
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Véhicule créé
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL de la nouvelle ressource.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /vehicles/{vehicleId}:
+    parameters:
+      - $ref: "#/components/parameters/VehicleId"
+    get:
+      tags: [Vehicles]
+      summary: Consulter un véhicule
+      responses:
+        "200":
+          description: Détails du véhicule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Vehicles]
+      summary: Modifier un véhicule
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "200":
+          description: Véhicule modifié
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Vehicles]
+      summary: Supprimer un véhicule
+      x-roles: [Director]
+      responses:
+        "204":
+          description: Véhicule supprimé
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Suppression impossible car le véhicule est lié à une transaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/by-qr/{qrCode}:
+    get:
+      tags: [Vehicles]
+      summary: Retrouver un véhicule à partir de son code QR
+      parameters:
+        - name: qrCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Véhicule identifié
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vehicles/{vehicleId}/status:
+    post:
+      tags: [Vehicles]
+      summary: Changer l'état d'un véhicule
+      description: |
+        Enregistre le changement et son auteur dans l'historique. Le serveur
+        publie ensuite l'événement VehicleStatusChanged via SignalR; le push
+        temps réel ne fait pas partie de cette réponse REST.
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeVehicleStatusRequest"
+      responses:
+        "200":
+          description: État mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          description: Transition d'état invalide.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vehicles/{vehicleId}/status-history:
+    get:
+      tags: [Vehicles]
+      summary: Consulter l'historique des états d'un véhicule
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Historique paginé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleStatusHistoryPage"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /clients:
+    get:
+      tags: [Clients]
+      summary: Rechercher et lister les clients
+      x-roles: [Director, SalesAdvisor]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Page de clients
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientPage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Clients]
+      summary: Créer un profil client
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "201":
+          description: Client créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /clients/{clientId}:
+    parameters:
+      - $ref: "#/components/parameters/ClientId"
+    get:
+      tags: [Clients]
+      summary: Consulter un client
+      x-roles: [Director, SalesAdvisor]
+      responses:
+        "200":
+          description: Profil client
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Clients]
+      summary: Modifier un client
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "200":
+          description: Client modifié
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /transactions:
+    get:
+      tags: [Transactions]
+      summary: Lister les transactions
+      description: Les rôles et droits d'accès déterminent les dossiers visibles.
+      x-roles: [Director, SalesAdvisor]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionStatus"
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+      responses:
+        "200":
+          description: Page de transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Transactions]
+      summary: Créer une transaction de vente
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/DirectTransactionCreate"
+                - $ref: "#/components/schemas/FinancingTransactionCreate"
+              discriminator:
+                propertyName: type
+                mapping:
+                  Direct: "#/components/schemas/DirectTransactionCreate"
+                  Financing: "#/components/schemas/FinancingTransactionCreate"
+      responses:
+        "201":
+          description: Transaction créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Véhicule déjà vendu ou transaction incompatible avec son état.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /transactions/{transactionId}:
+    parameters:
+      - $ref: "#/components/parameters/TransactionId"
+    get:
+      tags: [Transactions]
+      summary: Consulter une transaction
+      x-roles: [Director, SalesAdvisor]
+      responses:
+        "200":
+          description: Détails de la transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /transactions/{transactionId}/approve:
+    post:
+      tags: [Transactions]
+      summary: Approuver une transaction
+      x-roles: [Director]
+      parameters:
+        - $ref: "#/components/parameters/TransactionId"
+      responses:
+        "200":
+          description: Transaction approuvée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Transaction déjà traitée ou documents obligatoires manquants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /transactions/{transactionId}/reject:
+    post:
+      tags: [Transactions]
+      summary: Rejeter une transaction
+      x-roles: [Director]
+      parameters:
+        - $ref: "#/components/parameters/TransactionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectTransactionRequest"
+      responses:
+        "200":
+          description: Transaction rejetée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Transaction déjà traitée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /documents:
+    get:
+      tags: [Documents]
+      summary: Lister les documents d'un dossier
+      description: Au moins un identifiant de dossier doit être fourni. L'accès à un document sensible est soumis au RBAC et audité.
+      parameters:
+        - name: clientId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vehicleId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: transactionId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page de métadonnées de documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentPage"
+        "400":
+          description: Aucun identifiant de dossier n'a été fourni.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Documents]
+      summary: Téléverser un document
+      description: Fichiers PDF, JPG ou PNG seulement. La taille maximale doit être configurée par le projet.
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/DocumentUpload"
+      responses:
+        "201":
+          description: Document téléversé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          description: Fichier trop volumineux.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Type de fichier non pris en charge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /documents/{documentId}:
+    parameters:
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      tags: [Documents]
+      summary: Consulter les métadonnées d'un document
+      description: L'accès aux documents sensibles est vérifié selon le rôle et inscrit dans le journal d'audit.
+      responses:
+        "200":
+          description: Métadonnées du document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Documents]
+      summary: Supprimer un document
+      x-roles: [Director, SalesAdvisor]
+      responses:
+        "204":
+          description: Document supprimé
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /documents/{documentId}/content:
+    get:
+      tags: [Documents]
+      summary: Télécharger ou afficher le contenu du document
+      description: Chaque accès est inscrit au journal d'audit avant de retourner le fichier.
+      parameters:
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: Contenu binaire du document
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /announcements:
+    get:
+      tags: [Announcements]
+      summary: Lister les annonces
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: vehicleId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/AnnouncementStatus"
+      responses:
+        "200":
+          description: Page d'annonces
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementPage"
+    post:
+      tags: [Announcements]
+      summary: Créer un brouillon d'annonce
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementCreate"
+      responses:
+        "201":
+          description: Brouillon créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /announcements/{announcementId}:
+    parameters:
+      - $ref: "#/components/parameters/AnnouncementId"
+    get:
+      tags: [Announcements]
+      summary: Consulter une annonce
+      responses:
+        "200":
+          description: Annonce
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Announcements]
+      summary: Modifier un brouillon d'annonce
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementUpdate"
+      responses:
+        "200":
+          description: Annonce modifiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /announcements/{announcementId}/publish:
+    post:
+      tags: [Announcements]
+      summary: Publier une annonce après révision humaine
+      description: Le contenu généré par IA ne peut pas être publié sans confirmation de révision par un utilisateur.
+      x-roles: [Director, SalesAdvisor]
+      parameters:
+        - $ref: "#/components/parameters/AnnouncementId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishAnnouncementRequest"
+      responses:
+        "200":
+          description: Annonce publiée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: L'annonce n'est pas dans un état permettant sa publication.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /announcements/{announcementId}/archive:
+    post:
+      tags: [Announcements]
+      summary: Archiver une annonce
+      x-roles: [Director, SalesAdvisor]
+      parameters:
+        - $ref: "#/components/parameters/AnnouncementId"
+      responses:
+        "200":
+          description: Annonce archivée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /users:
+    get:
+      tags: [Users]
+      summary: Lister les comptes du personnel
+      x-roles: [Director]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Page de comptes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Users]
+      summary: Créer un compte du personnel et lui attribuer un rôle
+      x-roles: [Director]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Un compte existe déjà avec cette adresse courriel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /listings/generate:
+    post:
+      tags: [Listings]
+      summary: Générer une proposition de texte d'annonce avec l'IA
+      description: Retourne un brouillon non publié. L'utilisateur doit le réviser et le sauvegarder comme annonce avant publication.
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateListingRequest"
+      responses:
+        "200":
+          description: Texte proposé par le service d'IA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedListing"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          description: Service d'IA indisponible ou réponse invalide.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Numéro de page à partir de 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      description: Nombre maximal d'éléments retournés.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    VehicleId:
+      name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TransactionId:
+      name: transactionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AnnouncementId:
+      name: announcementId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Requête invalide ou données non valides.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Authentification requise ou jeton invalide.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: L'utilisateur authentifié n'a pas les droits requis.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Ressource introuvable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Trop de tentatives; réessayer plus tard.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    Problem:
+      type: object
+      description: Format d'erreur inspiré de RFC 7807.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required: [title, status]
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required: [twoFactorRequired]
+      properties:
+        twoFactorRequired:
+          type: boolean
+        challengeId:
+          type: string
+          format: uuid
+          description: Présent si le compte doit vérifier un code 2FA.
+        accessToken:
+          type: string
+          description: Présent si l'authentification est terminée.
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          description: Durée de validité du jeton en secondes.
+    TwoFactorRequest:
+      type: object
+      required: [challengeId, code]
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 6
+          maxLength: 8
+    TokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+
+    VehicleStatus:
+      type: string
+      enum: [InInspection, Cleaning, Available, Reserved, Sold]
+    Vehicle:
+      allOf:
+        - $ref: "#/components/schemas/VehicleInput"
+        - type: object
+          required: [id, status, qrCode]
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              $ref: "#/components/schemas/VehicleStatus"
+            qrCode:
+              type: string
+    VehicleInput:
+      type: object
+      required: [make, model, year, mileage]
+      properties:
+        make:
+          type: string
+          maxLength: 100
+        model:
+          type: string
+          maxLength: 100
+        year:
+          type: integer
+          minimum: 1886
+        mileage:
+          type: integer
+          minimum: 0
+        vin:
+          type: string
+          maxLength: 17
+        color:
+          type: string
+        description:
+          type: string
+    ChangeVehicleStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        note:
+          type: string
+          maxLength: 1000
+    VehicleStatusHistory:
+      type: object
+      required: [id, vehicleId, newStatus, changedAt, changedByUserId]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        previousStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        newStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        changedAt:
+          type: string
+          format: date-time
+        changedByUserId:
+          type: string
+          format: uuid
+        note:
+          type: string
+
+    Client:
+      allOf:
+        - $ref: "#/components/schemas/ClientInput"
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+    ClientInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 30
+        address:
+          type: string
+          maxLength: 500
+
+    TransactionType:
+      type: string
+      enum: [Direct, Financing]
+    TransactionStatus:
+      type: string
+      enum: [Pending, Approved, Rejected]
+    Transaction:
+      oneOf:
+        - $ref: "#/components/schemas/DirectTransaction"
+        - $ref: "#/components/schemas/FinancingTransaction"
+      discriminator:
+        propertyName: type
+        mapping:
+          Direct: "#/components/schemas/DirectTransaction"
+          Financing: "#/components/schemas/FinancingTransaction"
+    TransactionBase:
+      type: object
+      required: [id, type, clientId, vehicleId, totalAmount, status, createdAt, createdByUserId]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        clientId:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        totalAmount:
+          type: number
+          format: decimal
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/TransactionStatus"
+        createdAt:
+          type: string
+          format: date-time
+        createdByUserId:
+          type: string
+          format: uuid
+        decisionAt:
+          type: string
+          format: date-time
+          nullable: true
+        decidedByUserId:
+          type: string
+          format: uuid
+          nullable: true
+        rejectionReason:
+          type: string
+          nullable: true
+    DirectTransaction:
+      allOf:
+        - $ref: "#/components/schemas/TransactionBase"
+        - type: object
+          required: [paymentMethod, paidAt]
+          properties:
+            type:
+              type: string
+              enum: [Direct]
+            paymentMethod:
+              type: string
+            paidAt:
+              type: string
+              format: date-time
+    FinancingTransaction:
+      allOf:
+        - $ref: "#/components/schemas/TransactionBase"
+        - type: object
+          required: [downPayment, termMonths, interestRate, installments]
+          properties:
+            type:
+              type: string
+              enum: [Financing]
+            downPayment:
+              type: number
+              format: decimal
+              minimum: 0
+            termMonths:
+              type: integer
+              minimum: 1
+            interestRate:
+              type: number
+              format: decimal
+              minimum: 0
+            lender:
+              type: string
+              nullable: true
+            installments:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/Installment"
+    DirectTransactionCreate:
+      allOf:
+        - $ref: "#/components/schemas/TransactionBaseCreate"
+        - type: object
+          required: [type, paymentMethod, paidAt]
+          properties:
+            type:
+              type: string
+              enum: [Direct]
+            paymentMethod:
+              type: string
+            paidAt:
+              type: string
+              format: date-time
+    FinancingTransactionCreate:
+      allOf:
+        - $ref: "#/components/schemas/TransactionBaseCreate"
+        - type: object
+          required: [type, downPayment, termMonths, interestRate]
+          properties:
+            type:
+              type: string
+              enum: [Financing]
+            downPayment:
+              type: number
+              format: decimal
+              minimum: 0
+            termMonths:
+              type: integer
+              minimum: 1
+            interestRate:
+              type: number
+              format: decimal
+              minimum: 0
+            lender:
+              type: string
+              nullable: true
+    TransactionBaseCreate:
+      type: object
+      required: [clientId, vehicleId, totalAmount]
+      properties:
+        clientId:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        totalAmount:
+          type: number
+          format: decimal
+          minimum: 0
+    Installment:
+      type: object
+      required: [id, number, amount, dueAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          minimum: 1
+        amount:
+          type: number
+          format: decimal
+          minimum: 0
+        dueAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+    RejectTransactionRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    DocumentFormat:
+      type: string
+      enum: [Pdf, Image]
+    Document:
+      type: object
+      required: [id, fileName, format, contentType, sizeBytes, isSensitive, uploadedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        storageKey:
+          type: string
+          description: Identifiant de stockage interne; ne doit pas exposer un chemin local.
+        format:
+          $ref: "#/components/schemas/DocumentFormat"
+        contentType:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png]
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        isSensitive:
+          type: boolean
+        uploadedAt:
+          type: string
+          format: date-time
+        clientId:
+          type: string
+          format: uuid
+          nullable: true
+        vehicleId:
+          type: string
+          format: uuid
+          nullable: true
+        transactionId:
+          type: string
+          format: uuid
+          nullable: true
+        pageCount:
+          type: integer
+          nullable: true
+          description: Présent pour un PDF.
+        width:
+          type: integer
+          nullable: true
+          description: Présent pour une image.
+        height:
+          type: integer
+          nullable: true
+          description: Présent pour une image.
+    DocumentUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+        clientId:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        transactionId:
+          type: string
+          format: uuid
+        isSensitive:
+          type: boolean
+          default: false
+
+    AnnouncementStatus:
+      type: string
+      enum: [Draft, Published, Archived]
+    Announcement:
+      type: object
+      required: [id, vehicleId, createdByUserId, title, description, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        createdByUserId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/AnnouncementStatus"
+        createdAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewedByUserId:
+          type: string
+          format: uuid
+          nullable: true
+    AnnouncementCreate:
+      type: object
+      required: [vehicleId, title, description]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+    AnnouncementUpdate:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+    PublishAnnouncementRequest:
+      type: object
+      required: [reviewed]
+      properties:
+        reviewed:
+          type: boolean
+          enum: [true]
+          description: Confirmation explicite que le contenu a été relu et approuvé par une personne.
+
+    CreateUserRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          $ref: "#/components/schemas/StaffRole"
+    StaffRole:
+      type: string
+      enum: [Director, SalesAdvisor, MechanicPreparer]
+    StaffUser:
+      type: object
+      required: [id, email, role, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          $ref: "#/components/schemas/StaffRole"
+        isActive:
+          type: boolean
+
+    GenerateListingRequest:
+      type: object
+      required: [vehicleId]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        additionalNotes:
+          type: string
+          maxLength: 2000
+        language:
+          type: string
+          enum: [fr, en, es]
+          default: fr
+    GeneratedListing:
+      type: object
+      required: [title, description, requiresHumanReview]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        requiresHumanReview:
+          type: boolean
+          enum: [true]
+
+    PageMetadata:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      properties:
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalItems:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    VehiclePage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Vehicle"
+    ClientPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Client"
+    TransactionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Transaction"
+    DocumentPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Document"
+    AnnouncementPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Announcement"
+    UserPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/StaffUser"
+    VehicleStatusHistoryPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleStatusHistory"
