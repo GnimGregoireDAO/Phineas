@@ -56,8 +56,8 @@ graph LR
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| UI | React (Vite + TypeScript) | All screens: inventory, QR scanning, dashboards, documents, listings |
-| Auth | Clerk React SDK | Sign-in/sign-up UI, session handling, token retrieval |
+| UI | React (Vite + TypeScript) | Login and invitation-based sign-up screens (current frontend scope) |
+| Auth | Clerk React SDK (planned) | Sign-in, invitation-based account setup, session handling, token retrieval |
 | State / Data | React Query (or similar) | API calls and caching |
 | Real-time | SignalR JS client | Subscribes to `VehicleStatusHub` |
 | i18n | `react-i18next` | FR/EN/ES |
@@ -81,12 +81,14 @@ Rules about **who may do what** (RG-02, RG-03) are authorization concerns and li
 
 /frontend
   /src
-    /features                 → inventory, qr-scan, dashboard, documents, listings
-    /shared                   → Shared components, hooks, API client
-    /i18n                     → FR/EN/ES resources
+    /features/auth            → Login and sign-up screens (current scope)
+    /shared                   → Shared components, hooks, API client (future)
 ```
 
 > There is no `Phineas.Identity` project: user accounts, credentials, sessions and 2FA are handled by Clerk.
+>
+> Frontend structure, current implementation status and integration guidance:
+> [`../../docs/frontend-architecture.md`](/frontend/docs/frontend-architecture.md).
 
 ## 6. Authentication & Authorization (Clerk)
 
