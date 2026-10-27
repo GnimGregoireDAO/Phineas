@@ -1,0 +1,51 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Npgsql;
+using Phineas.Application.Users.Exceptions;
+
+namespace Phineas.Api.Middleware;
+
+internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        var (statusCode, title, detail) = exception switch
+        {
+            ArgumentException => (
+                StatusCodes.Status400BadRequest,
+                "Invalid request",
+                "One or more supplied values are invalid."),
+            AppUserConflictException => (
+                StatusCodes.Status409Conflict,
+                "Account conflict",
+                "The identity provider account conflicts with an existing local profile."),
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
+                StatusCodes.Status409Conflict,
+                "Data conflict",
+                "The request conflicts with an existing database record."),
+            _ => (0, string.Empty, string.Empty)
+        };
+
+        if (statusCode == 0)
+        {
+            return false;
+        }
+
+        logger.LogWarning(exception, "Handled API request error with status {StatusCode}.", statusCode);
+        httpContext.Response.StatusCode = statusCode;
+        await httpContext.Response.WriteAsJsonAsync(
+            new ProblemDetails
+            {
+                Status = statusCode,
+                Title = title,
+                Detail = detail,
+                Instance = httpContext.Request.Path
+            },
+            cancellationToken);
+
+        return true;
+    }
+}

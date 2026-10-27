@@ -9,6 +9,7 @@ This diagram shows the internal structure of the ASP.NET Core backend solution, 
 graph TB
     subgraph External["External Actors"]
         React["React SPA<br/>«component»"]
+        Clerk["Clerk Identity Provider<br/>«component»"]
         AI["AI API<br/>«component»"]
     end
 
@@ -17,7 +18,6 @@ graph TB
         App["Phineas.Application<br/>«component»"]
         Domain["Phineas.Domain<br/>«component»"]
         Infra["Phineas.Infrastructure<br/>«component»"]
-        Identity["Phineas.Identity<br/>«component»"]
     end
 
     subgraph Data["Data Layer"]
@@ -28,13 +28,12 @@ graph TB
     React <-.->|SignalR Hub<br/>real-time push| Api
 
     Api --> App
-    Api --> Identity
+    Api -->|JWT authentication| Clerk
+    React -->|Sign in / sign up| Clerk
 
     App --> Domain
     App -.->|requires<br/>IVehicleRepository,<br/>IDocumentRepository| Infra
     App -.->|requires<br/>IListingGenerator| AI
-
-    Identity --> Infra
 
     Infra -->|Npgsql / EF Core| DB
 ```
@@ -45,11 +44,10 @@ A Component Diagram's value over a simple box-and-arrow diagram is making depend
 
 | Component | Requires (socket) | Provides (lollipop) |
 |---|---|---|
-| `Phineas.Api` | Services from `Phineas.Application`; authentication from `Phineas.Identity` | REST endpoints, SignalR hub (`VehicleStatusHub`) |
+| `Phineas.Api` | Services from `Phineas.Application`; Clerk JWT issuer and signing keys | REST endpoints, Clerk JWT validation |
 | `Phineas.Application` | `IVehicleRepository`, `IDocumentRepository`, `IListingRepository` (implemented by Infrastructure); `IListingGenerator` (implemented by an AI API client in Infrastructure) | Business services (`VehicleService`, `DocumentService`, etc.) |
 | `Phineas.Domain` | *(nothing — no outgoing dependency)* | Entities and business rules |
 | `Phineas.Infrastructure` | Npgsql / EF Core PostgreSQL provider | `IVehicleRepository`, `IDocumentRepository`, `IListingRepository`, `IListingGenerator` implementations |
-| `Phineas.Identity` | `Phineas.Infrastructure` (shares the same PostgreSQL store for Identity tables) | Authentication/authorization services, JWT issuance (via Duende) |
 
 ## Why `Phineas.Domain` has no outgoing dependency
 

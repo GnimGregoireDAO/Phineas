@@ -1,6 +1,6 @@
-# Diagramme entité-association (ERD) — Phineas
+# Entity-Relationship Diagram (ERD) — Phineas
 
-> Cet ERD traduit le [diagramme de classes choisi](./class-diagram.md) en tables relationnelles. L'héritage est représenté par une table pour la classe de base et une table par sous-classe (stratégie « table par type »). Les entités et contraintes sont une proposition à valider avant l'implémentation.
+> This ERD translates the [selected class diagram](./class-diagram.md) into relational tables. Inheritance is represented by one table for the base class and one table per subclass (table-per-type strategy). Entities and constraints remain subject to validation.
 
 ```mermaid
 erDiagram
@@ -23,18 +23,19 @@ erDiagram
 
     APP_USER {
         uuid id PK
+        string clerk_user_id UK
         string email UK
+        string display_name
         boolean is_active
     }
 
     ROLE {
-        uuid id PK
-        string name UK
+        string name PK
     }
 
     APP_USER_ROLE {
         uuid app_user_id PK, FK
-        uuid role_id PK, FK
+        string role_name PK, FK
     }
 
     ANNOUNCEMENT {
@@ -150,14 +151,14 @@ erDiagram
     APP_USER ||--o{ DOCUMENT_ACCESS_LOG : "consultations"
 ```
 
-## Lecture et contraintes à prévoir
+## Notes and Constraints to Consider
 
-- `SALE_TRANSACTION` contient les attributs communs à la classe abstraite `Transaction`. `DIRECT_TRANSACTION` et `FINANCING_TRANSACTION` ont une clé primaire qui est aussi une clé étrangère vers cette table.
-- Chaque transaction doit correspondre à **un seul** des deux sous-types. La relation affichée rend les sous-types facultatifs au niveau SQL; il faudra assurer leur exclusivité et leur présence par validation métier ou contrainte dédiée.
-- Chaque financement comporte au moins un versement. Une contrainte `UNIQUE (financing_transaction_id, number)` évite de répéter le numéro d'un versement dans le même échéancier.
-- `DOCUMENT` porte les attributs communs; `PDF_DOCUMENT` et `IMAGE_DOCUMENT` portent les attributs spécifiques. Chaque document doit appartenir à un seul de ces sous-types.
-- Les clés étrangères facultatives `client_id`, `vehicle_id` et `transaction_id` permettent de rattacher le document à un ou plusieurs dossiers. Ajouter une contrainte pour exiger qu'au moins une de ces clés soit renseignée.
-- `APP_USER_ROLE` matérialise la relation plusieurs-à-plusieurs entre utilisateurs et rôles; sa clé primaire composée empêche les affectations en double.
-- Les statuts sont stockés ici sous forme de chaînes. Une implémentation peut les contraindre par des `CHECK` ou les représenter par des énumérations selon les choix d'EF Core.
-- `qr_code`, l'adresse courriel de `APP_USER`, le nom de `ROLE` et le numéro de versement dans son financement devraient être uniques.
-- Les types et précisions SQL (`uuid`, `datetime`, `decimal`) sont indicatifs; ils devront être adaptés au moteur de base de données et aux conventions EF Core retenus.
+- `SALE_TRANSACTION` contains the shared attributes of the abstract `Transaction` class. `DIRECT_TRANSACTION` and `FINANCING_TRANSACTION` use a primary key that is also a foreign key to this table.
+- Every transaction must belong to **exactly one** of the two subtypes. The diagram shows optional subtype rows at the SQL level; exclusivity and presence must be enforced by business validation or a dedicated constraint.
+- Every financing transaction has at least one installment. A `UNIQUE (financing_transaction_id, number)` constraint prevents duplicate installment numbers within a schedule.
+- `DOCUMENT` contains shared attributes; `PDF_DOCUMENT` and `IMAGE_DOCUMENT` contain subtype-specific attributes. Every document must belong to exactly one subtype.
+- Optional `client_id`, `vehicle_id`, and `transaction_id` foreign keys link a document to one or more records. A constraint should require at least one of these foreign keys.
+- `APP_USER_ROLE` represents the many-to-many relationship between users and roles; its composite primary key prevents duplicate assignments.
+- Statuses are stored as strings here. An implementation may constrain them with `CHECK` constraints or represent them as enums, depending on EF Core configuration.
+- `qr_code`, the `APP_USER` email, the `ROLE` name, and installment number within a financing schedule should be unique.
+- SQL types and precision (`uuid`, `datetime`, `decimal`) are indicative and must be adapted to the selected database engine and EF Core conventions.

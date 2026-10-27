@@ -5,78 +5,48 @@
 
 ---
 
-## Use Case: Log In
+## Use Case: Sign In
 
 **Actors:** Sales/F&A Director, Sales Advisor, Mechanic/Preparer
+**Identity provider:** Clerk
 
-**Objective:** Allow a staff member to log into their existing account
-
-**Initiation Rule (IR):** User enters their credentials in the login form
+**Objective:** Authenticate a staff member and synchronize their application profile.
 
 **Description (nominal scenario):**
-1. The site displays the login page.
-2. The user enters their username/email and password in the login form.
-4. The user clicks the "Log In" button.
-5. The site verifies the entered credentials.
-6. The credentials are correct.
-7. The user is logged in and redirected to their role-specific dashboard.
+1. The user opens the sign-in page and authenticates through Clerk.
+2. Clerk verifies the credentials and issues a signed session.
+3. The frontend requests a Clerk session JWT and calls `PUT /api/v1/auth/me`.
+4. The API validates the JWT and synchronizes the profile using its signed subject and email claims.
+5. The API returns the local profile; the frontend can then request protected application features.
 
-**Termination Rule (TR):** User is redirected to their dashboard
+**Exception scenarios:**
+- Invalid or expired session: Clerk or the API rejects the request; the user must authenticate again.
+- Missing required claims: the API rejects profile synchronization with `401 Unauthorized`.
+- Email already linked to another local profile: the API returns `409 Conflict`.
+- No local profile exists yet: `GET /api/v1/auth/me` returns `404 Not Found` until synchronization succeeds.
 
-**Description (exception scenarios):**
-1. Incorrect credentials:
-   - The user enters incorrect credentials.
-   - The site displays an error message and asks the user to verify their credentials.
-   - The user re-enters their credentials and clicks "Log In" again.
-   - The site re-verifies the information.
-2. Account does not exist:
-   - The user enters a username or email not found in the database.
-   - The site displays a message indicating the account does not exist.
-   - The user contacts the Director to request an account, or checks the entered information.
-3. Forgotten password:
-   - The user clicks the "Forgot Password" link.
-   - The site asks the user to enter their email for password recovery.
-   - The user enters their email and clicks "Send".
-   - The site sends a password recovery email to the provided address.
-
-**Description (alternative scenarios):**
-1. Login with two-factor authentication:
-   - The user enters their credentials in the login form.
-   - The site asks the user to enter a validation code sent to their phone or email.
-   - The user enters the validation code and clicks "Validate".
-   - The site verifies the code and logs the user into their account.
-   - The user is redirected to their dashboard.
+Passwords, account recovery, email verification, and optional multi-factor authentication are handled by Clerk, not by the Phineas API.
 
 ---
 
-## Use Case: Create Staff Account
+## Use Case: Public Sign-Up and Profile Creation
 
-**Actors:** Sales/F&A Director
+**Actors:** New staff member, Clerk, Phineas API
 
-**Objective:** Allow the Director to create accounts for new staff members (Sales Advisor, Mechanic/Preparer) and assign them a role
-
-**Initiation Rule (IR):** Director clicks the "Add Employee" button on the account management page
+**Objective:** Allow initial self-service onboarding while keeping identity verification and local profile creation separate.
 
 **Description (nominal scenario):**
-1. The Director logs into their account.
-2. The site displays the Dashboard; the Director clicks the "Manage Accounts" navigation link.
-3. The site displays the list of existing staff accounts.
-4. The Director clicks the "Create Account" button.
-5. The Director enters the new employee's information and selects their role (Sales Advisor or Mechanic/Preparer).
-6. The Director clicks "Create".
-7. The site validates the information, creates the account, assigns the selected role, and sends login credentials to the new employee's email.
+1. During initial onboarding, a new user opens the sign-up page and creates an account through Clerk.
+2. Clerk verifies the account and issues a signed session JWT.
+3. The frontend calls `PUT /api/v1/auth/me` with that session token and the selected account type.
+4. The API creates a local profile from the verified token claims and returns `201 Created`.
+5. The API validates the selected account type and assigns that role to the local profile.
 
-**Termination Rule (TR):** Director is redirected to the staff accounts list, which now includes the new account
+**Exception scenarios:**
+- Invalid or expired session: the API rejects profile synchronization with `401 Unauthorized`.
+- Email conflicts with another local profile: the API returns `409 Conflict`.
 
-**Description (exception scenarios):**
-1. Incomplete or incorrect information:
-   - The Director enters incomplete or incorrect information.
-   - The site displays an error message and asks the Director to correct the information.
-   - The Director corrects the information and clicks "Create" again.
-2. Account already exists:
-   - The Director enters an email already associated with an existing account.
-   - The site displays a message indicating the account already exists.
-   - The Director verifies the information or edits the existing account instead.
+The current onboarding permits self-selection of all roles, including Director. Restrict role assignment to invitations or administrator approval before enabling role-protected features or production deployment.
 
 ---
 

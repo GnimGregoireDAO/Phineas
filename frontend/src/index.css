@@ -1,0 +1,60 @@
+:root {
+  font-family:
+    'Atkinson Hyperlegible', Arial, ui-sans-serif, system-ui, sans-serif;
+  color: #13233a;
+  background: #f6f1e7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --color-navy: #13233a;
+  --color-brick: #c2410c;
+  --color-amber: #f5b301;
+  --color-sage: #2f6f62;
+  --color-white: #fffdf8;
+  --color-slate: #4a5568;
+  --color-border: #8a7f6b;
+  --color-success: #166534;
+  --color-error: #9f1239;
+  --color-sand: #f6f1e7;
+
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+a,
+select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #f5b301;
+  color: #13233a;
+}

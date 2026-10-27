@@ -1,6 +1,19 @@
 @Phineas.Api_HostAddress = http://localhost:5131
+@ClerkSessionToken = {{CLERK_SESSION_TOKEN}}
 
-GET {{Phineas.Api_HostAddress}}/weatherforecast/
+### Get the authenticated local profile
+GET {{Phineas.Api_HostAddress}}/api/v1/auth/me
 Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
 
 ###
+
+### Create or synchronize the authenticated profile
+PUT {{Phineas.Api_HostAddress}}/api/v1/auth/me
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "accountType": "SalesAdvisor"
+}

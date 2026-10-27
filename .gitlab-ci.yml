@@ -1,19 +1,96 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
-# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/dependency_scanning_sbom/#customizing-analyzer-behavior
-# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
 stages:
-- test
-- secret-detection
-sast:
-  stage: test
+  - build
+  - lint
+  - test
+  - security
+  - docker
+
 include:
-- template: Security/SAST.gitlab-ci.yml
-- template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
 variables:
-  SECRET_DETECTION_ENABLED: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/frontend/.npm"
+  SECRET_DETECTION_ENABLED: "true"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .nuget/packages/
+    - frontend/.npm/
+
+.backend:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    - dotnet restore backend/Phineas.slnx
+
+.frontend:
+  image: node:24-bookworm-slim
+  before_script:
+    - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
+
+build_backend:
+  extends: .backend
+  stage: build
+  script:
+    - dotnet build backend/Phineas.slnx --configuration Release --no-restore
+
+build_frontend:
+  extends: .frontend
+  stage: build
+  script:
+    - npm run build --prefix frontend
+
+lint_backend:
+  extends: .backend
+  stage: lint
+  script:
+    - dotnet format backend/Phineas.slnx --verify-no-changes --no-restore
+
+lint_frontend:
+  extends: .frontend
+  stage: lint
+  script:
+    - npm run lint --prefix frontend
+
+test_backend:
+  extends: .backend
+  stage: test
+  script:
+    - dotnet test backend/Phineas.slnx --configuration Release --no-restore
+
+sast:
+  stage: security
+
 secret_detection:
-  stage: secret-detection
+  stage: security
+
+docker_backend:
+  stage: docker
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+  script:
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+    - docker build --pull --file backend/Phineas.Api/Dockerfile --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+      elif [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE:dev"
+        docker push "$CI_REGISTRY_IMAGE:dev"
+      fi
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
