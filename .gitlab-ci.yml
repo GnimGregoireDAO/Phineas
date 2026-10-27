@@ -5,7 +5,11 @@ stages:
   - test
   - quality
   - security
+  - docker
 
+# -----------------------------
+# 🔐 Security (déjà présent)
+# -----------------------------
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
@@ -19,38 +23,86 @@ sast:
 secret_detection:
   stage: security
 
-
+# -----------------------------
+# 🔧 Restore (backend + frontend)
+# -----------------------------
 restore:
   stage: restore
   script:
-    - echo "Restore placeholder (pas encore de backend/frontend)"
+    - echo "Restore backend"
+    - echo "Restore frontend"
   rules:
     - when: always
 
-build:
+# -----------------------------
+# 🏗 Build (backend + frontend)
+# -----------------------------
+build_backend:
   stage: build
   script:
-    - echo "Build placeholder"
+    - echo "dotnet restore (désactivé)"
+    - echo "dotnet build (désactivé)"
   rules:
     - when: always
 
-lint:
+build_frontend:
+  stage: build
+  script:
+    - echo "pnpm install (désactivé)"
+    - echo "pnpm build (désactivé)"
+  rules:
+    - when: always
+
+# -----------------------------
+# 🧹 Lint (backend + frontend)
+# -----------------------------
+lint_backend:
   stage: lint
   script:
-    - echo "Lint placeholder"
+    - echo "dotnet format (désactivé)"
   rules:
     - when: always
 
-test:
+lint_frontend:
+  stage: lint
+  script:
+    - echo "pnpm lint (désactivé)"
+  rules:
+    - when: always
+
+# -----------------------------
+# 🧪 Tests (backend + frontend)
+# -----------------------------
+test_backend:
   stage: test
   script:
-    - echo "Test placeholder"
+    - echo "dotnet test (désactivé)"
   rules:
     - when: always
 
-quality:
+test_frontend:
+  stage: test
+  script:
+    - echo "pnpm test (désactivé)"
+  rules:
+    - when: always
+
+# -----------------------------
+# 🔍 Analyse statique (Sonar)
+# -----------------------------
+sonar_quality:
   stage: quality
   script:
-    - echo "Quality placeholder"
+    - echo "SonarQube analysis (désactivé)"
+  rules:
+    - when: always
+
+# -----------------------------
+# 🐳 Docker build (backend)
+# -----------------------------
+docker_backend:
+  stage: docker
+  script:
+    - echo "docker build backend (désactivé)"
   rules:
     - when: always
