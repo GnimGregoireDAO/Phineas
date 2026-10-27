@@ -1,21 +1,66 @@
 stages:
-  - restore
   - build
   - lint
   - test
-  - quality
   - security
   - docker
 
-# -----------------------------
-# 🔐 Security (déjà présent)
-# -----------------------------
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
 
 variables:
-  SECRET_DETECTION_ENABLED: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+  NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/frontend/.npm"
+  SECRET_DETECTION_ENABLED: "true"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .nuget/packages/
+    - frontend/.npm/
+
+.backend:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    - dotnet restore backend/Phineas.slnx
+
+.frontend:
+  image: node:24-bookworm-slim
+  before_script:
+    - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
+
+build_backend:
+  extends: .backend
+  stage: build
+  script:
+    - dotnet build backend/Phineas.slnx --configuration Release --no-restore
+
+build_frontend:
+  extends: .frontend
+  stage: build
+  script:
+    - npm run build --prefix frontend
+
+lint_backend:
+  extends: .backend
+  stage: lint
+  script:
+    - dotnet format backend/Phineas.slnx --verify-no-changes --no-restore
+
+lint_frontend:
+  extends: .frontend
+  stage: lint
+  script:
+    - npm run lint --prefix frontend
+
+test_backend:
+  extends: .backend
+  stage: test
+  script:
+    - dotnet test backend/Phineas.slnx --configuration Release --no-restore
 
 sast:
   stage: security
@@ -23,86 +68,29 @@ sast:
 secret_detection:
   stage: security
 
-# -----------------------------
-# 🔧 Restore (backend + frontend)
-# -----------------------------
-restore:
-  stage: restore
-  script:
-    - echo "Restore backend"
-    - echo "Restore frontend"
-  rules:
-    - when: always
-
-# -----------------------------
-# 🏗 Build (backend + frontend)
-# -----------------------------
-build_backend:
-  stage: build
-  script:
-    - echo "dotnet restore (désactivé)"
-    - echo "dotnet build (désactivé)"
-  rules:
-    - when: always
-
-build_frontend:
-  stage: build
-  script:
-    - echo "pnpm install (désactivé)"
-    - echo "pnpm build (désactivé)"
-  rules:
-    - when: always
-
-# -----------------------------
-# 🧹 Lint (backend + frontend)
-# -----------------------------
-lint_backend:
-  stage: lint
-  script:
-    - echo "dotnet format (désactivé)"
-  rules:
-    - when: always
-
-lint_frontend:
-  stage: lint
-  script:
-    - echo "pnpm lint (désactivé)"
-  rules:
-    - when: always
-
-# -----------------------------
-# 🧪 Tests (backend + frontend)
-# -----------------------------
-test_backend:
-  stage: test
-  script:
-    - echo "dotnet test (désactivé)"
-  rules:
-    - when: always
-
-test_frontend:
-  stage: test
-  script:
-    - echo "pnpm test (désactivé)"
-  rules:
-    - when: always
-
-# -----------------------------
-# 🔍 Analyse statique (Sonar)
-# -----------------------------
-sonar_quality:
-  stage: quality
-  script:
-    - echo "SonarQube analysis (désactivé)"
-  rules:
-    - when: always
-
-# -----------------------------
-# 🐳 Docker build (backend)
-# -----------------------------
 docker_backend:
   stage: docker
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   script:
-    - echo "docker build backend (désactivé)"
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+    - docker build --pull --file backend/Phineas.Api/Dockerfile --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+      elif [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
+        docker tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE:dev"
+        docker push "$CI_REGISTRY_IMAGE:dev"
+      fi
   rules:
-    - when: always
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
