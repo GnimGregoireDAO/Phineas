@@ -9,7 +9,7 @@ public interface IAppUserService
         SyncCurrentUserRequest request,
         CancellationToken cancellationToken);
 
-    
+
     Task<AppUserResponse?> GetCurrentUserAsync(
         string clerkUserId,
         CancellationToken cancellationToken);
