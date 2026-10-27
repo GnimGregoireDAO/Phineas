@@ -32,7 +32,7 @@ Car dealerships (concessions automobiles) manage sales and financing (F&A) opera
 | Backend | ASP.NET Web API |
 | Database | Postgre SQL + Entity Framework Core |
 | Frontend | React (evolved interfaces, notably QR scan & dashboard) |
-| Authentication | ASP.NET Core Identity → Duende IdentityServer + JWT (advanced phase) |
+| Authentication | Clerk-hosted sign-in/sign-up; Clerk JWT validation in the API |
 | Real-time | SignalR |
 | API Documentation | Swagger / OpenAPI |
 | AI Integration | External AI API (vehicle listing generation) |
@@ -41,7 +41,7 @@ Car dealerships (concessions automobiles) manage sales and financing (F&A) opera
 
 ## 6. Architecture Summary
 
-The application is built as a decoupled architecture from the start: a React single-page application serves as the sole frontend, consuming a documented ASP.NET Core Web API (REST, Swagger/OpenAPI) as the backend. EF Core handles persistence against Postgre SQL, with ASP.NET Core Identity managing authentication and role-based access control (RBAC). SignalR provides real-time updates — pushed from the API to connected React clients — so the dashboard reflects vehicle status changes instantly. All interfaces, including the QR scanning experience and dashboards, are built in React and communicate exclusively through the API. In a later phase, the API/React layer is further secured with Duende IdentityServer and JWT. The architecture evolves progressively feature by feature, sprint by sprint, but the overall shape — React frontend + ASP.NET Core Web API backend — stays consistent throughout the project.
+The application is built as a decoupled architecture: a React single-page application consumes a documented ASP.NET Core Web API (REST, OpenAPI). EF Core persists application data in PostgreSQL. Clerk owns user credentials, sign-in, and sessions; the API validates Clerk JWTs and synchronizes the authenticated user's profile locally. Application roles remain local and are not assigned automatically during public sign-up. SignalR is planned for real-time updates. The architecture evolves progressively while the React frontend and ASP.NET Core Web API remain the core application structure.
 
 > Full architecture diagram: [link to docs/architecture.md or diagram file]
 
@@ -51,10 +51,10 @@ The application is built as a decoupled architecture from the start: a React sin
 2. QR code generation & scan-based status tracking
 3. Real-time dashboard updates (SignalR)
 4. Secure document management with audit trail
-5. Role-based authentication & security (Identity, RBAC, 2FA)
+5. Authentication through Clerk and role-based authorization (RBAC)
 6. AI-powered marketing listing generator
 7. REST API (Swagger) + React interfaces
-8. Advanced API security (Duende IdentityServer + JWT)
+8. API security through Clerk JWT validation
 9. Multilingual interface (FR/EN/ES)
 
 ## 10. Project Timeline
@@ -63,10 +63,10 @@ The application is built as a decoupled architecture from the start: a React sin
 |---|---|---|
 | Sprint 1 | Week 1 | Analysis & design: actors, use cases, data model, vehicle/QR cycle, security, architecture, wireframes, initial backlog |
 | Sprint 1 | Weeks 2-3 | vehicle inventory CRUD (EF Core/Postgre SQL), FR/EN/ES localization setup |
-| Sprint 2 | Weeks 4-5 | ASP.NET Core Identity, roles (Director/Advisor/Mechanic), RBAC, 2FA |
+| Sprint 2 | Weeks 4-5 | User profiles, roles (Director/Advisor/Mechanic), RBAC |
 | Sprint 3 | Weeks 6-7 | Business features: QR tracking, status workflow, search, documents, audit trail |
 | Sprint 4 | Weeks 8-9 | SignalR real-time dashboard; start Web API + Swagger |
-| Sprint 5 | Weeks 10-11 | React interfaces (QR scan, dashboard); Duende IdentityServer + JWT |
+| Sprint 5 | Weeks 10-11 | React interfaces (QR scan, dashboard); Clerk integration |
 | Sprint 6 | Weeks 12-13 | AI listing generator, tests, CI/CD, documentation, final delivery & demo |
 
 ## 11. Related Documents
