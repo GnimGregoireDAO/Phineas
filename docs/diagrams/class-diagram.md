@@ -1,4 +1,4 @@
-# Diagramme de classes — Phineas
+# Class Diagram — Phineas
 
 
 ```mermaid
@@ -31,7 +31,9 @@ classDiagram
 
     class AppUser {
         +Guid Id
+        +string ClerkUserId
         +string Email
+        +string DisplayName
         +bool IsActive
     }
 
@@ -126,44 +128,44 @@ classDiagram
 
     Transaction <|-- DirectTransaction
     Transaction <|-- FinancingTransaction
-    FinancingTransaction "1" *-- "1..*" Installment : échéancier
+    FinancingTransaction "1" *-- "1..*" Installment : installment schedule
 
     Document <|-- PdfDocument
     Document <|-- ImageDocument
 
     Client "1" -- "0..*" Transaction : acheteur
     Vehicle "1" -- "0..*" Transaction : véhicule vendu
-    AppUser "1" -- "0..*" Transaction : créé par
-    AppUser "0..1" -- "0..*" Transaction : décision prise par
-    AppUser "0..*" -- "0..*" Role : possède
+    AppUser "1" -- "0..*" Transaction : created by
+    AppUser "0..1" -- "0..*" Transaction : decision made by
+    AppUser "0..*" -- "0..*" Role : assigned roles
     Vehicle "1" -- "0..*" Announcement : annonce du véhicule
-    AppUser "1" -- "0..*" Announcement : créée par
+    AppUser "1" -- "0..*" Announcement : created by
 
-    Client "0..1" -- "0..*" Document : dossier client
-    Vehicle "0..1" -- "0..*" Document : dossier véhicule
-    Transaction "0..1" -- "0..*" Document : dossier transaction
+    Client "0..1" -- "0..*" Document : client file
+    Vehicle "0..1" -- "0..*" Document : vehicle file
+    Transaction "0..1" -- "0..*" Document : transaction file
 
-    Vehicle "1" -- "0..*" VehicleStatusHistory : historique d'état
-    AppUser "1" -- "0..*" VehicleStatusHistory : modifié par
-    Document "1" -- "0..*" DocumentAccessLog : journal d'accès
-    AppUser "1" -- "0..*" DocumentAccessLog : consulté par
+    Vehicle "1" -- "0..*" VehicleStatusHistory : status history
+    AppUser "1" -- "0..*" VehicleStatusHistory : changed by
+    Document "1" -- "0..*" DocumentAccessLog : access log
+    AppUser "1" -- "0..*" DocumentAccessLog : accessed by
 ```
 
-## Règles représentées
+## Represented Rules
 
-- `Transaction` est abstraite. Toute transaction est soit une `DirectTransaction`, soit une `FinancingTransaction`.
-- Un financement possède un ou plusieurs versements (`Installment`); un paiement direct n'a pas d'échéancier.
-- `Document` est abstraite et possède un type concret : `PdfDocument` ou `ImageDocument`.
-- Une transaction concerne un client et un véhicule. Un client ou un véhicule peut apparaître dans plusieurs transactions au fil du temps.
-- Une transaction est créée par un utilisateur et peut être approuvée ou rejetée par un utilisateur autorisé, généralement le Directeur F&A.
-- Un document peut être rattaché à un dossier client, véhicule ou transaction. Il faut valider en base et dans le domaine qu'au moins une association est présente.
-- Les versements, le taux, la durée et le montant d'acompte du financement doivent respecter des règles métier à préciser (calcul des intérêts, fréquence, montants et échéances).
-- `Role` correspond au rôle RBAC attribué à un `AppUser` (Directeur, Conseiller aux ventes ou Mécanicien/Préparateur); ce ne sont pas des sous-classes d'utilisateur.
+- `Transaction` is abstract. Every transaction is either a `DirectTransaction` or a `FinancingTransaction`.
+- A financing transaction has one or more installments; a direct transaction has no payment schedule.
+- `Document` is abstract and has one concrete type: `PdfDocument` or `ImageDocument`.
+- A transaction concerns one client and one vehicle. A client or vehicle can appear in multiple transactions over time.
+- A transaction is created by a user and may be approved or rejected by an authorized user, typically the F&A Director.
+- A document can be linked to a client, vehicle, or transaction file. At least one association must be validated by the database and domain.
+- Financing installments, interest rate, term, and down payment must follow business rules to be specified.
+- `Role` represents an RBAC role assigned to an `AppUser`; roles are not user subclasses.
 
-## À confirmer avant l'implémentation
+## To Confirm Before Implementation
 
-1. Les types de paiement direct permis et la signification exacte de `PaidAt`.
-2. Les règles et le calendrier de génération des versements de financement.
-3. Les formats d'image autorisés (par exemple JPG et PNG), la taille maximale et la validation des fichiers.
-4. Les documents qui sont sensibles et les rôles autorisés à les consulter.
-5. Si un utilisateur peut avoir plusieurs rôles ou un seul.
+1. Which direct payment methods are allowed and the exact meaning of `PaidAt`.
+2. The business rules and schedule for generating financing installments.
+3. Allowed image formats (for example, JPG and PNG), maximum size, and file validation.
+4. Which documents are sensitive and which roles may access them.
+5. Whether a user can have one role or multiple roles.

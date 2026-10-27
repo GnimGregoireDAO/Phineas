@@ -43,7 +43,8 @@ Main objectives:
 - Tracking a vehicle's lifecycle via QR code (generation, scan, status change)
 - Real-time dashboard updates (SignalR) upon a status change
 - Secure document management (documents linked to a client and/or vehicle, role-based access control, audit trail)
-- Role-based authentication and authorization (ASP.NET Core Identity, then Duende IdentityServer + JWT)
+- Authentication through Clerk and role-based authorization using local application roles
+- Public Clerk self-sign-up during initial onboarding; new accounts receive no privileged application role automatically
 - AI-assisted generation of vehicle descriptions for sale, with mandatory user review
 - Progressive exposure of certain features via a documented Web API (Swagger/OpenAPI), consumed by React interfaces
 - Multilingual interface (FR/EN/ES)
@@ -63,6 +64,7 @@ Possible directions (to be validated, not confirmed):
 - Email notifications on a critical status change
 - PDF export of a vehicle sheet
 - Analytics dashboard for the sales director
+- Add video files for car report
 
 ---
 
@@ -103,9 +105,10 @@ Possible directions (to be validated, not confirmed):
 - Maintain an audit trail (who accessed which document, when)
 
 ### 4.5 Security and Authentication
-- ASP.NET Core Identity for registration/login
+- Clerk for sign-in, public sign-up during initial onboarding, credential storage, and sessions
+- Synchronize the authenticated Clerk identity to a local application profile
 - Role-based access control (RBAC)
-- Two-factor authentication (2FA)
+- Two-factor authentication (2FA) through the configured identity provider
 - Enhanced protection for financial data and documents
 
 ### 4.6 AI Listing Generator
@@ -117,8 +120,11 @@ Possible directions (to be validated, not confirmed):
 - Expose certain features as a documented REST API with Swagger, after the MVC/Razor and SignalR version
 - Evolve certain interfaces toward React (particularly recommended for QR scanning and interactive interfaces)
 
-### 4.8 Advanced Security
-- Secure the API/React architecture with Duende IdentityServer and JWT, after ASP.NET Core Identity is in place
+### 4.8 Authentication and API Security
+- Clerk owns sign-in, sign-up, credentials, and sessions.
+- The API validates Clerk session JWTs and synchronizes the authenticated profile to PostgreSQL.
+- The API does not accept passwords or caller-selected identity/roles for profile synchronization.
+- Public self-sign-up is enabled for initial onboarding; role assignment is a separate administrative operation.
 
 ### 4.9 Multilingual Support
 - Application available at minimum in French (FR), English (EN), and Spanish (ES)
@@ -164,8 +170,8 @@ _To be refined/adjusted during analysis and validated with the client if any dou
 | Layer | Required Technology | Role |
 |---|---|---|
 | Backend (v1) | React + ASP.NET Core Web API  | First version of the backend, initial dynamic interfaces |
-| Persistence | Entity Framework Core + SQL Server | Persistence, relations, LINQ, migrations, CRUD |
-| Authentication | ASP.NET Core Identity → Duende IdentityServer + JWT | Registration, roles, account security, then advanced API/React security |
+| Persistence | Entity Framework Core + PostgreSQL (local Supabase) | Persistence, relations, LINQ, migrations, CRUD |
+| Authentication | Clerk + validated JWTs | Hosted sign-in/sign-up and API authentication; local profiles and roles |
 | Real-time | SignalR (mandatory) | Real-time server-client communication |
 | API | ASP.NET Core Web API + Swagger/OpenAPI | Documented, testable REST endpoints |
 | Frontend (evolution) | React | Evolved interfaces, notably QR scanning and dashboard |
@@ -207,7 +213,7 @@ _To be refined/adjusted during analysis and validated with the client if any dou
 | AI Listing Generator | Should | Differentiating feature but not blocking for the MVP |
 | Web API + Swagger | Should | Step planned after MVC/Razor (Phase 6) |
 | Migration to React | Should | Step planned after the API (Phase 7) |
-| Duende IdentityServer + JWT | Should | Advanced security, planned near the end (Phase 8) |
+| Clerk authentication + JWT validation | Must | Identity provider for the React application and protected API |
 | 2FA | Should | Mentioned "according to progression" in the client brief |
 | CI/CD | Could | Presented as optional in the client brief |
 | Creative Extensions | Won't (for now) | To be proposed only after delivering "Must"/"Should" features |

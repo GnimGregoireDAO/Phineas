@@ -3,18 +3,17 @@ info:
   title: Phineas API
   version: 1.0.0
   description: |
-    Contrat REST proposé pour l'application interne de gestion d'une concession
-    automobile Phineas. Les routes sont conçues à partir des exigences et des
-    cas d'utilisation; elles ne sont pas toutes implémentées dans le backend.
+    REST contract for the Phineas dealership operations application. Business
+    routes are proposed and are not all implemented yet.
 
-    Les rôles utilisés dans les descriptions sont Director, SalesAdvisor et
-    MechanicPreparer. Les règles d'autorisation doivent être appliquées par
-    l'API, même si l'interface masque certaines actions.
+    Clerk handles sign-in and sign-up. The API validates Clerk session JWTs and
+    synchronizes the authenticated user's profile with the local database.
+    Passwords and roles are never accepted by the profile synchronization route.
   contact:
     name: Équipe Phineas
 servers:
-  - url: https://localhost:7001/api/v1
-    description: Serveur local de développement (URL à ajuster)
+  - url: http://localhost:5131/api/v1
+    description: Local ASP.NET Core development API
 tags:
   - name: Authentication
   - name: Vehicles
@@ -28,53 +27,65 @@ security:
   - bearerAuth: []
 
 paths:
-  /auth/login:
-    post:
+  /auth/me:
+    get:
       tags: [Authentication]
-      summary: Ouvrir une session
-      description: Authentifie un membre du personnel. Si le 2FA est activé, la réponse demande une étape de vérification.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoginRequest"
+      summary: Get the current user's local profile
+      description: Returns the local profile linked to the authenticated Clerk session.
       responses:
         "200":
-          description: Session ouverte ou vérification 2FA requise
+          description: The current user's local profile.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LoginResponse"
+                $ref: "#/components/schemas/AppUser"
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "429":
-          $ref: "#/components/responses/TooManyRequests"
-
-  /auth/2fa/verify:
-    post:
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
       tags: [Authentication]
-      summary: Vérifier le code à deux facteurs
-      security: []
+      summary: Create or synchronize the current user's local profile
+      description: |
+        Requires a valid Clerk session JWT with `sub` and `email` claims. The API
+        derives identity from signed token claims. `accountType` is a
+        user-selected role and is validated against the known application roles.
+        This development onboarding flow permits public self-assignment,
+        including `Director`; do not use it as an authorization guarantee.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TwoFactorRequest"
+              $ref: "#/components/schemas/SynchronizeProfileRequest"
       responses:
         "200":
-          description: Code valide; session authentifiée
+          description: An existing local profile was synchronized.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TokenResponse"
+                $ref: "#/components/schemas/AppUser"
+        "201":
+          description: A local profile was created.
+          headers:
+            Location:
+              description: URI of the current user's profile.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "400":
           $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
+        "409":
+          description: The email address is already linked to another profile.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /vehicles:
     get:
       tags: [Vehicles]
@@ -935,58 +946,33 @@ components:
               type: string
       required: [title, status]
 
-    LoginRequest:
+    AppUser:
       type: object
-      required: [email, password]
+      required: [id, email, displayName, isActive, roles]
       properties:
+        id:
+          type: string
+          format: uuid
         email:
           type: string
           format: email
-        password:
+        displayName:
           type: string
-          format: password
-    LoginResponse:
-      type: object
-      required: [twoFactorRequired]
-      properties:
-        twoFactorRequired:
+        isActive:
           type: boolean
-        challengeId:
-          type: string
-          format: uuid
-          description: Présent si le compte doit vérifier un code 2FA.
-        accessToken:
-          type: string
-          description: Présent si l'authentification est terminée.
-        tokenType:
-          type: string
-          example: Bearer
-        expiresIn:
-          type: integer
-          description: Durée de validité du jeton en secondes.
-    TwoFactorRequest:
-      type: object
-      required: [challengeId, code]
-      properties:
-        challengeId:
-          type: string
-          format: uuid
-        code:
-          type: string
-          minLength: 6
-          maxLength: 8
-    TokenResponse:
-      type: object
-      required: [accessToken, tokenType, expiresIn]
-      properties:
-        accessToken:
-          type: string
-        tokenType:
-          type: string
-          example: Bearer
-        expiresIn:
-          type: integer
+        roles:
+          type: array
+          items:
+            type: string
 
+    SynchronizeProfileRequest:
+      type: object
+      required: [accountType]
+      properties:
+        accountType:
+          type: string
+          enum: [Director, SalesAdvisor, MechanicPreparer]
+          description: User-selected local application role. Public self-assignment is enabled during development.
     VehicleStatus:
       type: string
       enum: [InInspection, Cleaning, Available, Reserved, Sold]

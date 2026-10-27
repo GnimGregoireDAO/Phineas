@@ -1,0 +1,256 @@
+using Microsoft.EntityFrameworkCore;
+using Phineas.Domain.Constants;
+using Phineas.Domain.Entities;
+
+namespace Phineas.Infrastructure.Persistence;
+
+public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options) : DbContext(options)
+{
+    public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<DirectTransaction> DirectTransactions => Set<DirectTransaction>();
+    public DbSet<FinancingTransaction> FinancingTransactions => Set<FinancingTransaction>();
+    public DbSet<Installment> Installments => Set<Installment>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<PdfDocument> PdfDocuments => Set<PdfDocument>();
+    public DbSet<ImageDocument> ImageDocuments => Set<ImageDocument>();
+    public DbSet<VehicleStatusHistory> VehicleStatusHistory => Set<VehicleStatusHistory>();
+    public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ConfigureUsers(modelBuilder);
+        ConfigureRoles(modelBuilder);
+        ConfigureVehicles(modelBuilder);
+        ConfigureClients(modelBuilder);
+        ConfigureAnnouncements(modelBuilder);
+        ConfigureTransactions(modelBuilder);
+        ConfigureInstallments(modelBuilder);
+        ConfigureDocuments(modelBuilder);
+        ConfigureVehicleStatusHistory(modelBuilder);
+        ConfigureDocumentAccessLogs(modelBuilder);
+    }
+
+    private static void ConfigureUsers(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<AppUser>();
+        entity.ToTable("app_users");
+        entity.HasKey(user => user.Id);
+        entity.Property(user => user.ClerkUserId).HasMaxLength(256).IsRequired();
+        entity.Property(user => user.Email).HasMaxLength(320).IsRequired();
+        entity.Property(user => user.DisplayName).HasMaxLength(200).IsRequired();
+        entity.HasIndex(user => user.ClerkUserId)
+            .IsUnique()
+            .HasDatabaseName("ix_app_users_clerk_user_id");
+        entity.HasIndex(user => user.Email)
+            .IsUnique()
+            .HasDatabaseName("ix_app_users_email");
+    }
+
+    private static void ConfigureRoles(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Role>();
+        entity.ToTable("roles");
+        entity.HasKey(role => role.Name);
+        entity.Property(role => role.Name).HasMaxLength(64);
+        entity.HasData(
+            new Role { Name = UserRoleNames.Director },
+            new Role { Name = UserRoleNames.SalesAdvisor },
+            new Role { Name = UserRoleNames.MechanicPreparer });
+
+        modelBuilder.Entity<AppUser>()
+            .HasMany(user => user.Roles)
+            .WithMany(role => role.Users)
+            .UsingEntity(
+                "app_user_roles",
+                join => join.HasOne(typeof(Role)).WithMany().HasForeignKey("role_name")
+                    .HasPrincipalKey(nameof(Role.Name)).OnDelete(DeleteBehavior.Cascade),
+                join => join.HasOne(typeof(AppUser)).WithMany().HasForeignKey("app_user_id")
+                    .HasPrincipalKey(nameof(AppUser.Id)).OnDelete(DeleteBehavior.Cascade),
+                join =>
+                {
+                    join.ToTable("app_user_roles");
+                    join.HasKey("app_user_id", "role_name");
+                });
+    }
+
+    private static void ConfigureVehicles(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Vehicle>();
+        entity.ToTable("vehicles", table =>
+        {
+            table.HasCheckConstraint("ck_vehicles_year", "year BETWEEN 1886 AND 2200");
+            table.HasCheckConstraint("ck_vehicles_mileage", "mileage >= 0");
+        });
+        entity.HasKey(vehicle => vehicle.Id);
+        entity.Property(vehicle => vehicle.Make).HasMaxLength(100).IsRequired();
+        entity.Property(vehicle => vehicle.Model).HasMaxLength(100).IsRequired();
+        entity.Property(vehicle => vehicle.QrCode).HasMaxLength(256).IsRequired();
+        entity.Property(vehicle => vehicle.Status).HasConversion<string>().HasMaxLength(32);
+        entity.HasIndex(vehicle => vehicle.QrCode).IsUnique();
+    }
+
+    private static void ConfigureClients(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Client>();
+        entity.ToTable("clients");
+        entity.HasKey(client => client.Id);
+        entity.Property(client => client.Name).HasMaxLength(200).IsRequired();
+        entity.Property(client => client.Email).HasMaxLength(320).IsRequired();
+        entity.Property(client => client.Phone).HasMaxLength(32).IsRequired();
+    }
+
+    private static void ConfigureAnnouncements(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Announcement>();
+        entity.ToTable("announcements");
+        entity.HasKey(announcement => announcement.Id);
+        entity.Property(announcement => announcement.Title).HasMaxLength(200).IsRequired();
+        entity.Property(announcement => announcement.Description).HasMaxLength(5000).IsRequired();
+        entity.Property(announcement => announcement.Status).HasConversion<string>().HasMaxLength(32);
+        entity.HasOne(announcement => announcement.Vehicle)
+            .WithMany(vehicle => vehicle.Announcements)
+            .HasForeignKey(announcement => announcement.VehicleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(announcement => announcement.CreatedByUser)
+            .WithMany(user => user.Announcements)
+            .HasForeignKey(announcement => announcement.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureTransactions(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Transaction>();
+        entity.UseTptMappingStrategy();
+        entity.ToTable("transactions");
+        entity.HasKey(transaction => transaction.Id);
+        entity.Property(transaction => transaction.TotalAmount).HasPrecision(18, 2);
+        entity.Property(transaction => transaction.Status).HasConversion<string>().HasMaxLength(32);
+        entity.Property(transaction => transaction.RejectionReason).HasMaxLength(2000);
+        entity.HasOne(transaction => transaction.Client)
+            .WithMany(client => client.Transactions)
+            .HasForeignKey(transaction => transaction.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(transaction => transaction.Vehicle)
+            .WithMany(vehicle => vehicle.Transactions)
+            .HasForeignKey(transaction => transaction.VehicleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(transaction => transaction.CreatedByUser)
+            .WithMany(user => user.CreatedTransactions)
+            .HasForeignKey(transaction => transaction.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(transaction => transaction.DecidedByUser)
+            .WithMany(user => user.DecidedTransactions)
+            .HasForeignKey(transaction => transaction.DecidedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<DirectTransaction>().ToTable("direct_transactions");
+
+        var financing = modelBuilder.Entity<FinancingTransaction>();
+        financing.ToTable("financing_transactions", table =>
+        {
+            table.HasCheckConstraint("ck_financing_transactions_term_months", "term_months > 0");
+            table.HasCheckConstraint(
+                "ck_financing_transactions_interest_rate",
+                "interest_rate >= 0 AND interest_rate <= 100");
+        });
+        financing.Property(transaction => transaction.DownPayment).HasPrecision(18, 2);
+        financing.Property(transaction => transaction.InterestRate).HasPrecision(7, 4);
+        financing.Property(transaction => transaction.Lender).HasMaxLength(200);
+    }
+
+    private static void ConfigureInstallments(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Installment>();
+        entity.ToTable("installments", table =>
+        {
+            table.HasCheckConstraint("ck_installments_number", "number > 0");
+        });
+        entity.HasKey(installment => installment.Id);
+        entity.Property(installment => installment.Amount).HasPrecision(18, 2);
+        entity.HasIndex(installment => new { installment.FinancingTransactionId, installment.Number })
+            .IsUnique();
+        entity.HasOne(installment => installment.FinancingTransaction)
+            .WithMany(transaction => transaction.Installments)
+            .HasForeignKey(installment => installment.FinancingTransactionId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureDocuments(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Document>();
+        entity.UseTptMappingStrategy();
+        entity.ToTable(
+            "documents",
+            table => table.HasCheckConstraint(
+                "ck_documents_has_parent",
+                "client_id IS NOT NULL OR vehicle_id IS NOT NULL OR transaction_id IS NOT NULL"));
+        entity.HasKey(document => document.Id);
+        entity.Property(document => document.FileName).HasMaxLength(255).IsRequired();
+        entity.Property(document => document.StorageKey).HasMaxLength(1024).IsRequired();
+        entity.HasOne(document => document.Client)
+            .WithMany(client => client.Documents)
+            .HasForeignKey(document => document.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(document => document.Vehicle)
+            .WithMany(vehicle => vehicle.Documents)
+            .HasForeignKey(document => document.VehicleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(document => document.Transaction)
+            .WithMany(transaction => transaction.Documents)
+            .HasForeignKey(document => document.TransactionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var pdf = modelBuilder.Entity<PdfDocument>();
+        pdf.ToTable("pdf_documents", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_pdf_documents_page_count",
+                "page_count IS NULL OR page_count > 0");
+        });
+
+        var image = modelBuilder.Entity<ImageDocument>();
+        image.ToTable("image_documents", table =>
+        {
+            table.HasCheckConstraint("ck_image_documents_width", "width IS NULL OR width > 0");
+            table.HasCheckConstraint("ck_image_documents_height", "height IS NULL OR height > 0");
+        });
+    }
+
+    private static void ConfigureVehicleStatusHistory(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<VehicleStatusHistory>();
+        entity.ToTable("vehicle_status_history");
+        entity.HasKey(history => history.Id);
+        entity.Property(history => history.PreviousStatus).HasConversion<string>().HasMaxLength(32);
+        entity.Property(history => history.NewStatus).HasConversion<string>().HasMaxLength(32);
+        entity.HasOne(history => history.Vehicle)
+            .WithMany(vehicle => vehicle.StatusHistory)
+            .HasForeignKey(history => history.VehicleId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(history => history.ChangedByUser)
+            .WithMany(user => user.VehicleStatusChanges)
+            .HasForeignKey(history => history.ChangedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureDocumentAccessLogs(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<DocumentAccessLog>();
+        entity.ToTable("document_access_logs");
+        entity.HasKey(log => log.Id);
+        entity.Property(log => log.Action).HasMaxLength(64).IsRequired();
+        entity.HasOne(log => log.Document)
+            .WithMany(document => document.AccessLogs)
+            .HasForeignKey(log => log.DocumentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(log => log.AccessedByUser)
+            .WithMany(user => user.DocumentAccessLogs)
+            .HasForeignKey(log => log.AccessedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
