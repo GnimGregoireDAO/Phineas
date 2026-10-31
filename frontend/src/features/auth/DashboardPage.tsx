@@ -51,7 +51,7 @@ function isAppUserProfile(value: unknown): value is AppUserProfile {
 }
 
 function DashboardPage() {
-  const { getToken } = useAuth()
+  const { getToken, signOut } = useAuth()
   const { isLoaded, user } = useUser()
   const [syncState, setSyncState] = useState<SyncState>({ status: 'syncing' })
   const accountType = user ? getAccountType(user) : 'SalesAdvisor'
@@ -83,12 +83,17 @@ function DashboardPage() {
           signal: controller.signal,
         })
 
-        const responseBody: unknown = await response.json()
+        if (response.status === 401) {
+          await signOut({ redirectUrl: '/login?expired=1' })
+          return
+        }
         if (!response.ok) {
           throw new Error(
             `La synchronisation du profil a échoué (HTTP ${response.status}).`,
           )
         }
+
+        const responseBody: unknown = await response.json()
         if (!isAppUserProfile(responseBody)) {
           throw new Error('L’API a retourné un profil utilisateur invalide.')
         }
@@ -110,7 +115,7 @@ function DashboardPage() {
     void synchronizeProfile()
 
     return () => controller.abort()
-  }, [accountType, getToken, isLoaded, user])
+  }, [accountType, getToken, isLoaded, signOut, user])
 
   if (isLoaded && !user) {
     return <Navigate to="/login" replace />

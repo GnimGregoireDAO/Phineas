@@ -1,9 +1,12 @@
 import { Show, SignIn } from '@clerk/react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import { clerkAppearance } from './clerkAppearance'
 
 function LoginPage() {
+  const [searchParams] = useSearchParams()
+  const sessionExpired = searchParams.get('expired') === '1'
+
   return (
     <AuthLayout>
       <Show when="signed-out">
@@ -23,6 +26,11 @@ function LoginPage() {
           <h2 id="auth-form-title">Connexion</h2>
           <p>Utilisez le compte fourni par votre concession.</p>
         </div>
+        {sessionExpired && (
+          <p className="dashboard-error" role="alert">
+            Votre session a expiré. Reconnectez-vous pour continuer.
+          </p>
+        )}
         <SignIn
           fallbackRedirectUrl="/dashboard"
           path="/login"
