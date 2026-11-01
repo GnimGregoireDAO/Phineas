@@ -35,7 +35,7 @@ internal sealed class DevelopmentDataSeeder(
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         await dbContext.Database.ExecuteSqlRawAsync(
             "SELECT pg_advisory_xact_lock(@lockId)",
-            new NpgsqlParameter("lockId", SeedLockId),
+            [new NpgsqlParameter("lockId", SeedLockId)],
             cancellationToken);
 
 

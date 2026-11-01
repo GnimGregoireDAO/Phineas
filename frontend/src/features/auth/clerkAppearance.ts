@@ -6,6 +6,7 @@ export const clerkAppearance: NonNullable<
 > = {
   variables: {
     colorPrimary: '#c2410c',
+    colorDanger: '#b91c1c',
     colorForeground: '#13233a',
     colorMutedForeground: '#4a5568',
     colorBackground: '#fffdf8',

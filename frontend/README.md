@@ -16,21 +16,50 @@ synchronizing the signed-in Clerk profile with the API.
 ```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env.local
-```
-
-Set `VITE_CLERK_PUBLISHABLE_KEY` in `.env.local`, then run:
-
-```powershell
 npm run dev
 ```
 
-The API URL defaults to `http://localhost:5131/api/v1`. Local database and
-Clerk issuer settings are in
-`backend/Phineas.Api/appsettings.Development.json`. Account type is stored in
+The shared dev instance's publishable key is committed in `frontend/.env.development`
+(it is public by design), so no setup is needed. Use `.env.local` (git-ignored)
+only to override it with your own Clerk app. Do not set `Clerk:Authority` in
+`dotnet user-secrets`: it overrides the committed value and breaks token validation.
+
+## Clerk setup (development instance)
+
+1. In the Clerk dashboard enable sign-up with e-mail + password and e-mail
+   verification.
+2. Under **Sessions > Customize session token** add the claims
+   `{ "email": "{{user.primary_email_address}}", "name": "{{user.full_name}}" }`
+   (`name` is optional; the API falls back to the e-mail prefix).
+3. Add `http://localhost:5173` to the allowed origins.
+4. Copy the publishable key into `frontend/.env.local`
+   (`Copy-Item .env.example .env.local`, then set `VITE_CLERK_PUBLISHABLE_KEY`).
+5. In `backend/Phineas.Api/appsettings.Development.json` set
+   `Clerk:Authority` to your Clerk Frontend API URL
+   (`https://<instance>.clerk.accounts.dev`) and add
+   `http://localhost:5173` to `Clerk:AuthorizedParties`.
+
+Only the publishable key belongs in the frontend; never put the Clerk secret key
+in `.env*` files that are committed.
+
+The API URL defaults to `http://localhost:5131/api/v1`. Account type is stored in
 Clerk user metadata on sign-up, then validated and persisted by the API. The
-API never receives passwords. Public sign-up currently lets users select any
-role, including Director; replace this policy before production.
+API never receives passwords; `PUT /auth/me` carries only the Clerk session JWT
+in the `Authorization` header and the requested account type. Public sign-up
+currently lets users select any role, including Director; replace this policy
+before production.
+
+If the API answers 401 (expired or revoked session) the dashboard signs the user
+out and redirects to `/login?expired=1`, which shows "Votre session a expiré".
+
+## Manual verification checklist
+
+- Sign up, verify the e-mail, land on `/dashboard` with the profile loaded.
+- Sign out with the user menu, then sign in again.
+- Refresh `/dashboard`: the session persists.
+- Open `/dashboard` while signed out: redirected to `/login`.
+- Network tab: `PUT /auth/me` has only the `Authorization` header as credential.
+- Check `/login` and `/signup` at 375 px width: no horizontal scroll.
 
 ## Validate
 
