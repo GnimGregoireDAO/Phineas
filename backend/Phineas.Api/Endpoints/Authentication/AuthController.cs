@@ -74,7 +74,6 @@ public sealed class AuthController : ControllerBase
                 ClerkUserId = clerkUserId,
                 Email = email,
                 DisplayName = User.FindFirst("name")?.Value,
-                AccountType = request.AccountType
             },
             cancellationToken);
 

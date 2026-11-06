@@ -8,5 +8,4 @@ public sealed record SyncCurrentUserRequest
 
     public string? DisplayName { get; init; }
 
-    public required string AccountType { get; init; }
 }

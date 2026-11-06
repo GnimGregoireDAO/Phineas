@@ -10,6 +10,5 @@ public interface IAppUserRepository
 
     Task<(AppUser User, bool WasCreated)> UpsertAsync(
         AppUser user,
-        string accountType,
         CancellationToken cancellationToken);
 }

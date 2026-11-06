@@ -1,7 +1,6 @@
 using System.Net.Mail;
 using Phineas.Application.Users.DTOs;
 using Phineas.Application.Users.Interfaces;
-using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
 
 namespace Phineas.Application.Users.Services;
@@ -26,14 +25,6 @@ internal sealed class AppUserService(IAppUserRepository repository) : IAppUserSe
             throw new ArgumentException("The email claim is invalid.", nameof(request));
         }
 
-        if (request.AccountType is not (
-            UserRoleNames.Director
-            or UserRoleNames.SalesAdvisor
-            or UserRoleNames.MechanicPreparer))
-        {
-            throw new ArgumentException("The selected account type is invalid.", nameof(request));
-        }
-
         var user = new AppUser
         {
             ClerkUserId = clerkUserId,
@@ -43,7 +34,6 @@ internal sealed class AppUserService(IAppUserRepository repository) : IAppUserSe
 
         var (savedUser, wasCreated) = await repository.UpsertAsync(
             user,
-            request.AccountType,
             cancellationToken);
 
         return new SyncCurrentUserResult(MapResponse(savedUser), wasCreated);
