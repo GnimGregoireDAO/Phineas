@@ -2,13 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Users.Interfaces;
+using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
-
 
 namespace Phineas.Infrastructure.Persistence.Repositories;
 
 internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRepository
 {
+    private const long DirectorBootstrapLockId = 7849419;
     public Task<AppUser?> GetByClerkUserIdAsync(
         string clerkUserId,
         CancellationToken cancellationToken) =>
@@ -20,14 +21,26 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
         AppUser user,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "SELECT pg_advisory_xact_lock(@lockId)",
+            [new NpgsqlParameter("lockId", DirectorBootstrapLockId)],
+            cancellationToken);
+
         var clerkUserId = user.ClerkUserId;
-        var email = user.Email;
-        var displayName = user.DisplayName;
         var existingUser = await GetByClerkUserIdAsync(clerkUserId, cancellationToken);
         var wasCreated = existingUser is null;
 
+
         if (existingUser is null)
         {
+            var directorExists = await dbContext.AppUsers.AnyAsync(appUser =>
+                appUser.Roles.Any(role => role.Name == UserRoleNames.Director), cancellationToken);
+            if (!directorExists)
+            {
+                var directorRole = await dbContext.Roles.FirstOrDefaultAsync(role => role.Name == UserRoleNames.Director, cancellationToken);
+                user.Roles.Add(directorRole ?? throw new InvalidOperationException("The Director role is missing from the roles table. Apply the database migrations."));
+            }
             dbContext.AppUsers.Add(user);
         }
         else
@@ -36,20 +49,18 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
             existingUser.DisplayName = user.DisplayName;
             user = existingUser;
         }
-
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException exception) when (IsClerkUserIdConflict(exception))
         {
+            await transaction.RollbackAsync(cancellationToken);
             dbContext.ChangeTracker.Clear();
             user = await GetByClerkUserIdAsync(clerkUserId, cancellationToken)
-                ?? throw new AppUserConflictException(
-                    "The email address is already linked to another account.");
-            user.Email = email;
-            user.DisplayName = displayName;
-            await dbContext.SaveChangesAsync(cancellationToken);
+                   ?? throw new AppUserConflictException(
+                       "The user was not found");
             wasCreated = false;
         }
 
