@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Phineas.Api.Endpoints.Authentication.Contracts;
 using Phineas.Application.Users.DTOs;
 using Phineas.Application.Users.Interfaces;
 
@@ -56,7 +55,6 @@ public sealed class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AppUserResponse>> SynchronizeCurrentUser(
-        [FromBody] SynchronizeProfileRequest request,
         CancellationToken cancellationToken)
     {
         if (!TryGetClerkUserId(User, out var clerkUserId)

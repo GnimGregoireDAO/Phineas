@@ -60,7 +60,7 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
             dbContext.ChangeTracker.Clear();
             user = await GetByClerkUserIdAsync(clerkUserId, cancellationToken)
                    ?? throw new AppUserConflictException(
-                       "The user was not found");
+                       "The user could not be found after a unique constraint conflict");
             wasCreated = false;
         }
 
