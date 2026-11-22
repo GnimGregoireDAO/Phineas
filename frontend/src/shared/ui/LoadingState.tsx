@@ -4,9 +4,9 @@ interface LoadingStateProps {
 
 function LoadingState({ message = 'Chargement…' }: LoadingStateProps) {
   return (
-    <main className="dashboard-loading" role="status" aria-live="polite">
+    <div className="dashboard-loading" role="status" aria-live="polite">
       {message}
-    </main>
+    </div>
   )
 }
 

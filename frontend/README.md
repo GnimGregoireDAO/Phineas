@@ -86,3 +86,10 @@ npm run build
 
 See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the
 authentication flow and security boundaries.
+
+## Business dashboard
+
+- `shared/layout/AppShell.tsx` : header, role-based navigation (collapsible under 800 px) wrapping protected routes.
+- `features/dashboard` : `GET /dashboard` via `useDashboard`, status cards linking to `/vehicles?status=<Status>`, recent changes, role-aware quick actions.
+- Hidden actions are UX only; the API enforces authorization.
+
