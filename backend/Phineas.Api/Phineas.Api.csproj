@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Phineas.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Phineas.Application\Phineas.Application.csproj" />
     <ProjectReference Include="..\Phineas.Infrastructure\Phineas.Infrastructure.csproj" />
   </ItemGroup>
