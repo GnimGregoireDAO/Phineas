@@ -10,7 +10,10 @@ public interface IAppUserRepository
 
     Task<(AppUser User, bool WasCreated)> UpsertAsync(
         AppUser user,
+        string? initialRoleName,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AppUser>> ListAsync(CancellationToken cancellationToken);
 
     Task<AppUser> AssignRoleAsync(
         Guid userId,

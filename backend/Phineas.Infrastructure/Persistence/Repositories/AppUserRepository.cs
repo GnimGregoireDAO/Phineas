@@ -17,8 +17,17 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
             .Include(user => user.Roles)
             .SingleOrDefaultAsync(user => user.ClerkUserId == clerkUserId, cancellationToken);
 
+    public async Task<IReadOnlyList<AppUser>> ListAsync(CancellationToken cancellationToken) =>
+        await dbContext.AppUsers
+            .AsNoTracking()
+            .Include(user => user.Roles)
+            .OrderBy(user => user.DisplayName)
+            .ThenBy(user => user.Id)
+            .ToListAsync(cancellationToken);
+
     public async Task<(AppUser User, bool WasCreated)> UpsertAsync(
         AppUser user,
+        string? initialRoleName,
         CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -34,12 +43,18 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
 
         if (existingUser is null)
         {
-            var directorExists = await dbContext.AppUsers.AnyAsync(appUser =>
-                appUser.Roles.Any(role => role.Name == UserRoleNames.Director), cancellationToken);
-            if (!directorExists)
+            var roleToGrant = initialRoleName;
+            if (roleToGrant is null)
             {
-                var directorRole = await dbContext.Roles.FirstOrDefaultAsync(role => role.Name == UserRoleNames.Director, cancellationToken);
-                user.Roles.Add(directorRole ?? throw new InvalidOperationException("The Director role is missing from the roles table. Apply the database migrations."));
+                var directorExists = await dbContext.AppUsers.AnyAsync(appUser =>
+                    appUser.Roles.Any(role => role.Name == UserRoleNames.Director), cancellationToken);
+                roleToGrant = directorExists ? null : UserRoleNames.Director;
+            }
+
+            if (roleToGrant is not null)
+            {
+                var role = await dbContext.Roles.FirstOrDefaultAsync(candidate => candidate.Name == roleToGrant, cancellationToken);
+                user.Roles.Add(role ?? throw new InvalidOperationException($"The {roleToGrant} role is missing from the roles table. Apply the database migrations."));
             }
             dbContext.AppUsers.Add(user);
         }

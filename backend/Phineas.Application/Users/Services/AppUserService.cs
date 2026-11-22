@@ -2,11 +2,15 @@ using System.Net.Mail;
 using Phineas.Application.Users.DTOs;
 using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Users.Interfaces;
+using Phineas.Application.Users.Options;
+using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
 
 namespace Phineas.Application.Users.Services;
 
-internal sealed class AppUserService(IAppUserRepository repository) : IAppUserService
+internal sealed class AppUserService(
+    IAppUserRepository repository,
+    BootstrapDirectorSettings bootstrapSettings) : IAppUserService
 {
     public async Task<SyncCurrentUserResult> SynchronizeCurrentUserAsync(
         SyncCurrentUserRequest request,
@@ -33,8 +37,13 @@ internal sealed class AppUserService(IAppUserRepository repository) : IAppUserSe
             DisplayName = NormalizeDisplayName(request.DisplayName, email)
         };
 
+        var initialRole = bootstrapSettings.Emails.Contains(email, StringComparer.OrdinalIgnoreCase)
+            ? UserRoleNames.Director
+            : null;
+
         var (savedUser, wasCreated) = await repository.UpsertAsync(
             user,
+            initialRole,
             cancellationToken);
 
         return new SyncCurrentUserResult(MapResponse(savedUser), wasCreated);
@@ -47,6 +56,13 @@ internal sealed class AppUserService(IAppUserRepository repository) : IAppUserSe
         var user = await repository.GetByClerkUserIdAsync(clerkUserId, cancellationToken);
 
         return user is null ? null : MapResponse(user);
+    }
+
+    public async Task<IReadOnlyList<AppUserResponse>> ListUsersAsync(CancellationToken cancellationToken)
+    {
+        var users = await repository.ListAsync(cancellationToken);
+
+        return users.Select(MapResponse).ToArray();
     }
 
     public async Task<AppUserResponse> AssignRoleAsync(Guid userId, string roleName, string actingClerkUserId, CancellationToken cancellationToken)

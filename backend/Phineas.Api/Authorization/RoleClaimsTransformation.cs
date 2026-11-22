@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Phineas.Application.Users.Interfaces;
 
@@ -7,33 +7,39 @@ namespace Phineas.Api.Authorization;
 internal sealed class RoleClaimsTransformation(IAppUserRepository userRepository)
     : IClaimsTransformation
 {
+    private const string RolesAuthenticationType = "PhineasRoles";
+    private const string RoleClaimType = "role";
+
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         var sub = principal.FindFirst("sub")?.Value;
 
-        if (string.IsNullOrEmpty(sub))
+        if (string.IsNullOrEmpty(sub)
+            || principal.Identities.Any(identity => identity.AuthenticationType == RolesAuthenticationType))
         {
             return principal;
         }
 
-        if (principal.HasClaim(match: claim => claim.Type == "role"))
-        {
-            return principal;
-        }
+        // A role claim inside the token is never trusted: only the database authorizes.
+        var sanitized = new ClaimsPrincipal(principal.Identities.Select(identity => new ClaimsIdentity(
+            identity.Claims.Where(claim => claim.Type != RoleClaimType),
+            identity.AuthenticationType,
+            identity.NameClaimType,
+            identity.RoleClaimType)));
 
         var user = await userRepository.GetByClerkUserIdAsync(sub, CancellationToken.None);
-        if (user is null)
+        if (user is null || !user.IsActive)
         {
-            return principal;
+            return sanitized;
         }
 
-        var identity = new ClaimsIdentity(authenticationType: "PhineasRoles", nameType: null, roleType: "role");
+        var rolesIdentity = new ClaimsIdentity(RolesAuthenticationType, nameType: null, roleType: RoleClaimType);
         foreach (var role in user.Roles)
         {
-            identity.AddClaim(new Claim(type: "role", value: role.Name));
+            rolesIdentity.AddClaim(new Claim(RoleClaimType, role.Name));
         }
-        principal.AddIdentity(identity);
+        sanitized.AddIdentity(rolesIdentity);
 
-        return principal;
+        return sanitized;
     }
 }

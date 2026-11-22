@@ -7,6 +7,7 @@ using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
 using Phineas.Api.Middleware;
 using Phineas.Application;
+using Phineas.Application.Users.Options;
 using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
@@ -47,6 +48,8 @@ builder.Services.AddOpenApi(options =>
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSingleton(new BootstrapDirectorSettings(
+    builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
 builder.Services.AddPhineasApplication();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddCors(options =>

@@ -33,8 +33,8 @@ public class AppUserRepositoryTests
         var userTest1 = new AppUserRepository(firstWriteContext);
         var userTest2 = new AppUserRepository(secondWriteContext);
 
-        await userTest1.UpsertAsync(appUser1, CancellationToken.None);
-        await userTest2.UpsertAsync(appUser2, CancellationToken.None);
+        await userTest1.UpsertAsync(appUser1, null, CancellationToken.None);
+        await userTest2.UpsertAsync(appUser2, null, CancellationToken.None);
 
         var firstUser = await readContext.AppUsers
             .Include(user => user.Roles)
@@ -66,8 +66,8 @@ public class AppUserRepositoryTests
         var userTest1 = new AppUserRepository(firstWriteContext);
         var userTest2 = new AppUserRepository(secondWriteContext);
 
-        await userTest1.UpsertAsync(appUser1, CancellationToken.None);
-        await userTest2.UpsertAsync(appUser2, CancellationToken.None);
+        await userTest1.UpsertAsync(appUser1, null, CancellationToken.None);
+        await userTest2.UpsertAsync(appUser2, null, CancellationToken.None);
 
         var firstUser = await readContext.AppUsers
             .Include(user => user.Roles)
@@ -100,8 +100,8 @@ public class AppUserRepositoryTests
         var director = new AppUserRepository(firstWriteContext);
         var user = new AppUserRepository(secondWriteContext);
 
-        await director.UpsertAsync(directorUser, CancellationToken.None);
-        await user.UpsertAsync(userPending, CancellationToken.None);
+        await director.UpsertAsync(directorUser, null, CancellationToken.None);
+        await user.UpsertAsync(userPending, null, CancellationToken.None);
 
         await director.AssignRoleAsync(
             userPending.Id,
@@ -133,8 +133,8 @@ public class AppUserRepositoryTests
         var secondDirectorUser = new AppUser
         { ClerkUserId = Guid.NewGuid().ToString(), Email = "seconddirector@gmail.com", DisplayName = "Rigel" };
 
-        await repository.UpsertAsync(directorUser, CancellationToken.None);
-        await repository.UpsertAsync(secondDirectorUser, CancellationToken.None);
+        await repository.UpsertAsync(directorUser, null, CancellationToken.None);
+        await repository.UpsertAsync(secondDirectorUser, null, CancellationToken.None);
 
         await repository.AssignRoleAsync(
             secondDirectorUser.Id,
@@ -170,8 +170,8 @@ public class AppUserRepositoryTests
         var firstDirector = new AppUserRepository(firstWriteContext);
         var secondDirector = new AppUserRepository(secondWriteContext);
 
-        await firstDirector.UpsertAsync(firstDirectorUser, CancellationToken.None);
-        await secondDirector.UpsertAsync(secondDirectorUser, CancellationToken.None);
+        await firstDirector.UpsertAsync(firstDirectorUser, null, CancellationToken.None);
+        await secondDirector.UpsertAsync(secondDirectorUser, null, CancellationToken.None);
 
         await firstDirector.AssignRoleAsync(
             secondDirectorUser.Id,
@@ -232,7 +232,7 @@ public class AppUserRepositoryTests
         { ClerkUserId = Guid.NewGuid().ToString(), Email = "director@gmail.com", DisplayName = "Vega" };
         var director = new AppUserRepository(firstWriteContext);
 
-        await director.UpsertAsync(directorUser, CancellationToken.None);
+        await director.UpsertAsync(directorUser, null, CancellationToken.None);
 
         var action = async () => await director.AssignRoleAsync(
             directorUser.Id,
@@ -242,6 +242,89 @@ public class AppUserRepositoryTests
 
         await action.Should().ThrowAsync<InvalidRoleException>().WithMessage("*role does not exist*");
 
+    }
+
+    [Fact]
+    public async Task UpsertAsync_BootstrapRoleOnNewUser_GrantsDirectorEvenWhenADirectorExists()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstScope = provider.CreateAsyncScope();
+        using var secondScope = provider.CreateAsyncScope();
+        using var readScope = provider.CreateAsyncScope();
+        var first = new AppUserRepository(firstScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var second = new AppUserRepository(secondScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var readContext = readScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+
+        await first.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "first@gmail.com", DisplayName = "First" },
+            null,
+            CancellationToken.None);
+        await second.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "boot@gmail.com", DisplayName = "Boot" },
+            UserRoleNames.Director,
+            CancellationToken.None);
+
+        var bootUser = await readContext.AppUsers
+            .Include(user => user.Roles)
+            .SingleAsync(user => user.Email == "boot@gmail.com");
+
+        bootUser.Roles.Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.Director);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_BootstrapRoleOnExistingUser_DoesNotChangeRoles()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstScope = provider.CreateAsyncScope();
+        using var secondScope = provider.CreateAsyncScope();
+        using var readScope = provider.CreateAsyncScope();
+        var first = new AppUserRepository(firstScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var second = new AppUserRepository(secondScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var readContext = readScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var clerkUserId = Guid.NewGuid().ToString();
+
+        await first.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "first@gmail.com", DisplayName = "First" },
+            null,
+            CancellationToken.None);
+        await first.UpsertAsync(
+            new AppUser { ClerkUserId = clerkUserId, Email = "late@gmail.com", DisplayName = "Late" },
+            null,
+            CancellationToken.None);
+        await second.UpsertAsync(
+            new AppUser { ClerkUserId = clerkUserId, Email = "late@gmail.com", DisplayName = "Late" },
+            UserRoleNames.Director,
+            CancellationToken.None);
+
+        var lateUser = await readContext.AppUsers
+            .Include(user => user.Roles)
+            .SingleAsync(user => user.Email == "late@gmail.com");
+
+        lateUser.Roles.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ListAsync_ReturnsUsersWithRolesOrderedByDisplayName()
+    {
+        using var provider = await CreateProviderAsync();
+        using var writeScope = provider.CreateAsyncScope();
+        var repository = new AppUserRepository(writeScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+
+        await repository.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "b@gmail.com", DisplayName = "Bravo" },
+            null,
+            CancellationToken.None);
+        await repository.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "a@gmail.com", DisplayName = "Alpha" },
+            null,
+            CancellationToken.None);
+
+        var users = await repository.ListAsync(CancellationToken.None);
+
+        users.Select(user => user.DisplayName).Should().Equal("Alpha", "Bravo");
+        users.Single(user => user.DisplayName == "Bravo").Roles
+            .Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.Director);
+        users.Single(user => user.DisplayName == "Alpha").Roles.Should().BeEmpty();
     }
 
     private async Task<ServiceProvider> CreateProviderAsync()

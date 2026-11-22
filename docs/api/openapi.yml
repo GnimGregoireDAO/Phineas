@@ -753,18 +753,19 @@ paths:
   /users:
     get:
       tags: [Users]
-      summary: Lister les comptes du personnel
+      summary: List all user accounts with their roles
       x-roles: [Director]
-      parameters:
-        - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
-          description: Page de comptes
+          description: All users ordered by display name.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserPage"
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
   /users/{userId}/role:
@@ -1392,19 +1393,6 @@ components:
           enum: [true]
           description: Confirmation explicite que le contenu a été relu et approuvé par une personne.
 
-    CreateUserRequest:
-      type: object
-      required: [email, role]
-      properties:
-        email:
-          type: string
-          format: email
-        firstName:
-          type: string
-        lastName:
-          type: string
-        role:
-          $ref: "#/components/schemas/StaffRole"
     StaffRole:
       type: string
       enum: [Director, SalesAdvisor, MechanicPreparer]

@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Phineas.Application\Phineas.Application.csproj" />
     <ProjectReference Include="..\Phineas.Domain\Phineas.Domain.csproj" />
     <ProjectReference Include="..\Phineas.Infrastructure\Phineas.Infrastructure.csproj" />
+    <ProjectReference Include="..\Phineas.Api\Phineas.Api.csproj" />
   </ItemGroup>
 
 </Project>

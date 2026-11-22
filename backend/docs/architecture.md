@@ -107,6 +107,12 @@ rejects tokens that lack the required subject or email claim.
   role. Errors: `400` unknown role, `404` unknown user, `409` last Director
   or a Director removing their own role. Assignments take the same advisory
   lock as the bootstrap so concurrent requests cannot remove the last Director.
+- `GET /api/v1/users` (Director only) lists users with their roles.
+- Bootstrap: a new profile whose email is in `Bootstrap:DirectorEmails`
+  becomes Director; otherwise the first profile created while no Director
+  exists does. Everyone else starts with no role.
+- `RoleClaimsTransformation` ignores any `role` claim sent in the token and
+  grants no role to inactive users.
 - Unauthenticated callers receive `401`; authenticated callers without the
   required role receive `403`.
 

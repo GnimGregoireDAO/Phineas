@@ -25,6 +25,12 @@ public sealed class UsersController : ControllerBase
         this.userService = userService;
     }
 
+    [HttpGet]
+    [EndpointName("ListUsers")]
+    [ProducesResponseType(typeof(IReadOnlyList<AppUserResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<AppUserResponse>>> ListUsers(CancellationToken cancellationToken) =>
+        Ok(await userService.ListUsersAsync(cancellationToken));
+
     [HttpPut("{userId:guid}/role")]
     [EndpointName("AssignRole")]
     [ProducesResponseType(typeof(AppUserResponse), StatusCodes.Status200OK)]
