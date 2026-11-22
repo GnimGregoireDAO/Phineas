@@ -1,6 +1,7 @@
 import { UserButton } from '@clerk/react'
 import { Link } from 'react-router-dom'
-import { roleLabels, useCurrentProfile } from './currentProfile'
+import { roleLabels } from '../../shared/roles'
+import { useCurrentProfile } from './currentProfile'
 
 function DashboardPage() {
   const { state } = useCurrentProfile()

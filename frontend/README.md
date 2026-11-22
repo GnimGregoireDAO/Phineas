@@ -57,6 +57,14 @@ fails (409, 5xx...) the API's `detail` message is shown with a retry button.
 
 Run the unit tests with `npm test` (Vitest + Testing Library).
 
+### Shared foundation (`src/shared/`)
+
+- `api/useApiClient`: authenticated `get/post/put/del` returning parsed JSON, throwing `ApiError` (Problem Details) on non-2xx or a missing token.
+- `api/useApiResource`: loading/error/ready state with abort and `reload` for a data fetch.
+- `routing/ProtectedRoute`: layout route (`<Route element={<ProtectedRoute roles={[...]} />}>`); `roles` is UX only, the API enforces authorization.
+- `ui/`: `LoadingState`, `ErrorState`, `EmptyState`. `roles.ts`: `RoleName` and labels.
+- `useCurrentProfile()` exposes `state`, `reload` and `hasRole(...roles)`.
+
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".
 
