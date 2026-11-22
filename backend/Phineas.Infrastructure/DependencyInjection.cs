@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
@@ -17,6 +18,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString)
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppUserRepository, AppUserRepository>();
+        services.AddScoped<IDashboardReadRepository, DashboardReadRepository>();
         services.AddScoped<IDevelopmentDataSeeder, DevelopmentDataSeeder>();
 
         return services;
