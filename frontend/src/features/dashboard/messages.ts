@@ -1,18 +1,18 @@
 import type { VehicleStatus } from './types'
 
 export const statusLabels: Record<VehicleStatus, string> = {
-  InInspection: 'En inspection',
-  Cleaning: 'Nettoyage',
-  Available: 'Disponible',
+  InInspection: 'Inspection en cours',
+  Cleaning: 'Nettoyage en cours',
+  Available: 'Prêt à vendre',
   Reserved: 'Réservé',
   Sold: 'Vendu',
 }
 
 export const messages = {
   greeting: (name: string) => `Bonjour ${name}`,
-  workspace: 'ESPACE DE TRAVAIL',
   summaryTitle: 'Inventaire par statut',
-  recentTitle: 'Derniers changements de statut',
+  recentTitle: 'Activité récente',
+  recentCaption: 'Derniers changements de statut',
   quickActionsTitle: 'Actions rapides',
   loading: 'Chargement du tableau de bord…',
   errorTitle: 'Impossible de charger le tableau de bord',

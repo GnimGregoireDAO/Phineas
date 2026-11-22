@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
@@ -10,6 +11,17 @@ import StatusSummaryCards from './components/StatusSummaryCards'
 import { messages } from './messages'
 import { useDashboard } from './useDashboard'
 
+const dateFormat = new Intl.DateTimeFormat('fr-CA', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+function capitalize(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function DashboardPage() {
   const { state, hasRole } = useCurrentProfile()
   const dashboard = useDashboard()
@@ -21,21 +33,24 @@ function DashboardPage() {
 
   const { profile } = state
   const roleText = profile.roles.map((role) => roleLabels[role] ?? role).join(', ')
+  const tracked =
+    dashboard.status === 'ready'
+      ? ` · ${dashboard.data.totalVehicles} véhicule${dashboard.data.totalVehicles > 1 ? 's' : ''} suivi${dashboard.data.totalVehicles > 1 ? 's' : ''}`
+      : ''
 
   return (
-    <main className="dashboard-content">
-      <section className="dashboard-welcome" aria-labelledby="dashboard-title">
-        <span className="dashboard-date">{messages.workspace}</span>
-        <h1 id="dashboard-title">{messages.greeting(profile.displayName)}</h1>
-        <p>{roleText}</p>
-      </section>
-
-      <section aria-labelledby="actions-title">
-        <h2 className="dashboard-section-title" id="actions-title">
-          {messages.quickActionsTitle}
-        </h2>
+    <div className="dashboard-content">
+      <header className="dashboard-heading">
+        <div>
+          <p className="dashboard-date">
+            {capitalize(dateFormat.format(today))}
+            {tracked}
+          </p>
+          <h1 id="dashboard-title">{messages.greeting(profile.displayName)}</h1>
+          <p className="dashboard-role-line">{roleText}</p>
+        </div>
         <QuickActions />
-      </section>
+      </header>
 
       {dashboard.status === 'loading' ? (
         <LoadingState message={messages.loading} />
@@ -56,7 +71,7 @@ function DashboardPage() {
           title={messages.emptyInventoryTitle}
         >
           {hasRole('Director', 'SalesAdvisor') ? (
-            <Link className="quick-action" to="/vehicles/new">
+            <Link className="quick-action quick-action-primary" to="/vehicles/new">
               {messages.addVehicle}
             </Link>
           ) : null}
@@ -65,7 +80,7 @@ function DashboardPage() {
 
       {dashboard.status === 'ready' && dashboard.data.totalVehicles > 0 ? (
         <section aria-labelledby="summary-title">
-          <h2 className="dashboard-section-title" id="summary-title">
+          <h2 className="visually-hidden" id="summary-title">
             {messages.summaryTitle}
           </h2>
           <StatusSummaryCards counts={dashboard.data.vehiclesByStatus} />
@@ -73,14 +88,17 @@ function DashboardPage() {
       ) : null}
 
       {dashboard.status === 'ready' ? (
-        <section aria-labelledby="recent-title">
-          <h2 className="dashboard-section-title" id="recent-title">
-            {messages.recentTitle}
-          </h2>
+        <section className="panel" aria-labelledby="recent-title">
+          <div className="panel-heading">
+            <h2 className="dashboard-section-title" id="recent-title">
+              {messages.recentTitle}
+            </h2>
+            <span className="panel-caption">{messages.recentCaption}</span>
+          </div>
           <RecentChangesList changes={dashboard.data.recentStatusChanges} />
         </section>
       ) : null}
-    </main>
+    </div>
   )
 }
 

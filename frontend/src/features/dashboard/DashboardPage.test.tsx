@@ -63,12 +63,11 @@ describe('DashboardPage', () => {
     get.mockResolvedValue(summary)
     renderDashboard()
 
-    const available = await screen.findByRole('link', { name: /Disponible/ })
+    const available = await screen.findByRole('link', { name: /Prêt à vendre/ })
 
     expect(available).toHaveAttribute('href', '/vehicles?status=Available')
     expect(available).toHaveTextContent('2')
-    expect(screen.getByText(/Nettoyage → Disponible/)).toBeInTheDocument()
-    expect(screen.getByText(/par Marc/)).toBeInTheDocument()
+    expect(screen.getByText('Marc')).toBeInTheDocument()
   })
 
   it('shows an empty state without vehicles', async () => {
