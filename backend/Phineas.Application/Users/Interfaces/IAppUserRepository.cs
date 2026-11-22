@@ -5,11 +5,19 @@ namespace Phineas.Application.Users.Interfaces;
 public interface IAppUserRepository
 {
     Task<AppUser?> GetByClerkUserIdAsync(
-        string clerkUserId,
+        string? clerkUserId,
         CancellationToken cancellationToken);
 
     Task<(AppUser User, bool WasCreated)> UpsertAsync(
         AppUser user,
-        string accountType,
+        string? initialRoleName,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AppUser>> ListAsync(CancellationToken cancellationToken);
+
+    Task<AppUser> AssignRoleAsync(
+        Guid userId,
+        string roleName,
+        Guid actingUserId,
         CancellationToken cancellationToken);
 }

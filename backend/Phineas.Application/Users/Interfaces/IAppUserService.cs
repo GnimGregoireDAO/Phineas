@@ -13,4 +13,9 @@ public interface IAppUserService
     Task<AppUserResponse?> GetCurrentUserAsync(
         string clerkUserId,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<AppUserResponse>> ListUsersAsync(CancellationToken cancellationToken);
+
+    Task<AppUserResponse> AssignRoleAsync(
+        Guid userId, string roleName, string actingClerkUserId, CancellationToken cancellationToken);
 }
