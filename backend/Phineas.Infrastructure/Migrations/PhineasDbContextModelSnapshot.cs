@@ -385,6 +385,16 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("color");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
                     b.Property<string>("Make")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -413,6 +423,11 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Vin")
+                        .HasMaxLength(17)
+                        .HasColumnType("character varying(17)")
+                        .HasColumnName("vin");
+
                     b.Property<int>("Year")
                         .HasColumnType("integer")
                         .HasColumnName("year");
@@ -423,6 +438,14 @@ namespace Phineas.Infrastructure.Migrations
                     b.HasIndex("QrCode")
                         .IsUnique()
                         .HasDatabaseName("ix_vehicles_qr_code");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_vehicles_status");
+
+                    b.HasIndex("Vin")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicles_vin")
+                        .HasFilter("vin IS NOT NULL");
 
                     b.ToTable("vehicles", null, t =>
                         {
