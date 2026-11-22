@@ -67,6 +67,48 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
         return (user, wasCreated);
     }
 
+    public async Task<AppUser> AssignRoleAsync(Guid userId, string roleName, Guid actingUserId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "SELECT pg_advisory_xact_lock(@lockId)",
+            [new NpgsqlParameter("lockId", DirectorBootstrapLockId)],
+            cancellationToken);
+        var userWithRole = await dbContext.AppUsers
+                .Include(user => user.Roles)
+                .SingleOrDefaultAsync(user => user.Id == userId, cancellationToken)
+                           ?? throw new UserNotFoundException("The role does not exist.");
+
+        var existRole = await dbContext.Roles
+            .FirstOrDefaultAsync(role => role.Name == roleName, cancellationToken);
+        if (existRole == null)
+        {
+            throw new InvalidRoleException("The user was not found.");
+        }
+
+        var estDirectorActuellement = userWithRole.Roles.Any(role => role.Name == UserRoleNames.Director);
+        var devientNonDirector = roleName != UserRoleNames.Director;
+
+
+        if (estDirectorActuellement && devientNonDirector)
+        {
+            if (actingUserId == userId) throw new LastDirectorException("A Director cannot remove their own role.");
+
+            var autresDirectors = await dbContext.AppUsers.CountAsync(
+                user => user.Id != userId && user.Roles.Any(role => role.Name == UserRoleNames.Director),
+                cancellationToken);
+            if (autresDirectors == 0) throw new LastDirectorException("At least one Director must remain.");
+        }
+
+        userWithRole.Roles.Clear();
+        userWithRole.Roles.Add(existRole);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return userWithRole;
+    }
+
     private static bool IsClerkUserIdConflict(DbUpdateException exception) =>
         exception.InnerException is PostgresException
         {

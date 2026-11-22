@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using Phineas.Application.Users.DTOs;
+using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Domain.Entities;
 
@@ -46,6 +47,18 @@ internal sealed class AppUserService(IAppUserRepository repository) : IAppUserSe
         var user = await repository.GetByClerkUserIdAsync(clerkUserId, cancellationToken);
 
         return user is null ? null : MapResponse(user);
+    }
+
+    public async Task<AppUserResponse> AssignRoleAsync(Guid userId, string roleName, string actingClerkUserId, CancellationToken cancellationToken)
+    {
+        var actingUser = await repository.GetByClerkUserIdAsync(actingClerkUserId, cancellationToken)
+                         ?? throw new UserNotFoundException("The acting user was not found.");
+
+        var updatedUser = await repository.AssignRoleAsync(
+            userId, roleName, actingUser.Id, cancellationToken);
+
+        return MapResponse(updatedUser);
+
     }
 
     private static string NormalizeDisplayName(string? displayName, string email)

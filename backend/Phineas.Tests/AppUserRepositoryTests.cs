@@ -1,6 +1,7 @@
 ﻿using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Phineas.Application.Users.Exceptions;
 using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
 using Phineas.Infrastructure.Persistence;
@@ -78,6 +79,168 @@ public class AppUserRepositoryTests
         firstUser.Roles.Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.Director);
         secondUser.Roles.Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.Director);
         secondUser.DisplayName.Should().Be("Messi");
+
+    }
+
+    [Fact]
+    public async Task DirectorAssignRoleAsyncToAProfile()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstWriteScope = provider.CreateAsyncScope();
+        using var secondWriteScope = provider.CreateAsyncScope();
+        using var readScope = provider.CreateAsyncScope();
+        var firstWriteContext = firstWriteScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var secondWriteContext = secondWriteScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var readContext = readScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+
+        var directorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "director@gmail.com", DisplayName = "Vega" };
+        var userPending = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "employe@gmail.com", DisplayName = "Tom" };
+        var director = new AppUserRepository(firstWriteContext);
+        var user = new AppUserRepository(secondWriteContext);
+
+        await director.UpsertAsync(directorUser, CancellationToken.None);
+        await user.UpsertAsync(userPending, CancellationToken.None);
+
+        await director.AssignRoleAsync(
+            userPending.Id,
+            UserRoleNames.MechanicPreparer,
+            directorUser.Id,
+            CancellationToken.None);
+
+        var readDirector = await readContext.AppUsers
+            .Include(user => user.Roles)
+            .SingleAsync(user => user.Email == "director@gmail.com");
+        var readUser = await readContext.AppUsers
+            .Include(user => user.Roles)
+            .SingleAsync(user => user.Email == "employe@gmail.com");
+
+        readDirector.Roles.Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.Director);
+        readUser.Roles.Should().ContainSingle().Which.Name.Should().Be(UserRoleNames.MechanicPreparer);
+    }
+
+    [Fact]
+    public async Task DirectorAssignRoleAsyncToItSelf()
+    {
+        using var provider = await CreateProviderAsync();
+        using var writeScope = provider.CreateAsyncScope();
+        var writeContext = writeScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var repository = new AppUserRepository(writeContext);
+
+        var directorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "director@gmail.com", DisplayName = "Vega" };
+        var secondDirectorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "seconddirector@gmail.com", DisplayName = "Rigel" };
+
+        await repository.UpsertAsync(directorUser, CancellationToken.None);
+        await repository.UpsertAsync(secondDirectorUser, CancellationToken.None);
+
+        await repository.AssignRoleAsync(
+            secondDirectorUser.Id,
+            UserRoleNames.Director,
+            directorUser.Id,
+            CancellationToken.None);
+
+        var action = async () => await repository.AssignRoleAsync(
+            directorUser.Id,
+            UserRoleNames.SalesAdvisor,
+            directorUser.Id,
+            CancellationToken.None);
+
+        await action.Should().ThrowAsync<LastDirectorException>()
+            .WithMessage("*cannot remove their own role*");
+    }
+
+    [Fact]
+    public async Task DirectorAssignRoleConcurrency()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstWriteScope = provider.CreateAsyncScope();
+        using var secondWriteScope = provider.CreateAsyncScope();
+        using var readScope = provider.CreateAsyncScope();
+        var firstWriteContext = firstWriteScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var secondWriteContext = secondWriteScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var readContext = readScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+
+        var firstDirectorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "director@gmail.com", DisplayName = "Vega" };
+        var secondDirectorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "seconddirector@gmail.com", DisplayName = "Rigel" };
+        var firstDirector = new AppUserRepository(firstWriteContext);
+        var secondDirector = new AppUserRepository(secondWriteContext);
+
+        await firstDirector.UpsertAsync(firstDirectorUser, CancellationToken.None);
+        await secondDirector.UpsertAsync(secondDirectorUser, CancellationToken.None);
+
+        await firstDirector.AssignRoleAsync(
+            secondDirectorUser.Id,
+            UserRoleNames.Director,
+            firstDirectorUser.Id,
+            CancellationToken.None);
+
+
+        var results = await Task.WhenAll(
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Run(() => firstDirector.AssignRoleAsync(
+                        secondDirectorUser.Id,
+                        UserRoleNames.SalesAdvisor,
+                        firstDirectorUser.Id,
+                        CancellationToken.None));
+                    return true;
+                }
+                catch (LastDirectorException)
+                {
+                    return false;
+                }
+            }),
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Run(() => secondDirector.AssignRoleAsync(
+                        firstDirectorUser.Id,
+                        UserRoleNames.SalesAdvisor,
+                        secondDirectorUser.Id,
+                        CancellationToken.None));
+                    return true;
+                }
+                catch (LastDirectorException)
+                {
+                    return false;
+                }
+            }));
+
+        results.Count(succeeded => succeeded).Should().Be(1);
+
+        var directorCount = await readContext.AppUsers.CountAsync(
+            user => user.Roles.Any(role => role.Name == UserRoleNames.Director));
+        directorCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AssignRoleAsync_UnknownRole_ThrowsInvalidRoleException()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstWriteScope = provider.CreateAsyncScope();
+        var firstWriteContext = firstWriteScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+
+        var directorUser = new AppUser
+        { ClerkUserId = Guid.NewGuid().ToString(), Email = "director@gmail.com", DisplayName = "Vega" };
+        var director = new AppUserRepository(firstWriteContext);
+
+        await director.UpsertAsync(directorUser, CancellationToken.None);
+
+        var action = async () => await director.AssignRoleAsync(
+            directorUser.Id,
+            "roleInexistant",
+            directorUser.Id,
+            CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidRoleException>().WithMessage("*The user was not found.*");
 
     }
 

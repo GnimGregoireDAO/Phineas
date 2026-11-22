@@ -22,11 +22,26 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 StatusCodes.Status409Conflict,
                 "Account conflict",
                 "The identity provider account conflicts with an existing local profile."),
+            InvalidRoleException => (
+                StatusCodes.Status400BadRequest,
+                "Invalid request",
+                "The requested role does not exist."
+            ),
+            LastDirectorException => (
+                StatusCodes.Status409Conflict,
+                "Account conflict",
+                "At least one Director must remain."
+            ),
+            UserNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "User not found",
+                "The requested user does not exist."
+            ),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,
                 "Data conflict",
                 "The request conflicts with an existing database record."),
-            _ => (0, string.Empty, string.Empty)
+            _ => (0, string.Empty, string.Empty),
         };
 
         if (statusCode == 0)

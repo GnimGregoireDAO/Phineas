@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Phineas.Api.Authorization;
 using Phineas.Api.Middleware;
 using Phineas.Application;
+using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 
@@ -85,7 +89,17 @@ builder.Services
             }
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<IClaimsTransformation, RoleClaimsTransformation>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.DirectorOnly, policy => policy.RequireRole(UserRoleNames.Director));
+    options.AddPolicy(AuthorizationPolicies.DirectorOrSalesAdvisor, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor));
+    options.AddPolicy(AuthorizationPolicies.Any, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor, UserRoleNames.MechanicPreparer));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+
+
+
 
 var app = builder.Build();
 
