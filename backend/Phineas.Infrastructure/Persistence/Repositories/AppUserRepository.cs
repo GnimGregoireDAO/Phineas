@@ -69,6 +69,10 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+        catch (DbUpdateException exception) when (IsEmailConflict(exception))
+        {
+            throw new AppUserConflictException("The email address is already linked to another account.");
+        }
         catch (DbUpdateException exception) when (IsClerkUserIdConflict(exception))
         {
             await transaction.RollbackAsync(cancellationToken);
@@ -123,6 +127,13 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
 
         return userWithRole;
     }
+
+    private static bool IsEmailConflict(DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ix_app_users_email"
+        };
 
     private static bool IsClerkUserIdConflict(DbUpdateException exception) =>
         exception.InnerException is PostgresException
