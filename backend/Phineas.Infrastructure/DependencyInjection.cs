@@ -4,7 +4,7 @@ using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Infrastructure.Persistence.Seeders;
-
+using Phineas.Application.Vehicles.Interfaces;
 namespace Phineas.Infrastructure;
 
 public static class DependencyInjection
