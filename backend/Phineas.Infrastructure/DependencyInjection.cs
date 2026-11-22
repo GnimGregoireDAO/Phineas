@@ -18,6 +18,7 @@ public static class DependencyInjection
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppUserRepository, AppUserRepository>();
         services.AddScoped<IDevelopmentDataSeeder, DevelopmentDataSeeder>();
+        services.AddScoped<IVehicleRepository, VehicleRepository>();
 
         return services;
     }

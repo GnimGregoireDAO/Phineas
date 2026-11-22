@@ -1010,8 +1010,10 @@ components:
           maxLength: 17
         color:
           type: string
+          maxLength: 50
         description:
           type: string
+          maxLength: 2000
     ChangeVehicleStatusRequest:
       type: object
       required: [status]
