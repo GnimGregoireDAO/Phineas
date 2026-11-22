@@ -59,6 +59,14 @@ lint_frontend:
 test_backend:
   extends: .backend
   stage: test
+  services:
+    - name: postgres:17
+      alias: postgres
+  variables:
+    POSTGRES_DB: phineas_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    PHINEAS_TEST_CONNECTION: "Host=postgres;Port=5432;Database=phineas_test;Username=postgres;Password=postgres;SSL Mode=Disable"
   script:
     - dotnet test backend/Phineas.slnx --configuration Release --no-restore
 
