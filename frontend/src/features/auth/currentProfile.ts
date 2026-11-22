@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { RoleName } from '../../shared/roles'
 
 export interface AppUserProfile {
   id: string
@@ -18,20 +19,26 @@ export interface CurrentProfileContextValue {
   reload: () => void
 }
 
-export const roleLabels: Record<string, string> = {
-  Director: 'Directeur ventes / F&A',
-  SalesAdvisor: 'Conseiller aux ventes',
-  MechanicPreparer: 'Mécanicien / préparateur',
+export interface CurrentProfile extends CurrentProfileContextValue {
+  hasRole: (...roles: RoleName[]) => boolean
 }
 
 export const CurrentProfileContext =
   createContext<CurrentProfileContextValue | null>(null)
 
-export function useCurrentProfile(): CurrentProfileContextValue {
+export function useCurrentProfile(): CurrentProfile {
   const value = useContext(CurrentProfileContext)
   if (!value) {
     throw new Error('useCurrentProfile must be used inside CurrentProfileProvider.')
   }
 
-  return value
+  const { state } = value
+
+  return {
+    ...value,
+    // UX only: the API enforces the real authorization.
+    hasRole: (...roles) =>
+      state.status === 'ready'
+      && roles.some((role) => state.profile.roles.includes(role)),
+  }
 }

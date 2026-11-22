@@ -5,26 +5,22 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   CurrentProfileContext,
   type ProfileState,
-} from './currentProfile'
+} from '../../features/auth/currentProfile'
+import type { RoleName } from '../roles'
 import ProtectedRoute from './ProtectedRoute'
 
 vi.mock('@clerk/react', () => ({
   useUser: () => ({ isLoaded: true, user: { id: 'user_1' } }),
 }))
 
-function renderRoute(state: ProfileState, reload = vi.fn()) {
+function renderRoute(state: ProfileState, reload = vi.fn(), roles?: RoleName[]) {
   render(
     <CurrentProfileContext.Provider value={{ state, reload }}>
       <MemoryRouter initialEntries={['/dashboard']}>
         <Routes>
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <p>dashboard</p>
-              </ProtectedRoute>
-            }
-          />
+          <Route element={<ProtectedRoute roles={roles} />}>
+            <Route path="/dashboard" element={<p>dashboard</p>} />
+          </Route>
           <Route path="/pending-access" element={<p>pending</p>} />
         </Routes>
       </MemoryRouter>
@@ -55,6 +51,27 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('dashboard')).toBeInTheDocument()
   })
 
+  it('shows the forbidden page when the role is not allowed', () => {
+    renderRoute(
+      { status: 'ready', profile: { ...baseProfile, roles: ['MechanicPreparer'] } },
+      vi.fn(),
+      ['Director', 'SalesAdvisor'],
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Accès refusé')
+    expect(screen.queryByText('dashboard')).not.toBeInTheDocument()
+  })
+
+  it('lets an allowed role through', () => {
+    renderRoute(
+      { status: 'ready', profile: { ...baseProfile, roles: ['SalesAdvisor'] } },
+      vi.fn(),
+      ['Director', 'SalesAdvisor'],
+    )
+
+    expect(screen.getByText('dashboard')).toBeInTheDocument()
+  })
+
   it('shows the retry state when synchronization failed', async () => {
     const reload = renderRoute({ status: 'failed', message: 'Conflit de compte.' })
 
@@ -64,3 +81,4 @@ describe('ProtectedRoute', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 })
+

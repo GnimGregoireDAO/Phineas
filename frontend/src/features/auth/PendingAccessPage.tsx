@@ -1,7 +1,8 @@
 import { SignOutButton, useUser } from '@clerk/react'
 import { Navigate } from 'react-router-dom'
 import { useCurrentProfile } from './currentProfile'
-import ErrorState from './ErrorState'
+import ErrorState from '../../shared/ui/ErrorState'
+import LoadingState from '../../shared/ui/LoadingState'
 
 function PendingAccessPage() {
   const { isLoaded, user } = useUser()
@@ -12,11 +13,7 @@ function PendingAccessPage() {
   }
 
   if (!isLoaded || state.status === 'syncing') {
-    return (
-      <main className="dashboard-loading" role="status" aria-live="polite">
-        Chargement de votre session…
-      </main>
-    )
+    return <LoadingState message="Chargement de votre session…" />
   }
 
   if (state.status === 'failed') {

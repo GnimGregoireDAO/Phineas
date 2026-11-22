@@ -57,6 +57,14 @@ fails (409, 5xx...) the API's `detail` message is shown with a retry button.
 
 Run the unit tests with `npm test` (Vitest + Testing Library).
 
+### Shared foundation (`src/shared/`)
+
+- `api/useApiClient`: authenticated `get/post/put/del` returning parsed JSON, throwing `ApiError` (Problem Details) on non-2xx or a missing token.
+- `api/useApiResource`: loading/error/ready state with abort and `reload` for a data fetch.
+- `routing/ProtectedRoute`: layout route (`<Route element={<ProtectedRoute roles={[...]} />}>`); `roles` is UX only, the API enforces authorization.
+- `ui/`: `LoadingState`, `ErrorState`, `EmptyState`. `roles.ts`: `RoleName` and labels.
+- `useCurrentProfile()` exposes `state`, `reload` and `hasRole(...roles)`.
+
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".
 
@@ -78,3 +86,10 @@ npm run build
 
 See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the
 authentication flow and security boundaries.
+
+## Business dashboard
+
+- `shared/layout/AppShell.tsx` : header, role-based navigation (collapsible under 800 px) wrapping protected routes.
+- `features/dashboard` : `GET /dashboard` via `useDashboard`, status cards linking to `/vehicles?status=<Status>`, recent changes, role-aware quick actions.
+- Hidden actions are UX only; the API enforces authorization.
+
