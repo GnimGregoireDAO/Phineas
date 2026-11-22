@@ -25,6 +25,7 @@ function capitalize(text: string) {
 function DashboardPage() {
   const { state, hasRole } = useCurrentProfile()
   const dashboard = useDashboard()
+  const [today] = useState(() => new Date())
 
   // ProtectedRoute guarantees a ready profile with at least one role.
   if (state.status !== 'ready') {
