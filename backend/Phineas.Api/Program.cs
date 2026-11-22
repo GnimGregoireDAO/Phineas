@@ -73,6 +73,7 @@ builder.Services
         {
             ValidateIssuer = true,
             ValidIssuer = options.Authority,
+            // Clerk session tokens carry no `aud` claim; the application is checked through `azp` below.
             ValidateAudience = false,
             NameClaimType = "name",
             RoleClaimType = "role"

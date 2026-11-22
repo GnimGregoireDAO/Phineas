@@ -20,6 +20,89 @@ public class AppUserServiceTests
     private static SyncCurrentUserRequest CreateRequest(string email) =>
         new() { ClerkUserId = "user_1", Email = email, DisplayName = "Test" };
 
+    private AppUser? capturedUser;
+
+    private void CaptureUpsert(bool wasCreated = true) =>
+        repository
+            .Setup(repo => repo.UpsertAsync(It.IsAny<AppUser>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<AppUser, string?, CancellationToken>((user, _, _) => capturedUser = user)
+            .ReturnsAsync(() => (capturedUser!, wasCreated));
+
+    [Theory]
+    [InlineData("", "a@example.com")]
+    [InlineData("   ", "a@example.com")]
+    public async Task Synchronize_EmptyClerkId_Throws(string clerkUserId, string email)
+    {
+        var action = async () => await CreateService().SynchronizeCurrentUserAsync(
+            new SyncCurrentUserRequest { ClerkUserId = clerkUserId, Email = email }, CancellationToken.None);
+
+        await action.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("Name <a@example.com>")]
+    public async Task Synchronize_InvalidEmail_Throws(string email)
+    {
+        var action = async () => await CreateService().SynchronizeCurrentUserAsync(
+            CreateRequest(email), CancellationToken.None);
+
+        await action.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task Synchronize_BlankDisplayName_UsesEmailPrefix()
+    {
+        CaptureUpsert();
+
+        await CreateService().SynchronizeCurrentUserAsync(
+            new SyncCurrentUserRequest { ClerkUserId = "user_1", Email = "jane.doe@example.com", DisplayName = "  " },
+            CancellationToken.None);
+
+        capturedUser!.DisplayName.Should().Be("jane.doe");
+    }
+
+    [Fact]
+    public async Task Synchronize_LongDisplayName_IsTruncatedTo200()
+    {
+        CaptureUpsert();
+
+        await CreateService().SynchronizeCurrentUserAsync(
+            new SyncCurrentUserRequest
+            {
+                ClerkUserId = "user_1",
+                Email = "a@example.com",
+                DisplayName = new string('x', 300)
+            },
+            CancellationToken.None);
+
+        capturedUser!.DisplayName.Should().HaveLength(200);
+    }
+
+    [Fact]
+    public async Task Synchronize_TrimsAndLowerCasesEmail()
+    {
+        CaptureUpsert();
+
+        await CreateService().SynchronizeCurrentUserAsync(
+            CreateRequest("  Jane@Example.COM "), CancellationToken.None);
+
+        capturedUser!.Email.Should().Be("jane@example.com");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Synchronize_ReturnsWasCreatedFromRepository(bool wasCreated)
+    {
+        CaptureUpsert(wasCreated);
+
+        var result = await CreateService().SynchronizeCurrentUserAsync(
+            CreateRequest("a@example.com"), CancellationToken.None);
+
+        result.WasCreated.Should().Be(wasCreated);
+    }
+
     [Fact]
     public async Task Synchronize_NewUserWithBootstrapEmail_RequestsDirectorRole()
     {

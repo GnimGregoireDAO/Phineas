@@ -327,6 +327,53 @@ public class AppUserRepositoryTests
         users.Single(user => user.DisplayName == "Alpha").Roles.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task UpsertAsync_CreateThenUpdate_KeepsSingleRow()
+    {
+        using var provider = await CreateProviderAsync();
+        using var writeScope = provider.CreateAsyncScope();
+        using var readScope = provider.CreateAsyncScope();
+        var repository = new AppUserRepository(writeScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var readContext = readScope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+        var clerkUserId = Guid.NewGuid().ToString();
+
+        var (_, wasCreated) = await repository.UpsertAsync(
+            new AppUser { ClerkUserId = clerkUserId, Email = "same@gmail.com", DisplayName = "Before" },
+            null,
+            CancellationToken.None);
+        var (_, wasCreatedAgain) = await repository.UpsertAsync(
+            new AppUser { ClerkUserId = clerkUserId, Email = "same@gmail.com", DisplayName = "After" },
+            null,
+            CancellationToken.None);
+
+        wasCreated.Should().BeTrue();
+        wasCreatedAgain.Should().BeFalse();
+        var rows = await readContext.AppUsers.Where(user => user.ClerkUserId == clerkUserId).ToListAsync();
+        rows.Should().ContainSingle().Which.DisplayName.Should().Be("After");
+    }
+
+    [Fact]
+    public async Task UpsertAsync_SameEmailForAnotherClerkUser_ThrowsAppUserConflictException()
+    {
+        using var provider = await CreateProviderAsync();
+        using var firstScope = provider.CreateAsyncScope();
+        using var secondScope = provider.CreateAsyncScope();
+        var firstRepository = new AppUserRepository(firstScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+        var secondRepository = new AppUserRepository(secondScope.ServiceProvider.GetRequiredService<PhineasDbContext>());
+
+        await firstRepository.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "taken@gmail.com", DisplayName = "First" },
+            null,
+            CancellationToken.None);
+
+        var action = async () => await secondRepository.UpsertAsync(
+            new AppUser { ClerkUserId = Guid.NewGuid().ToString(), Email = "taken@gmail.com", DisplayName = "Second" },
+            null,
+            CancellationToken.None);
+
+        await action.Should().ThrowAsync<AppUserConflictException>().WithMessage("*already linked*");
+    }
+
     private async Task<ServiceProvider> CreateProviderAsync()
     {
         var service = new ServiceCollection();
