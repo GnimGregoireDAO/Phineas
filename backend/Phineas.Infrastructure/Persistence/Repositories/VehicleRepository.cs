@@ -24,7 +24,7 @@ internal sealed class VehicleRepository(
             .SingleOrDefaultAsync(
                 v => v.QrCode == qrCode,
                 cancellationToken);
-    
+
     public Task<bool> VinExistsAsync(
         string vin,
         Guid? excludeVehicleId,
@@ -64,78 +64,78 @@ internal sealed class VehicleRepository(
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
-    
+
     public async Task<PagedResult<Vehicle>> SearchAsync(
     VehicleSearchCriteria criteria,
     CancellationToken cancellationToken)
-{
-    var query = dbContext.Vehicles.AsNoTracking();
-
-    // Filtrer par statut
-    if (criteria.Status.HasValue)
     {
-        query = query.Where(v => v.Status == criteria.Status.Value);
+        var query = dbContext.Vehicles.AsNoTracking();
+
+        // Filtrer par statut
+        if (criteria.Status.HasValue)
+        {
+            query = query.Where(v => v.Status == criteria.Status.Value);
+        }
+
+        // Recherche textuelle
+        if (!string.IsNullOrWhiteSpace(criteria.Search))
+        {
+            var escaped = criteria.Search.Trim()
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
+
+            var pattern = $"%{escaped}%";
+
+            query = query.Where(v =>
+                EF.Functions.ILike(v.Make, pattern, "\\") ||
+                EF.Functions.ILike(v.Model, pattern, "\\") ||
+                EF.Functions.ILike(v.Vin!, pattern, "\\") ||
+                EF.Functions.ILike(v.QrCode, pattern, "\\"));
+        }
+
+        // Tri
+        var sortBy = criteria.SortBy?.ToLowerInvariant();
+
+        query = (sortBy, criteria.Descending) switch
+        {
+            ("model", false) => query.OrderBy(v => v.Model),
+            ("model", true) => query.OrderByDescending(v => v.Model),
+
+            ("year", false) => query.OrderBy(v => v.Year),
+            ("year", true) => query.OrderByDescending(v => v.Year),
+
+            ("mileage", false) => query.OrderBy(v => v.Mileage),
+            ("mileage", true) => query.OrderByDescending(v => v.Mileage),
+
+            ("status", false) => query.OrderBy(v => v.Status),
+            ("status", true) => query.OrderByDescending(v => v.Status),
+
+            ("make", true) => query.OrderByDescending(v => v.Make),
+
+            _ => query.OrderBy(v => v.Make)
+        };
+
+        // Ordre stable
+        query = ((IOrderedQueryable<Vehicle>)query).ThenBy(v => v.Id);
+
+        // Pagination
+        var page = criteria.Page.Normalize();
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var vehicles = await query
+            .Skip(page.Skip)
+            .Take(page.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<Vehicle>(
+            vehicles,
+            page.Page,
+            page.PageSize,
+            totalCount);
     }
 
-    // Recherche textuelle
-    if (!string.IsNullOrWhiteSpace(criteria.Search))
-    {
-        var escaped = criteria.Search.Trim()
-            .Replace("\\", "\\\\")
-            .Replace("%", "\\%")
-            .Replace("_", "\\_");
-
-        var pattern = $"%{escaped}%";
-
-        query = query.Where(v =>
-            EF.Functions.ILike(v.Make, pattern, "\\") ||
-            EF.Functions.ILike(v.Model, pattern, "\\") ||
-            EF.Functions.ILike(v.Vin!, pattern, "\\") ||
-            EF.Functions.ILike(v.QrCode, pattern, "\\"));
-    }
-
-    // Tri
-    var sortBy = criteria.SortBy?.ToLowerInvariant();
-
-    query = (sortBy, criteria.Descending) switch
-    {
-        ("model", false) => query.OrderBy(v => v.Model),
-        ("model", true) => query.OrderByDescending(v => v.Model),
-
-        ("year", false) => query.OrderBy(v => v.Year),
-        ("year", true) => query.OrderByDescending(v => v.Year),
-
-        ("mileage", false) => query.OrderBy(v => v.Mileage),
-        ("mileage", true) => query.OrderByDescending(v => v.Mileage),
-
-        ("status", false) => query.OrderBy(v => v.Status),
-        ("status", true) => query.OrderByDescending(v => v.Status),
-
-        ("make", true) => query.OrderByDescending(v => v.Make),
-
-        _ => query.OrderBy(v => v.Make)
-    };
-
-    // Ordre stable
-    query = ((IOrderedQueryable<Vehicle>)query).ThenBy(v => v.Id);
-
-    // Pagination
-    var page = criteria.Page.Normalize();
-
-    var totalCount = await query.CountAsync(cancellationToken);
-
-    var vehicles = await query
-        .Skip(page.Skip)
-        .Take(page.PageSize)
-        .ToListAsync(cancellationToken);
-
-    return new PagedResult<Vehicle>(
-        vehicles,
-        page.Page,
-        page.PageSize,
-        totalCount);
-}
-    
     public async Task<bool> HasDependentRecordsAsync(
         Guid id,
         CancellationToken cancellationToken)
