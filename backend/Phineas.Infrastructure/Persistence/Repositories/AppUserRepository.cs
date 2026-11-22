@@ -77,13 +77,13 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
         var userWithRole = await dbContext.AppUsers
                 .Include(user => user.Roles)
                 .SingleOrDefaultAsync(user => user.Id == userId, cancellationToken)
-                           ?? throw new UserNotFoundException("The role does not exist.");
+                           ?? throw new UserNotFoundException("The user was not found.");
 
         var existRole = await dbContext.Roles
             .FirstOrDefaultAsync(role => role.Name == roleName, cancellationToken);
         if (existRole == null)
         {
-            throw new InvalidRoleException("The user was not found.");
+            throw new InvalidRoleException("The role does not exist.");
         }
 
         var estDirectorActuellement = userWithRole.Roles.Any(role => role.Name == UserRoleNames.Director);

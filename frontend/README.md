@@ -42,12 +42,11 @@ only to override it with your own Clerk app. Do not set `Clerk:Authority` in
 Only the publishable key belongs in the frontend; never put the Clerk secret key
 in `.env*` files that are committed.
 
-The API URL defaults to `http://localhost:5131/api/v1`. Account type is stored in
-Clerk user metadata on sign-up, then validated and persisted by the API. The
-API never receives passwords; `PUT /auth/me` carries only the Clerk session JWT
-in the `Authorization` header and the requested account type. Public sign-up
-currently lets users select any role, including Director; replace this policy
-before production.
+The API URL defaults to `http://localhost:5131/api/v1`. The API never receives
+passwords; `PUT /auth/me` carries only the Clerk session JWT in the
+`Authorization` header. Roles are assigned server-side by a Director; the
+account type chosen at sign-up is ignored by the API (the frontend cleanup is
+tracked separately).
 
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".

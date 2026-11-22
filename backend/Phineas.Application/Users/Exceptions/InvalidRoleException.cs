@@ -1,3 +1,3 @@
 ﻿namespace Phineas.Application.Users.Exceptions;
 
-public class InvalidRoleException(string message) : Exception(message);
+public sealed class InvalidRoleException(string message) : Exception(message);

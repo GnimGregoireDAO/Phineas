@@ -240,7 +240,7 @@ public class AppUserRepositoryTests
             directorUser.Id,
             CancellationToken.None);
 
-        await action.Should().ThrowAsync<InvalidRoleException>().WithMessage("*The user was not found.*");
+        await action.Should().ThrowAsync<InvalidRoleException>().WithMessage("*role does not exist*");
 
     }
 

@@ -17,7 +17,7 @@ public sealed class UsersController : ControllerBase
 {
     private readonly IAppUserService userService;
 
-    /// <summary>Creates the authentication controller.</summary>
+    /// <summary>Creates the users controller.</summary>
     public UsersController(
         IAppUserService userService
         )
