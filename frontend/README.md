@@ -44,9 +44,18 @@ in `.env*` files that are committed.
 
 The API URL defaults to `http://localhost:5131/api/v1`. The API never receives
 passwords; `PUT /auth/me` carries only the Clerk session JWT in the
-`Authorization` header. Roles are assigned server-side by a Director; the
-account type chosen at sign-up is ignored by the API (the frontend cleanup is
-tracked separately).
+`Authorization` header. Roles are assigned server-side by a Director; sign-up
+offers no role choice and the frontend never sends `accountType` or role
+metadata.
+
+A user whose profile has no role yet (`roles: []`) is redirected to
+`/pending-access`, which shows their name and e-mail, a "Vérifier à nouveau"
+button that re-reads the profile, and a sign-out button. As soon as a Director
+assigns a role, the user is sent to `/dashboard`. Business routes are wrapped in
+`ProtectedRoute`, so a user without a role never sees them. If `PUT /auth/me`
+fails (409, 5xx...) the API's `detail` message is shown with a retry button.
+
+Run the unit tests with `npm test` (Vitest + Testing Library).
 
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".

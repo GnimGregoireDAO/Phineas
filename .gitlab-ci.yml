@@ -70,6 +70,12 @@ test_backend:
   script:
     - dotnet test backend/Phineas.slnx --configuration Release --no-restore
 
+test_frontend:
+  extends: .frontend
+  stage: test
+  script:
+    - npm test --prefix frontend
+
 sast:
   stage: security
 
