@@ -294,30 +294,6 @@
   line-height: 1.5;
 }
 
-.account-type-field {
-  display: grid;
-  gap: 7px;
-  margin-bottom: 20px;
-}
-
-.account-type-field label {
-  color: var(--color-navy);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.account-type-field select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 13px;
-  border: 1px solid var(--color-border);
-  border-radius: 5px;
-  background: var(--color-white);
-  color: var(--color-navy);
-  font-size: 16px;
-}
-
-.account-type-field select:focus-visible,
 .clerk-field-input:focus-visible {
   outline: 3px solid var(--color-amber);
   outline-offset: 2px;
@@ -527,6 +503,30 @@
 
 .dashboard-error h1 {
   font-size: 30px;
+}
+
+.pending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dashboard-retry {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-retry:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: 2px;
 }
 
 .dashboard-status,
