@@ -16,6 +16,13 @@ Authorization: Bearer {{ClerkSessionToken}}
 
 ###
 
+### Get the role-aware dashboard summary
+GET {{Phineas.Api_HostAddress}}/api/v1/dashboard
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
 ### Assign a role (Director only)
 PUT {{Phineas.Api_HostAddress}}/api/v1/users/{{TargetUserId}}/role
 Accept: application/json

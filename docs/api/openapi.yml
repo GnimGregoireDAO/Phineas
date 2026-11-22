@@ -81,6 +81,26 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Get the role-aware dashboard summary
+      description: |
+        Returns vehicle counts by status and the 10 latest status changes.
+        Director and SalesAdvisor see every status; MechanicPreparer only sees
+        InInspection and Cleaning. Statuses with no vehicle are returned with a
+        count of 0.
+      responses:
+        "200":
+          description: The dashboard summary visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /vehicles:
     get:
       tags: [Vehicles]
@@ -1054,6 +1074,49 @@ components:
         note:
           type: string
 
+    DashboardSummary:
+      type: object
+      required: [vehiclesByStatus, totalVehicles, recentStatusChanges]
+      properties:
+        vehiclesByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        totalVehicles:
+          type: integer
+          minimum: 0
+        recentStatusChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentStatusChange"
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        count:
+          type: integer
+          minimum: 0
+    RecentStatusChange:
+      type: object
+      required: [vehicleId, vehicleLabel, previousStatus, newStatus, changedAt, changedByName]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        vehicleLabel:
+          type: string
+          example: 2021 Toyota Corolla
+        previousStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        newStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        changedAt:
+          type: string
+          format: date-time
+        changedByName:
+          type: string
     Client:
       allOf:
         - $ref: "#/components/schemas/ClientInput"
