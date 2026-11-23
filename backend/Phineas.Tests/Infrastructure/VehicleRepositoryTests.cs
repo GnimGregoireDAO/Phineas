@@ -6,6 +6,7 @@ using Phineas.Application.Common.Models;
 using Phineas.Application.Vehicles.DTOs;
 using Phineas.Domain.Entities;
 using Phineas.Domain.Enums;
+using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Tests.Support;
 using Xunit;
