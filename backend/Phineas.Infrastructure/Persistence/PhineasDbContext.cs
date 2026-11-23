@@ -92,6 +92,11 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.Property(vehicle => vehicle.QrCode).HasMaxLength(256).IsRequired();
         entity.Property(vehicle => vehicle.Status).HasConversion<string>().HasMaxLength(32);
         entity.HasIndex(vehicle => vehicle.QrCode).IsUnique();
+        entity.Property(v => v.Vin).HasMaxLength(17);
+        entity.Property(v => v.Color).HasMaxLength(50);
+        entity.Property(v => v.Description).HasMaxLength(2000);
+        entity.HasIndex(v => v.Vin).IsUnique().HasDatabaseName("ix_vehicles_vin").HasFilter("vin IS NOT NULL");
+        entity.HasIndex(v => v.Status).HasDatabaseName("ix_vehicles_status");
     }
 
     private static void ConfigureClients(ModelBuilder modelBuilder)

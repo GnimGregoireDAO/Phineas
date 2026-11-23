@@ -12,7 +12,8 @@ namespace Phineas.Api.Endpoints.Authentication;
 [Route("api/v1/auth")]
 [Produces("application/json")]
 [Tags("Authentication")]
-public sealed class AuthController : ControllerBase
+public sealed class
+    AuthController : ControllerBase
 {
     private readonly IAppUserService userService;
     private readonly IDevelopmentDataSeeder developmentDataSeeder;
