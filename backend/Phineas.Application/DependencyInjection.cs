@@ -1,8 +1,13 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Dashboard.Services;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Application.Users.Services;
+using Phineas.Application.Vehicles.DTOs;
+using Phineas.Application.Vehicles.Interfaces;
+using Phineas.Application.Vehicles.Services;
+using Phineas.Application.Vehicles.Validators;
 
 namespace Phineas.Application;
 
@@ -12,6 +17,8 @@ public static class DependencyInjection
     {
         services.AddScoped<IAppUserService, AppUserService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IVehicleService, VehicleService>();
+        services.AddScoped<IValidator<SaveVehicleRequest>, SaveVehicleRequestValidator>();
 
         return services;
     }

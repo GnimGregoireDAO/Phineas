@@ -1,6 +1,8 @@
 @Phineas.Api_HostAddress = http://localhost:5131
 @ClerkSessionToken = {{CLERK_SESSION_TOKEN}}
 @TargetUserId = {{TARGET_USER_ID}}
+@VehicleId = {{VEHICLE_ID}}
+@QrCode = {{QR_CODE}}
 
 ### Get the authenticated local profile
 GET {{Phineas.Api_HostAddress}}/api/v1/auth/me
@@ -32,3 +34,67 @@ Content-Type: application/json
 {
   "roleName": "SalesAdvisor"
 }
+
+###
+
+### Search vehicles
+GET {{Phineas.Api_HostAddress}}/api/v1/vehicles?page=1&pageSize=20&status=Available&sortBy=model&descending=false&search=civic
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Get a vehicle
+GET {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Get a vehicle by QR code
+GET {{Phineas.Api_HostAddress}}/api/v1/vehicles/by-qr/{{QrCode}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Create a vehicle
+POST {{Phineas.Api_HostAddress}}/api/v1/vehicles
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "make": "Honda",
+  "model": "Civic",
+  "year": 2022,
+  "mileage": 12000,
+  "vin": "HGCD5F7K0MR123456",
+  "color": "Black",
+  "description": "Single owner, inspected."
+}
+
+###
+
+### Update a vehicle
+PUT {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "make": "Honda",
+  "model": "Civic",
+  "year": 2022,
+  "mileage": 12500,
+  "vin": "HGCD5F7K0MR123456",
+  "color": "White",
+  "description": "Single owner, inspected."
+}
+
+###
+
+### Delete a vehicle (Director only)
+DELETE {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
