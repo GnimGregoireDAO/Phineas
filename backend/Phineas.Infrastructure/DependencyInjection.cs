@@ -5,7 +5,7 @@ using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Infrastructure.Persistence.Seeders;
-
+using Phineas.Application.Vehicles.Interfaces;
 namespace Phineas.Infrastructure;
 
 public static class DependencyInjection
@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IAppUserRepository, AppUserRepository>();
         services.AddScoped<IDashboardReadRepository, DashboardReadRepository>();
         services.AddScoped<IDevelopmentDataSeeder, DevelopmentDataSeeder>();
+        services.AddScoped<IVehicleRepository, VehicleRepository>();
 
         return services;
     }

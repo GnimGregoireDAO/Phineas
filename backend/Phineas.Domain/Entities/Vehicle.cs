@@ -11,6 +11,11 @@ public class Vehicle
     public int Mileage { get; set; }
     public VehicleStatus Status { get; set; }
     public required string QrCode { get; set; }
+    public string? Vin { get; set; }
+
+    public string? Color { get; set; }
+
+    public string? Description { get; set; }
 
     public ICollection<Transaction> Transactions { get; set; } = new HashSet<Transaction>();
     public ICollection<Announcement> Announcements { get; set; } = new HashSet<Announcement>();
