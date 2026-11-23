@@ -22,3 +22,12 @@
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+hs_err_pid*.log
+phineas-etat.txt
+phineas-code.txt
+
+/node_modules/
+/supabase/node_modules/
+/supabase/.temp/
+phineas-*.txt
