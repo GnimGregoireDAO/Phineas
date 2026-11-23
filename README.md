@@ -75,3 +75,4 @@ until a Director assigns one (the first user created becomes Director).
 - [Architecture diagram](docs/diagrams/architecture-diagram.md)
 - [Class diagram](docs/diagrams/class-diagram.md)
 - [Entity-relationship diagram](docs/diagrams/ERD-diagram.md)
+- [Backend Clean Architecture Playbook](docs/architecture/backend-playbook.md)
