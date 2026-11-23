@@ -104,9 +104,6 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
-
-
-
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -133,3 +130,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 await app.RunAsync();
+#pragma warning disable CS1591
+public partial class Program;
+#pragma warning restore CS1591

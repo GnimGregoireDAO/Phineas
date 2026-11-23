@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Users.Exceptions;
 
 namespace Phineas.Api.Middleware;
@@ -12,6 +13,24 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
         Exception exception,
         CancellationToken cancellationToken)
     {
+        if (exception is RequestValidationException validationException)
+        {
+            var validationProblem = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Validation failed",
+                Detail = "One or more supplied values are invalid.",
+                Instance = httpContext.Request.Path
+            };
+            validationProblem.Extensions["errors"] = validationException.Errors;
+
+            logger.LogInformation("Rejected a request that failed validation.");
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await httpContext.Response.WriteAsJsonAsync(validationProblem, cancellationToken);
+
+            return true;
+        }
+
         var (statusCode, title, detail) = exception switch
         {
             ArgumentException => (

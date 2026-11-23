@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Phineas.Application\Phineas.Application.csproj" />
     <ProjectReference Include="..\Phineas.Domain\Phineas.Domain.csproj" />
   </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Phineas.Tests" />
   </ItemGroup>
