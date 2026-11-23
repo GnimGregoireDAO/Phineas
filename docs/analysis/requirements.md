@@ -158,7 +158,7 @@ _To be refined/adjusted during analysis and validated with the client if any dou
 | Performance | Near real-time dashboard update (within a few seconds) after a status change |
 | Availability | Application usable during dealership business hours (no formal 24/7 requirement from the client — to be clarified) |
 | Usability | Responsive interface; QR scanning usable from a mobile browser without a native app |
-| Maintainability | Compliance with `CONTRIBUTING.md` conventions; test coverage ≥ 70% (SonarQube) |
+| Maintainability | Compliance with `CONTRIBUTING.md` conventions; test coverage target >= 70% |
 | Scalability | Not specified by the client — assumption: internal use within a single dealership, modest volume |
 | Auditability | Mandatory audit trail for access to sensitive documents |
 | Legal Compliance | Québec's Law 25 on personal information |

@@ -59,7 +59,7 @@ Examples:
 - `feat: add user login endpoint`
 - `fix: correct password hashing bug in authentication service`
 - `docs: update API documentation for auth endpoints`
-- `chore: configure SonarQube analysis in CI pipeline`
+- `chore: configure SAST analysis in CI pipeline`
 - `test: add unit tests for UserService class`
 - `refactor: extract validation logic into separate module`
 
@@ -113,18 +113,21 @@ Issue title format:
 
 ## Git Workflow Strategy
 
-We use GitHub Flow with a single main branch and feature branches:
+We use a GitLab flow: `main` is the default branch, `dev` is the integration
+branch, and work happens on feature branches:
 
 ### Branch flow
 
 ```
-main (production-ready)
+main (default branch, production-ready)
+  ↑
+dev (integration branch)
+  ↑
+feature/fix/chore/docs branch
   ↓
-feature/fix/chore/docs branch (from main)
+Merge Request (requires review + green pipeline)
   ↓
-Pull Request (requires review + CI pass)
-  ↓
-Merge to main → Deploy
+Merge into dev, then dev into main
 ```
 
 ### Key rules
@@ -146,7 +149,7 @@ Merge to main → Deploy
 - Reviewers assigned: the one who is available
 - MR title follows convention: `feat: description` (same as commits)
 - Linked to issue: `Closes #X` in MR description
-- CI passes: all tests, linters, SonarQube gate green ✅
+- Pipeline verte : build, lint, tests et analyses de sécurité (SAST, secrets)
 - No merge conflicts
 - Branch deleted after merge
 
@@ -173,7 +176,7 @@ Brief description of changes and why they were made.
 - [ ] My code follows the coding standards
 - [ ] I have added/updated tests
 - [ ] All tests pass locally
-- [ ] SonarQube quality gate passes
+- [ ] SAST and secret-detection jobs pass
 - [ ] Documentation is updated (optional)
 - [ ] No breaking changes introduced
 ```
@@ -245,7 +248,7 @@ Reviewers must verify:
 
 Framework: xUnit
 
-Minimum coverage: 70% (enforced by SonarQube)
+Minimum coverage: 70% (target, not yet enforced by CI)
 
 Test structure:
 
@@ -302,9 +305,9 @@ Requirements:
 
 ### Frontend (React / TypeScript)
 
-Framework: Jest + React Testing Library
+Framework: Vitest + React Testing Library
 
-Minimum coverage: 70% (enforced by SonarQube)
+Minimum coverage: 70% (target, not yet enforced by CI)
 
 Test structure:
 
@@ -365,8 +368,8 @@ Requirements:
 Both frontend and backend must:
 
 - Pass all tests in CI before merge ✅
-- Achieve minimum 70% coverage
-- Pass SonarQube quality gate (no critical/major issues)
+- Target at least 70% coverage
+- Pass the GitLab security jobs (SAST, secret detection)
 - Pass linting/formatting checks
 
 Tests that fail in CI block merge.
@@ -380,8 +383,8 @@ A task/story is considered Done when ALL the following are met:
 - [ ] Code implemented and merged into `main`
 - [ ] Tests written and passing (70%+ coverage)
 - [ ] Code reviewed and approved by 1 team member
-- [ ] CI/CD pipeline passes (tests, linting, SonarQube)
-- [ ] SonarQube quality gate passed (no critical/major issues)
+- [ ] CI/CD pipeline passes (build, lint, tests, security)
+- [ ] SAST and secret-detection jobs pass
 - [ ] No known bugs remain (verified by tester/reviewer)
 - [ ] Documentation updated:
   - [ ] Code comments added (if complex)
@@ -736,17 +739,17 @@ npx husky install
 
 - Git 2.30+
 - .NET SDK 10.0+
-- Node.js 18+ LTS
-- npm 9+ or yarn 4+
-- Visual Studio
-- Visual Studio Code (with C# and React extensions) OR JetBrains Rider
-- Docker for local database
-- SonarQube
+- Node.js 20.19+ or 22.12+
+- npm 9+
+- Visual Studio Code (C# and React extensions) OR JetBrains Rider
+- Docker + Docker Compose for the local database
+- Supabase CLI (`supabase start`)
+- glab (GitLab CLI, optional but recommended)
 
 ### Recommended Tools
 
 - EditorConfig plugin (VS Code / Rider)
-- ESLint + Prettier plugins
+- oxlint + Prettier plugins
 
 
 ### Installation
@@ -779,23 +782,22 @@ npm test
 **4. Database setup **
 
 ```bash
-# Using Docker
-docker-compose up -d
-
-# Or manual setup
-# Follow docs/DATABASE_SETUP.md
+# from the repository root: local PostgreSQL via Supabase
+supabase start
 ```
+
+`Phineas.Api/appsettings.Development.json` (committed, development only)
+points at that database on `localhost:54322`.
 
 **5. Environment variables**
 
 ```bash
-# Backend
-cp backend/.env.example backend/.env
-# Edit backend/.env with your local values
+# Backend: appsettings.Development.json is committed for local development
+# (connection string, Clerk issuer, CORS). Never put production secrets there.
 
 # Frontend
-cp frontend/.env.example frontend/.env
-# Edit frontend/.env with your local values
+cp frontend/.env.example frontend/.env.local
+# then set VITE_CLERK_PUBLISHABLE_KEY
 ```
 
 **6. Run development servers**
@@ -812,8 +814,8 @@ npm run dev
 
 **7. Verify everything works**
 
-- Backend API: http://localhost:5000
-- Frontend: http://localhost:3000
+- Backend API: http://localhost:5131
+- Frontend: http://localhost:5173
 - Backend tests: `dotnet test`
 - Frontend tests: `npm test`
 
@@ -826,7 +828,7 @@ npm run dev
 - Install ESLint extension
 - Install Prettier extension
 - Install EditorConfig extension
-- Install SonarQube
+- Install GitLab Workflow extension (optional)
 
 **JetBrains Rider:**
 
@@ -869,11 +871,10 @@ Before opening your first PR, verify:
 Our CI/CD pipeline automatically validates all PRs:
 
 1. **Build** — Compile code (backend & frontend)
-2. **Lint** — ESLint (frontend), StyleCop (backend)
+2. **Lint** — oxlint (frontend), dotnet format (backend)
 3. **Test** — Run all unit and integration tests
-4. **Coverage** — Verify ≥ 70% code coverage
-5. **SonarQube** — Static analysis and quality gate
-6. **Deploy** — Merge to `main` triggers deployment to staging/production
+4. **Security** — SAST and secret detection (GitLab security templates)
+5. **Docker** — Build and push the API image on `main` and tags
 
 All checks must pass before merge is allowed.
 

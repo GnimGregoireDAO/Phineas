@@ -38,15 +38,15 @@ Passwords, account recovery, email verification, and optional multi-factor authe
 **Description (nominal scenario):**
 1. During initial onboarding, a new user opens the sign-up page and creates an account through Clerk.
 2. Clerk verifies the account and issues a signed session JWT.
-3. The frontend calls `PUT /api/v1/auth/me` with that session token and the selected account type.
-4. The API creates a local profile from the verified token claims and returns `201 Created`.
-5. The API validates the selected account type and assigns that role to the local profile.
+3. The frontend calls `PUT /api/v1/auth/me` with that session token only (no role is sent).
+4. The API creates a local profile from the verified token claims and returns `201 Created`, without any role.
+5. A Director later assigns a role through `PUT /api/v1/users/{userId}/role`; until then the user lands on `/pending-access`.
 
 **Exception scenarios:**
 - Invalid or expired session: the API rejects profile synchronization with `401 Unauthorized`.
 - Email conflicts with another local profile: the API returns `409 Conflict`.
 
-The current onboarding permits self-selection of all roles, including Director. Restrict role assignment to invitations or administrator approval before enabling role-protected features or production deployment.
+Role assignment stays server-side. Restricting onboarding to invitations or administrator approval is a production decision tracked separately.
 
 ---
 
