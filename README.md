@@ -14,8 +14,8 @@ Business screens and API routes are being developed incrementally.
 - `backend/Phineas.Api` composes the layers and exposes the versioned API.
 - `frontend` contains the React, TypeScript, and Vite application.
 - Clerk owns credentials and sessions. The API validates Clerk JWTs and stores
-  local application profiles in PostgreSQL. Public sign-up currently permits
-  self-selection of a role; disable this or add approval before production.
+  local application profiles in PostgreSQL. A new profile has no role until a
+  Director assigns one; the first profile created becomes Director.
 
 ## Local development
 
