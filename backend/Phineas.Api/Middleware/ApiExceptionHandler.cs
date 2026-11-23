@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Users.Exceptions;
+using Phineas.Application.Vehicles.Exceptions;
 
 namespace Phineas.Api.Middleware;
 
@@ -55,6 +56,21 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 StatusCodes.Status404NotFound,
                 "User not found",
                 "The requested user does not exist."
+            ),
+            VehicleNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Vehicle not found",
+                "The requested vehicle does not exist."
+            ),
+            DuplicateVinException => (
+                StatusCodes.Status409Conflict,
+                "Vehicle conflict",
+                "A vehicle with this VIN already exists."
+            ),
+            VehicleHasDependenciesException => (
+                StatusCodes.Status409Conflict,
+                "Vehicle conflict",
+                "The vehicle still has related records and cannot be deleted."
             ),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,

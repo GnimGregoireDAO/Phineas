@@ -104,22 +104,32 @@ paths:
   /vehicles:
     get:
       tags: [Vehicles]
-      summary: Rechercher et lister les véhicules
+      summary: Search and list vehicles
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - name: search
           in: query
-          description: Recherche par marque, modèle, NIV ou code QR.
+          description: Free-text search on make, model, VIN or QR code.
           schema:
             type: string
         - name: status
           in: query
           schema:
             $ref: "#/components/schemas/VehicleStatus"
+        - name: sortBy
+          in: query
+          description: Sort field. Allowed values are make, model, year, mileage and status.
+          schema:
+            type: string
+        - name: descending
+          in: query
+          description: Sort descending when true.
+          schema:
+            type: boolean
       responses:
         "200":
-          description: Page de véhicules
+          description: Vehicle page
           content:
             application/json:
               schema:
@@ -128,8 +138,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       tags: [Vehicles]
-      summary: Ajouter un véhicule
-      description: Génère un code QR unique lors de la création.
+      summary: Add a vehicle
+      description: Generates an opaque QR code on creation.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -139,30 +149,38 @@ paths:
               $ref: "#/components/schemas/VehicleInput"
       responses:
         "201":
-          description: Véhicule créé
+          description: Vehicle created
           headers:
             Location:
               schema:
                 type: string
-              description: URL de la nouvelle ressource.
+              description: URL of the new resource.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Another vehicle already uses this VIN.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /vehicles/{vehicleId}:
     parameters:
       - $ref: "#/components/parameters/VehicleId"
     get:
       tags: [Vehicles]
-      summary: Consulter un véhicule
+      summary: Get a vehicle
       responses:
         "200":
-          description: Détails du véhicule
+          description: Vehicle details
           content:
             application/json:
               schema:
@@ -171,7 +189,7 @@ paths:
           $ref: "#/components/responses/NotFound"
     put:
       tags: [Vehicles]
-      summary: Modifier un véhicule
+      summary: Update a vehicle
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -181,22 +199,32 @@ paths:
               $ref: "#/components/schemas/VehicleInput"
       responses:
         "200":
-          description: Véhicule modifié
+          description: Updated vehicle
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Another vehicle already uses this VIN.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     delete:
       tags: [Vehicles]
-      summary: Supprimer un véhicule
+      summary: Delete a vehicle
       x-roles: [Director]
       responses:
         "204":
-          description: Véhicule supprimé
+          description: Vehicle deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -211,7 +239,7 @@ paths:
   /vehicles/by-qr/{qrCode}:
     get:
       tags: [Vehicles]
-      summary: Retrouver un véhicule à partir de son code QR
+      summary: Find a vehicle by QR code
       parameters:
         - name: qrCode
           in: path
@@ -220,7 +248,7 @@ paths:
             type: string
       responses:
         "200":
-          description: Véhicule identifié
+          description: Matching vehicle
           content:
             application/json:
               schema:
