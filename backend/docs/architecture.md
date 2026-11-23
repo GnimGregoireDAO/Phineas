@@ -80,30 +80,41 @@ HTTP response.
 1. The React frontend uses Clerk's hosted React components for `/signup` and
    `/login`. Initial Clerk self-service sign-up is enabled so the team can
    bootstrap the application.
-2. The sign-up page stores the selected account type in Clerk `unsafeMetadata`.
-   This is user-controlled metadata, not a trusted authorization claim.
-3. Clerk verifies the user and issues a signed session JWT.
-4. The frontend sends that JWT and the selected account type to
-   `PUT /api/v1/auth/me`.
-5. The API validates the signature and issuer using Clerk's HTTPS discovery
+2. Clerk verifies the user and issues a signed session JWT. The JWT carries no
+   role: Clerk authenticates, the local database authorizes.
+3. The frontend sends the JWT to `PUT /api/v1/auth/me` with no body.
+4. The API validates the signature and issuer using Clerk's HTTPS discovery
    metadata, validates the `azp` claim against configured frontend origins, and
    reads `sub`, `email`, and optional `name` claims.
-6. The application service creates or updates the local profile by the
-   immutable Clerk subject and attaches the validated role selected by the
-   user. The caller cannot provide a Clerk ID, email, or password in the body.
-7. The endpoint returns `201 Created` for a new local profile and `200 OK` for
+5. The application service creates or updates the local profile by the
+   immutable Clerk subject. A new profile has no role ("pending access"),
+   except the first profile created while no Director exists, which becomes
+   Director (serialized by a PostgreSQL advisory lock).
+6. The endpoint returns `201 Created` for a new local profile and `200 OK` for
    an existing profile. `GET /api/v1/auth/me` reads the synchronized profile.
 
 Configure a Clerk session-token template to include signed `email` and `name`
 claims. Configure Clerk to verify email addresses during sign-up. The API
 rejects tokens that lack the required subject or email claim.
 
-Public registration currently allows users to select `Director`,
-`SalesAdvisor`, or `MechanicPreparer`, and the API assigns the selected role.
-The selected role is untrusted input and must never be treated as proof of
-employment or access entitlement. This self-assignment policy allows a public
-user to choose `Director`; restrict or replace it with an approval/invitation
-flow before using role-protected features or deploying to production.
+### Server-side authorization
+
+- `RoleClaimsTransformation` adds one `role` claim per database role to the
+  authenticated principal on each request.
+- Policies in `Program.cs` (`DirectorOnly`, `DirectorOrSalesAdvisor`, `Any`)
+  use those claims; the fallback policy requires an authenticated user.
+- `PUT /api/v1/users/{userId}/role` (Director only) is the only way to change a
+  role. Errors: `400` unknown role, `404` unknown user, `409` last Director
+  or a Director removing their own role. Assignments take the same advisory
+  lock as the bootstrap so concurrent requests cannot remove the last Director.
+- `GET /api/v1/users` (Director only) lists users with their roles.
+- Bootstrap: a new profile whose email is in `Bootstrap:DirectorEmails`
+  becomes Director; otherwise the first profile created while no Director
+  exists does. Everyone else starts with no role.
+- `RoleClaimsTransformation` ignores any `role` claim sent in the token and
+  grants no role to inactive users.
+- Unauthenticated callers receive `401`; authenticated callers without the
+  required role receive `403`.
 
 ### Configuration
 

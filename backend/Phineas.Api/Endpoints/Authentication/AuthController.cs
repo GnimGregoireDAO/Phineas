@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Phineas.Api.Endpoints.Authentication.Contracts;
 using Phineas.Application.Users.DTOs;
 using Phineas.Application.Users.Interfaces;
 
@@ -54,10 +53,10 @@ public sealed class
     [EndpointName("SynchronizeCurrentUser")]
     [ProducesResponseType(typeof(AppUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(AppUserResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AppUserResponse>> SynchronizeCurrentUser(
-        [FromBody] SynchronizeProfileRequest request,
         CancellationToken cancellationToken)
     {
         if (!TryGetClerkUserId(User, out var clerkUserId)
@@ -75,7 +74,6 @@ public sealed class
                 ClerkUserId = clerkUserId,
                 Email = email,
                 DisplayName = User.FindFirst("name")?.Value,
-                AccountType = request.AccountType
             },
             cancellationToken);
 

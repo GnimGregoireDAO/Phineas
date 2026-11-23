@@ -889,3 +889,23 @@ All checks must pass before merge is allowed.
 ---
 
 *This document is a living reference — update it as the team agrees on new conventions. Last updated: 2026-09-25*
+## Backend architecture
+
+Backend code follows the [Backend Clean Architecture Playbook](docs/architecture/backend-playbook.md).
+
+## Running backend tests
+
+Unit tests run without any setup:
+
+```powershell
+dotnet test backend/Phineas.slnx
+```
+
+PostgreSQL tests need a database. With Docker Desktop running and local Supabase started (`npx supabase start`):
+
+```powershell
+$env:PHINEAS_TEST_CONNECTION = "Host=localhost;Port=54322;Database=postgres;Username=postgres;Password=postgres"
+dotnet test backend/Phineas.slnx
+```
+
+Each run of the shared fixture creates a temporary `phineas_test_<guid>` database, applies the migrations, and drops it afterwards.

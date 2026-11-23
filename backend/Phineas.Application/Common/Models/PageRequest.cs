@@ -1,17 +1,11 @@
-﻿namespace Phineas.Application.Common.Models;
+namespace Phineas.Application.Common.Models;
 
-public sealed record PageRequest(
-    int Page = 1,
-    int PageSize = 20)
+public sealed record PageRequest(int Page = 1, int PageSize = 20)
 {
-    public PageRequest Normalize(int maxPageSize = 100)
-    {
-        return this with
-        {
-            Page = Math.Max(1, Page),
-            PageSize = Math.Clamp(PageSize, 1, maxPageSize)
-        };
-    }
+    public const int DefaultMaxPageSize = 100;
 
     public int Skip => (Page - 1) * PageSize;
+
+    public PageRequest Normalize(int maxPageSize = DefaultMaxPageSize) =>
+        new(Math.Max(Page, 1), Math.Clamp(PageSize, 1, maxPageSize));
 }

@@ -1,13 +1,14 @@
-﻿namespace Phineas.Tests.Support;
+namespace Phineas.Tests.Support;
 
 public sealed class PostgresFactAttribute : FactAttribute
 {
+    public const string ConnectionVariable = "PHINEAS_TEST_CONNECTION";
+
     public PostgresFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(
-                Environment.GetEnvironmentVariable("PHINEAS_TEST_CONNECTION")))
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ConnectionVariable)))
         {
-            Skip = "PostgreSQL non configuré : PHINEAS_TEST_CONNECTION manquante.";
+            Skip = "Set PHINEAS_TEST_CONNECTION to run PostgreSQL tests.";
         }
     }
 }

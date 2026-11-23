@@ -56,12 +56,13 @@ application configured for local development.
 ## Authentication API
 
 - `PUT /api/v1/auth/me` creates or synchronizes the profile from signed Clerk
-  token claims and a validated `accountType` request body.
+  token claims (no request body).
 - `GET /api/v1/auth/me` returns the authenticated user's synchronized profile.
+- `PUT /api/v1/users/{userId}/role` assigns a role (Director only).
 
-The API never accepts or stores passwords. Public users can currently assign
-themselves any role, including Director. Do not use this policy for production
-authorization.
+The API never accepts or stores passwords, and never grants a role because the
+client asked for it. Roles live in the local database; a new user has no role
+until a Director assigns one (the first user created becomes Director).
 
 ## Documentation
 
@@ -74,3 +75,4 @@ authorization.
 - [Architecture diagram](docs/diagrams/architecture-diagram.md)
 - [Class diagram](docs/diagrams/class-diagram.md)
 - [Entity-relationship diagram](docs/diagrams/ERD-diagram.md)
+- [Backend Clean Architecture Playbook](docs/architecture/backend-playbook.md)

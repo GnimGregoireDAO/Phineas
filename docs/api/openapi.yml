@@ -9,6 +9,7 @@ info:
     Clerk handles sign-in and sign-up. The API validates Clerk session JWTs and
     synchronizes the authenticated user's profile with the local database.
     Passwords and roles are never accepted by the profile synchronization route.
+    Roles are stored in the local database and changed only by a Director.
   contact:
     name: Équipe Phineas
 servers:
@@ -48,16 +49,10 @@ paths:
       summary: Create or synchronize the current user's local profile
       description: |
         Requires a valid Clerk session JWT with `sub` and `email` claims. The API
-        derives identity from signed token claims. `accountType` is a
-        user-selected role and is validated against the known application roles.
-        This development onboarding flow permits public self-assignment,
-        including `Director`; do not use it as an authorization guarantee.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SynchronizeProfileRequest"
+        derives identity from signed token claims and accepts no request body.
+        Roles are never read from the client. A new profile starts with no role
+        (pending access), except the very first profile created while no
+        Director exists, which becomes Director.
       responses:
         "200":
           description: An existing local profile was synchronized.
@@ -86,6 +81,26 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Get the role-aware dashboard summary
+      description: |
+        Returns vehicle counts by status and the 10 latest status changes.
+        Director and SalesAdvisor see every status; MechanicPreparer only sees
+        InInspection and Cleaning. Statuses with no vehicle are returned with a
+        count of 0.
+      responses:
+        "200":
+          description: The dashboard summary visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /vehicles:
     get:
       tags: [Vehicles]
@@ -758,45 +773,61 @@ paths:
   /users:
     get:
       tags: [Users]
-      summary: Lister les comptes du personnel
+      summary: List all user accounts with their roles
       x-roles: [Director]
-      parameters:
-        - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/PageSize"
       responses:
         "200":
-          description: Page de comptes
+          description: All users ordered by display name.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UserPage"
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-    post:
+  /users/{userId}/role:
+    put:
       tags: [Users]
-      summary: Créer un compte du personnel et lui attribuer un rôle
+      summary: Assign the single role of a user
+      description: |
+        Replaces the user's role. A Director cannot remove their own Director
+        role, and the last Director cannot be demoted.
       x-roles: [Director]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateUserRequest"
+              $ref: "#/components/schemas/AssignRoleRequest"
       responses:
-        "201":
-          description: Compte créé
+        "200":
+          description: The updated user.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StaffUser"
+                $ref: "#/components/schemas/AppUser"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "409":
-          description: Un compte existe déjà avec cette adresse courriel.
+          description: The change would leave the application without a Director.
           content:
-            application/json:
+            application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
 
@@ -965,14 +996,13 @@ components:
           items:
             type: string
 
-    SynchronizeProfileRequest:
+    AssignRoleRequest:
       type: object
-      required: [accountType]
+      required: [roleName]
       properties:
-        accountType:
+        roleName:
           type: string
           enum: [Director, SalesAdvisor, MechanicPreparer]
-          description: User-selected local application role. Public self-assignment is enabled during development.
     VehicleStatus:
       type: string
       enum: [InInspection, Cleaning, Available, Reserved, Sold]
@@ -1046,6 +1076,49 @@ components:
         note:
           type: string
 
+    DashboardSummary:
+      type: object
+      required: [vehiclesByStatus, totalVehicles, recentStatusChanges]
+      properties:
+        vehiclesByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        totalVehicles:
+          type: integer
+          minimum: 0
+        recentStatusChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentStatusChange"
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        count:
+          type: integer
+          minimum: 0
+    RecentStatusChange:
+      type: object
+      required: [vehicleId, vehicleLabel, previousStatus, newStatus, changedAt, changedByName]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        vehicleLabel:
+          type: string
+          example: 2021 Toyota Corolla
+        previousStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        newStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        changedAt:
+          type: string
+          format: date-time
+        changedByName:
+          type: string
     Client:
       allOf:
         - $ref: "#/components/schemas/ClientInput"
@@ -1385,19 +1458,6 @@ components:
           enum: [true]
           description: Confirmation explicite que le contenu a été relu et approuvé par une personne.
 
-    CreateUserRequest:
-      type: object
-      required: [email, role]
-      properties:
-        email:
-          type: string
-          format: email
-        firstName:
-          type: string
-        lastName:
-          type: string
-        role:
-          $ref: "#/components/schemas/StaffRole"
     StaffRole:
       type: string
       enum: [Director, SalesAdvisor, MechanicPreparer]

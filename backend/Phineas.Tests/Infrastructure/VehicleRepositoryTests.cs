@@ -36,6 +36,20 @@ public sealed class VehicleRepositoryTests(
         };
     }
 
+    private static async Task<PhineasDbContext> NewEmptyContextAsync(
+        PostgresDatabaseFixture fixture)
+    {
+        var context = fixture.CreateContext();
+
+        // La fixture est partagee par toute la collection « postgres » :
+        // on repart d'une base vide pour ne pas dependre de l'ordre des tests.
+        await context.Database.ExecuteSqlRawAsync(
+            "TRUNCATE transactions, documents, announcements, " +
+            "vehicle_status_history, vehicles CASCADE;");
+
+        return context;
+    }
+
     [PostgresFact]
     public async Task AddAsync_ThenGetById_ReturnsVehicle()
     {
@@ -201,7 +215,7 @@ public sealed class VehicleRepositoryTests(
             CreateVehicle("Toyota", "Yaris", status: VehicleStatus.Sold)
         };
 
-        await using (var context = fixture.CreateContext())
+        await using (var context = await NewEmptyContextAsync(fixture))
         {
             var repository = new VehicleRepository(context);
 

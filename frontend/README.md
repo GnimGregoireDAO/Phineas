@@ -42,12 +42,28 @@ only to override it with your own Clerk app. Do not set `Clerk:Authority` in
 Only the publishable key belongs in the frontend; never put the Clerk secret key
 in `.env*` files that are committed.
 
-The API URL defaults to `http://localhost:5131/api/v1`. Account type is stored in
-Clerk user metadata on sign-up, then validated and persisted by the API. The
-API never receives passwords; `PUT /auth/me` carries only the Clerk session JWT
-in the `Authorization` header and the requested account type. Public sign-up
-currently lets users select any role, including Director; replace this policy
-before production.
+The API URL defaults to `http://localhost:5131/api/v1`. The API never receives
+passwords; `PUT /auth/me` carries only the Clerk session JWT in the
+`Authorization` header. Roles are assigned server-side by a Director; sign-up
+offers no role choice and the frontend never sends `accountType` or role
+metadata.
+
+A user whose profile has no role yet (`roles: []`) is redirected to
+`/pending-access`, which shows their name and e-mail, a "Vérifier à nouveau"
+button that re-reads the profile, and a sign-out button. As soon as a Director
+assigns a role, the user is sent to `/dashboard`. Business routes are wrapped in
+`ProtectedRoute`, so a user without a role never sees them. If `PUT /auth/me`
+fails (409, 5xx...) the API's `detail` message is shown with a retry button.
+
+Run the unit tests with `npm test` (Vitest + Testing Library).
+
+### Shared foundation (`src/shared/`)
+
+- `api/useApiClient`: authenticated `get/post/put/del` returning parsed JSON, throwing `ApiError` (Problem Details) on non-2xx or a missing token.
+- `api/useApiResource`: loading/error/ready state with abort and `reload` for a data fetch.
+- `routing/ProtectedRoute`: layout route (`<Route element={<ProtectedRoute roles={[...]} />}>`); `roles` is UX only, the API enforces authorization.
+- `ui/`: `LoadingState`, `ErrorState`, `EmptyState`. `roles.ts`: `RoleName` and labels.
+- `useCurrentProfile()` exposes `state`, `reload` and `hasRole(...roles)`.
 
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".
@@ -70,3 +86,10 @@ npm run build
 
 See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the
 authentication flow and security boundaries.
+
+## Business dashboard
+
+- `shared/layout/AppShell.tsx` : header, role-based navigation (collapsible under 800 px) wrapping protected routes.
+- `features/dashboard` : `GET /dashboard` via `useDashboard`, status cards linking to `/vehicles?status=<Status>`, recent changes, role-aware quick actions.
+- Hidden actions are UX only; the API enforces authorization.
+

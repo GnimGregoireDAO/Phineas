@@ -1,27 +1,61 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Phineas.Infrastructure.Persistence;
 
 namespace Phineas.Tests.Support;
 
-public sealed class PostgresDatabaseFixture
+public sealed class PostgresDatabaseFixture : IAsyncLifetime
 {
-    private readonly string _connectionString;
+    private readonly string? serverConnectionString =
+        Environment.GetEnvironmentVariable(PostgresFactAttribute.ConnectionVariable);
 
-    public PostgresDatabaseFixture()
+    private readonly string databaseName = $"phineas_test_{Guid.NewGuid():N}";
+
+    public string ConnectionString { get; private set; } = string.Empty;
+
+    public bool IsAvailable => !string.IsNullOrWhiteSpace(serverConnectionString);
+
+    public async Task InitializeAsync()
     {
-        _connectionString =
-            Environment.GetEnvironmentVariable("PHINEAS_TEST_CONNECTION")
-            ?? throw new InvalidOperationException(
-                "La variable PHINEAS_TEST_CONNECTION est manquante.");
+        if (!IsAvailable)
+        {
+            return;
+        }
+
+        await ExecuteOnServerAsync($"CREATE DATABASE \"{databaseName}\"");
+
+        ConnectionString = new NpgsqlConnectionStringBuilder(serverConnectionString)
+        {
+            Database = databaseName
+        }.ConnectionString;
+
+        await using var context = CreateContext();
+        await context.Database.MigrateAsync();
     }
 
-    public PhineasDbContext CreateContext()
-    {
-        var options = new DbContextOptionsBuilder<PhineasDbContext>()
-            .UseNpgsql(_connectionString)
+    public PhineasDbContext CreateContext() =>
+        new(new DbContextOptionsBuilder<PhineasDbContext>()
+            .UseNpgsql(ConnectionString)
             .UseSnakeCaseNamingConvention()
-            .Options;
+            .Options);
 
-        return new PhineasDbContext(options);
+    public async Task DisposeAsync()
+    {
+        if (!IsAvailable)
+        {
+            return;
+        }
+
+        NpgsqlConnection.ClearAllPools();
+        await ExecuteOnServerAsync($"DROP DATABASE IF EXISTS \"{databaseName}\" WITH (FORCE)");
+    }
+
+    private async Task ExecuteOnServerAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(serverConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
     }
 }

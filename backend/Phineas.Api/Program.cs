@@ -1,9 +1,14 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Phineas.Api.Authorization;
 using Phineas.Api.Middleware;
 using Phineas.Application;
+using Phineas.Application.Users.Options;
+using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 
@@ -40,9 +45,13 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSingleton(new BootstrapDirectorSettings(
+    builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
 builder.Services.AddPhineasApplication();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddCors(options =>
@@ -66,6 +75,7 @@ builder.Services
         {
             ValidateIssuer = true,
             ValidIssuer = options.Authority,
+            // Clerk session tokens carry no `aud` claim; the application is checked through `azp` below.
             ValidateAudience = false,
             NameClaimType = "name",
             RoleClaimType = "role"
@@ -85,7 +95,14 @@ builder.Services
             }
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<IClaimsTransformation, RoleClaimsTransformation>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.DirectorOnly, policy => policy.RequireRole(UserRoleNames.Director));
+    options.AddPolicy(AuthorizationPolicies.DirectorOrSalesAdvisor, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor));
+    options.AddPolicy(AuthorizationPolicies.Any, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor, UserRoleNames.MechanicPreparer));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
 
 var app = builder.Build();
 
@@ -113,3 +130,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 await app.RunAsync();
+#pragma warning disable CS1591
+public partial class Program;
+#pragma warning restore CS1591

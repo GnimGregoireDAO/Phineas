@@ -1,5 +1,6 @@
 @Phineas.Api_HostAddress = http://localhost:5131
 @ClerkSessionToken = {{CLERK_SESSION_TOKEN}}
+@TargetUserId = {{TARGET_USER_ID}}
 
 ### Get the authenticated local profile
 GET {{Phineas.Api_HostAddress}}/api/v1/auth/me
@@ -12,8 +13,22 @@ Authorization: Bearer {{ClerkSessionToken}}
 PUT {{Phineas.Api_HostAddress}}/api/v1/auth/me
 Accept: application/json
 Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Get the role-aware dashboard summary
+GET {{Phineas.Api_HostAddress}}/api/v1/dashboard
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Assign a role (Director only)
+PUT {{Phineas.Api_HostAddress}}/api/v1/users/{{TargetUserId}}/role
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
 Content-Type: application/json
 
 {
-  "accountType": "SalesAdvisor"
+  "roleName": "SalesAdvisor"
 }
