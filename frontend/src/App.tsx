@@ -6,6 +6,9 @@ import PendingAccessPage from './features/auth/PendingAccessPage'
 import AppShell from './shared/layout/AppShell'
 import ProtectedRoute from './shared/routing/ProtectedRoute'
 import SignupPage from './features/auth/SignupPage'
+import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
+import VehicleListPage from './features/vehicles/VehicleListPage'
+import './features/vehicles/vehicles.css'
 import './App.css'
 
 function App() {
@@ -20,6 +23,8 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/vehicles" element={<VehicleListPage />} />
+              <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />
