@@ -5,9 +5,13 @@ using Phineas.Domain.Entities;
 using Phineas.Domain.Enums;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
+using Phineas.Tests.Support;
 
 namespace Phineas.Tests;
 
+// Partage la collection « postgres » pour ne pas migrer la base en parallele
+// avec les tests du fixture PostgresDatabaseFixture.
+[Collection("postgres")]
 public class DashboardReadRepositoryTests
 {
     private readonly string connectionString =

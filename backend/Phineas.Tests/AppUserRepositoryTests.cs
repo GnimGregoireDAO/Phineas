@@ -6,9 +6,13 @@ using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
+using Phineas.Tests.Support;
 
 namespace Phineas.Tests;
 
+// Utilise la meme base PostgreSQL que le fixture : on serialise pour eviter
+// les TRUNCATE concurrents entre classes de test.
+[Collection("postgres")]
 public class AppUserRepositoryTests
 {
     private readonly string _connectionString = Environment.GetEnvironmentVariable("PHINEAS_TEST_CONNECTION") ??
