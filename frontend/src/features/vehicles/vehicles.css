@@ -1,0 +1,245 @@
+.vehicle-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(16px, 3vw, 32px);
+  max-width: 1200px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-slate);
+  font-size: 14px;
+}
+
+.breadcrumb a {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.breadcrumb span[aria-hidden] {
+  color: var(--color-border);
+}
+
+.vehicle-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vehicle-heading h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+}
+
+.vehicle-heading p {
+  margin: 0;
+  color: var(--color-slate);
+}
+
+.vehicle-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+}
+
+.vehicle-filter-search {
+  grid-column: 1 / -1;
+}
+
+.vehicle-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vehicle-filter-field label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vehicle-filter-field input,
+.vehicle-filter-field select {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.vehicle-table-wrap {
+  overflow-x: auto;
+}
+
+.vehicle-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-white);
+}
+
+.vehicle-table th,
+.vehicle-table td {
+  padding: 12px;
+  border-bottom: 1px solid rgb(138 127 107 / 25%);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.vehicle-table th {
+  font-size: 14px;
+  color: var(--color-slate);
+}
+
+.vehicle-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  color: var(--color-navy);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.vehicle-open:hover {
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.vehicle-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vehicle-pagination-summary {
+  margin: 0;
+  color: var(--color-slate);
+  font-size: 14px;
+}
+
+.vehicle-pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.vehicle-pagination-buttons button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.vehicle-pagination-buttons button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vehicle-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.vehicle-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.vehicle-fields dt {
+  color: var(--color-slate);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vehicle-fields dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-description h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.vehicle-description p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.vehicle-back {
+  margin: 0;
+}
+
+.vehicle-back a {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .vehicle-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .vehicle-table,
+  .vehicle-table tbody,
+  .vehicle-table tr,
+  .vehicle-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .vehicle-table tr {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+  }
+
+  .vehicle-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .vehicle-table td::before {
+    content: attr(data-label);
+    color: var(--color-slate);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .vehicle-table td:last-child {
+    justify-content: flex-end;
+  }
+
+  .vehicle-table td:last-child::before {
+    content: none;
+  }
+}
