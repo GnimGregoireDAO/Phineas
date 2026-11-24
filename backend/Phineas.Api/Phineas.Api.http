@@ -213,3 +213,17 @@ Authorization: Bearer {{ClerkSessionToken}}
 ### Delete a document (the audit trail is kept)
 DELETE {{Phineas.Api_HostAddress}}/api/v1/documents/{{DocumentId}}
 Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Generate an AI listing draft (nothing is saved; review it before saving an announcement)
+POST {{Phineas.Api_HostAddress}}/api/v1/listings/generate
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "vehicleId": "{{VehicleId}}",
+  "language": "fr",
+  "tone": "dynamique"
+}

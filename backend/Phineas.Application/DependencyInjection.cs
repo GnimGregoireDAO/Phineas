@@ -4,6 +4,10 @@ using Phineas.Application.Clients.Interfaces;
 using Phineas.Application.Clients.Services;
 using Phineas.Application.Clients.Validators;
 using Phineas.Application.Documents.Interfaces;
+using Phineas.Application.Listings.DTOs;
+using Phineas.Application.Listings.Interfaces;
+using Phineas.Application.Listings.Services;
+using Phineas.Application.Listings.Validators;
 using Phineas.Application.Documents.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
@@ -30,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IValidator<SaveClientRequest>, SaveClientRequestValidator>();
         services.AddScoped<IDocumentService, DocumentService>();
+        services.AddScoped<IListingService, ListingService>();
+        services.AddScoped<IValidator<GenerateListingRequest>, GenerateListingRequestValidator>();
 
         return services;
     }

@@ -1,11 +1,14 @@
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
+using Phineas.Api.Endpoints.Listings;
 using Phineas.Api.Hubs;
 using Phineas.Api.Middleware;
 using Phineas.Application;
@@ -14,6 +17,7 @@ using Phineas.Application.Vehicles.Interfaces;
 using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
+using Phineas.Infrastructure.Listings;
 using Phineas.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +65,20 @@ builder.Services.AddPhineasApplication();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
+builder.Services.AddPhineasListingGenerator(builder.Configuration);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(ListingsController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst("app_user_id")?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -137,6 +155,7 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapHub<VehicleStatusHub>("/hubs/vehicle-status");
 app.MapControllers();
 

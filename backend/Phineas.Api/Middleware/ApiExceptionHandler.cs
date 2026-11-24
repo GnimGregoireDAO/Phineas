@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using Phineas.Application.Documents.Exceptions;
+using Phineas.Application.Listings.Exceptions;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Users.Exceptions;
@@ -32,6 +33,12 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
             await httpContext.Response.WriteAsJsonAsync(validationProblem, cancellationToken);
 
             return true;
+        }
+
+        if (exception is ListingProviderRateLimitedException { RetryAfter: { } retryAfter })
+        {
+            httpContext.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         var (statusCode, title, detail) = exception switch
@@ -126,6 +133,22 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 StatusCodes.Status503ServiceUnavailable,
                 "Storage unavailable",
                 "The document storage is temporarily unavailable. Try again later."),
+            ListingVehicleNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Vehicle not found",
+                "The vehicle to describe does not exist."),
+            ListingProviderRateLimitedException => (
+                StatusCodes.Status429TooManyRequests,
+                "Too many requests",
+                "The listing generation service is busy. Try again in a moment."),
+            ListingProviderInvalidResponseException => (
+                StatusCodes.Status502BadGateway,
+                "Invalid provider response",
+                "The listing generation service returned an unusable answer. You can write the listing manually."),
+            ListingProviderUnavailableException => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Listing generation unavailable",
+                "The listing generation service is unavailable. You can write the listing manually."),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,
                 "Data conflict",
