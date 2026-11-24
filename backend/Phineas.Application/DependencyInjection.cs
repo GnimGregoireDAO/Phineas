@@ -3,6 +3,8 @@ using Phineas.Application.Clients.DTOs;
 using Phineas.Application.Clients.Interfaces;
 using Phineas.Application.Clients.Services;
 using Phineas.Application.Clients.Validators;
+using Phineas.Application.Documents.Interfaces;
+using Phineas.Application.Documents.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Dashboard.Services;
@@ -27,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<SaveVehicleRequest>, SaveVehicleRequestValidator>();
         services.AddScoped<IClientService, ClientService>();
         services.AddScoped<IValidator<SaveClientRequest>, SaveClientRequestValidator>();
+        services.AddScoped<IDocumentService, DocumentService>();
 
         return services;
     }

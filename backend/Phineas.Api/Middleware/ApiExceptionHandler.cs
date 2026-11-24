@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using Phineas.Application.Documents.Exceptions;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Users.Exceptions;
@@ -96,6 +97,35 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 StatusCodes.Status409Conflict,
                 "Client conflict",
                 "A client with this e-mail address already exists."),
+
+            DocumentNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Document not found",
+                "The requested document does not exist."),
+            DocumentParentRequiredException => (
+                StatusCodes.Status400BadRequest,
+                "Invalid request",
+                "A client, vehicle or transaction must be supplied."),
+            DocumentParentNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Parent not found",
+                "The referenced client, vehicle or transaction does not exist."),
+            UnsupportedDocumentException => (
+                StatusCodes.Status400BadRequest,
+                "Unsupported document",
+                "Only non-empty PDF, JPEG or PNG files whose content matches their declared type are accepted."),
+            DocumentTooLargeException => (
+                StatusCodes.Status413PayloadTooLarge,
+                "Document too large",
+                "The document exceeds the maximum allowed size."),
+            DocumentAccessDeniedException => (
+                StatusCodes.Status403Forbidden,
+                "Access denied",
+                "Your role does not allow access to this document."),
+            DocumentStorageException => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Storage unavailable",
+                "The document storage is temporarily unavailable. Try again later."),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,
                 "Data conflict",
