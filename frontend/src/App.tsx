@@ -10,6 +10,8 @@ import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
 import VehicleListPage from './features/vehicles/VehicleListPage'
 import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
 import VehicleEditPage from './features/vehicles/VehicleEditPage'
+import QrLabelPage from './features/vehicles/qr/QrLabelPage'
+import QrScanPage from './features/vehicles/qr/QrScanPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
 
@@ -27,8 +29,10 @@ function App() {
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/vehicles" element={<VehicleListPage />} />
               <Route path="/vehicles/new" element={<VehicleCreatePage />} />
+              <Route path="/scan" element={<QrScanPage />} />
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />
+              <Route path="/vehicles/:vehicleId/qr" element={<QrLabelPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />

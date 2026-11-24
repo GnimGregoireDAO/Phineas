@@ -95,6 +95,9 @@ function VehicleDetailPage() {
               {messages.editAction}
             </Link>
           ) : null}
+          <Link className="qr-label-link" to={`/vehicles/${vehicle.id}/qr`}>
+            {messages.qrLabelTitle}
+          </Link>
           {canDelete ? (
             <button
               className="vehicle-delete"

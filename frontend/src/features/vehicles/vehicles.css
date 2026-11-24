@@ -385,3 +385,160 @@
     content: none;
   }
 }
+
+/* --- QR label and scanning --------------------------------------------- */
+
+.qr-page {
+  gap: 16px;
+}
+
+.qr-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qr-camera video {
+  border-radius: 8px;
+  background: var(--color-navy);
+}
+
+.qr-close-camera,
+.qr-activate,
+.qr-retry,
+.qr-print {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.qr-activate:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.qr-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
+}
+
+.qr-manual h2 {
+  margin: 0;
+}
+
+.qr-unknown,
+.qr-camera-error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-error);
+  border-radius: 6px;
+  background: rgb(159 18 57 / 8%);
+  color: var(--color-error);
+}
+
+.qr-unknown h3,
+.qr-camera-error h3 {
+  margin: 0 0 4px;
+}
+
+.qr-unknown p,
+.qr-camera-error p {
+  margin: 0 0 10px;
+}
+
+.qr-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qr-result-heading h2 {
+  margin: 0;
+}
+
+.qr-result-vehicle {
+  margin: 8px 0 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qr-status-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.qr-status-form h3 {
+  margin: 0;
+}
+
+.qr-confirmation {
+  margin: 0;
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.qr-scan-again {
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  text-decoration: underline;
+}
+
+/* The printed label carries no navigation, no VIN and no owner data. */
+.qr-label-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px;
+  text-align: center;
+}
+
+.qr-label-caption {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.qr-label-code {
+  margin: 0;
+  color: var(--color-slate);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.qr-hint {
+  max-width: 46ch;
+}
+
+@media print {
+  .app-sidebar,
+  .qr-print,
+  .vehicle-back {
+    display: none;
+  }
+
+  .app-main {
+    margin: 0;
+  }
+
+  .qr-label-area {
+    border: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
