@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
 import EmptyState from '../../shared/ui/EmptyState'
 import { roleLabels } from '../../shared/roles'
 import { useCurrentProfile } from '../auth/currentProfile'
+import ConnectionBanner from './components/ConnectionBanner'
 import QuickActions from './components/QuickActions'
 import RecentChangesList from './components/RecentChangesList'
 import StatusSummaryCards from './components/StatusSummaryCards'
 import { messages } from './messages'
 import { useDashboard } from './useDashboard'
+import { useVehicleStatusHub } from './useVehicleStatusHub'
+
+// Several vehicles can change status in the same second: one refetch is enough.
+const MinimumRefetchIntervalMs = 1000
 
 const dateFormat = new Intl.DateTimeFormat('fr-CA', {
   weekday: 'long',
@@ -26,6 +31,24 @@ function DashboardPage() {
   const { state, hasRole } = useCurrentProfile()
   const dashboard = useDashboard()
   const [today] = useState(() => new Date())
+
+  const lastRefetchAt = useRef(0)
+  const { reload } = dashboard
+  const refetch = useCallback(() => {
+    const now = Date.now()
+
+    if (now - lastRefetchAt.current < MinimumRefetchIntervalMs) {
+      return
+    }
+
+    lastRefetchAt.current = now
+    reload()
+  }, [reload])
+
+  const connectionState = useVehicleStatusHub({
+    onReconnected: refetch,
+    onStatusChanged: refetch,
+  })
 
   // ProtectedRoute guarantees a ready profile with at least one role.
   if (state.status !== 'ready') {
@@ -52,6 +75,17 @@ function DashboardPage() {
         </div>
         <QuickActions />
       </header>
+
+      {connectionState === 'reconnecting' || connectionState === 'disconnected' ? (
+        <ConnectionBanner
+          onRetry={() => {
+            // Manual reload is explicit: bypass the throttle.
+            lastRefetchAt.current = 0
+            reload()
+          }}
+          state={connectionState}
+        />
+      ) : null}
 
       {dashboard.status === 'loading' ? (
         <LoadingState message={messages.loading} />

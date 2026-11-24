@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
+using Phineas.Api.Hubs;
 using Phineas.Api.Middleware;
 using Phineas.Application;
 using Phineas.Application.Users.Options;
+using Phineas.Application.Vehicles.Interfaces;
 using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
@@ -50,16 +53,20 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSignalR();
 builder.Services.AddSingleton(new BootstrapDirectorSettings(
     builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
 builder.Services.AddPhineasApplication();
+builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
         var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-        policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
+        // SignalR (WebSocket) cannot send an Authorization header: browsers pass the
+        // same Clerk JWT through the access_token query string on /hubs only.
+        policy.WithOrigins(origins).AllowCredentials().AllowAnyHeader().AllowAnyMethod();
     });
 });
 builder.Services
@@ -92,7 +99,8 @@ builder.Services
                 }
 
                 return Task.CompletedTask;
-            }
+            },
+            OnMessageReceived = HubAccessToken.UseOnMessageReceived
         };
     });
 builder.Services.AddScoped<IClaimsTransformation, RoleClaimsTransformation>();
@@ -127,6 +135,7 @@ app.UseHttpsRedirection();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapHub<VehicleStatusHub>("/hubs/vehicle-status");
 app.MapControllers();
 
 await app.RunAsync();

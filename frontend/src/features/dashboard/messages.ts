@@ -23,4 +23,7 @@ export const messages = {
   addVehicle: 'Ajouter un véhicule',
   scanQr: 'Scanner un code QR',
   viewInventory: 'Voir l’inventaire',
+  connectionReconnecting: 'Mises à jour en direct interrompues – reconnexion…',
+  connectionInterrupted: 'Mises à jour en direct interrompues.',
+  connectionRetry: 'Recharger maintenant',
 }
