@@ -25,6 +25,8 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
     private readonly string databaseName = $"phineas_api_test_{Guid.NewGuid():N}";
 
+    private readonly string documentRoot = Path.Combine(Path.GetTempPath(), $"phineas-api-documents-{Guid.NewGuid():N}");
+
     public string ConnectionString { get; private set; } = string.Empty;
 
     public bool IsAvailable => !string.IsNullOrWhiteSpace(serverConnectionString);
@@ -78,6 +80,7 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
         SetEnvironmentVariable("Clerk__AuthorizedParties__0", "test-client");
         SetEnvironmentVariable("Bootstrap__DirectorEmails__0", "director@test.local");
         SetEnvironmentVariable("Cors__AllowedOrigins__0", "http://localhost:5173");
+        SetEnvironmentVariable("DocumentStorage__LocalRootPath", documentRoot);
 
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync();
@@ -86,6 +89,11 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
     public async Task DisposeAsync()
     {
         ClearEnvironmentVariables();
+
+        if (Directory.Exists(documentRoot))
+        {
+            Directory.Delete(documentRoot, recursive: true);
+        }
 
         if (IsAvailable)
         {
@@ -111,7 +119,8 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
         "Clerk__Authority",
         "Clerk__AuthorizedParties__0",
         "Bootstrap__DirectorEmails__0",
-        "Cors__AllowedOrigins__0"
+        "Cors__AllowedOrigins__0",
+        "DocumentStorage__LocalRootPath"
     ];
 
     /// <summary>Starts every test from empty tables while keeping the seeded roles.</summary>
