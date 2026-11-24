@@ -1054,6 +1054,9 @@ components:
         instance:
           type: string
           format: uri-reference
+        code:
+          type: string
+          description: Code d'erreur stable, identique quelle que soit la langue (voir docs/api/localization.md).
         errors:
           type: object
           additionalProperties:

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="validation.failed.title" xml:space="preserve"><value>Validation échouée</value></data>
+  <data name="validation.failed.detail" xml:space="preserve"><value>Une ou plusieurs valeurs fournies sont invalides.</value></data>
+  <data name="request.invalid.title" xml:space="preserve"><value>Requête invalide</value></data>
+  <data name="request.invalid.detail" xml:space="preserve"><value>La requête est invalide.</value></data>
+  <data name="user.account_conflict.title" xml:space="preserve"><value>Conflit de compte</value></data>
+  <data name="user.account_conflict.detail" xml:space="preserve"><value>Le compte du fournisseur d&apos;identité entre en conflit avec un profil local existant.</value></data>
+  <data name="user.invalid_role.title" xml:space="preserve"><value>Rôle invalide</value></data>
+  <data name="user.invalid_role.detail" xml:space="preserve"><value>Le rôle demandé n&apos;existe pas.</value></data>
+  <data name="user.last_director.title" xml:space="preserve"><value>Dernier directeur</value></data>
+  <data name="user.last_director.detail" xml:space="preserve"><value>Au moins un directeur doit rester.</value></data>
+  <data name="user.not_found.title" xml:space="preserve"><value>Utilisateur introuvable</value></data>
+  <data name="user.not_found.detail" xml:space="preserve"><value>L&apos;utilisateur demandé n&apos;existe pas.</value></data>
+  <data name="vehicle.not_found.title" xml:space="preserve"><value>Véhicule introuvable</value></data>
+  <data name="vehicle.not_found.detail" xml:space="preserve"><value>Le véhicule demandé n&apos;existe pas.</value></data>
+  <data name="vehicle.duplicate_vin.title" xml:space="preserve"><value>Conflit de véhicule</value></data>
+  <data name="vehicle.duplicate_vin.detail" xml:space="preserve"><value>Un véhicule avec ce NIV existe déjà.</value></data>
+  <data name="vehicle.has_dependencies.title" xml:space="preserve"><value>Conflit de véhicule</value></data>
+  <data name="vehicle.has_dependencies.detail" xml:space="preserve"><value>Le véhicule a encore des données liées et ne peut pas être supprimé.</value></data>
+  <data name="vehicle.invalid_status_transition.title" xml:space="preserve"><value>Transition de statut invalide</value></data>
+  <data name="vehicle.invalid_status_transition.detail" xml:space="preserve"><value>Un véhicule ne peut pas passer d&apos;un de ces statuts à l&apos;autre.</value></data>
+  <data name="vehicle.status_change_forbidden.title" xml:space="preserve"><value>Changement de statut interdit</value></data>
+  <data name="vehicle.status_change_forbidden.detail" xml:space="preserve"><value>Aucun de vos rôles ne permet d&apos;attribuer ce statut.</value></data>
+  <data name="vehicle.concurrency_conflict.title" xml:space="preserve"><value>Conflit de véhicule</value></data>
+  <data name="vehicle.concurrency_conflict.detail" xml:space="preserve"><value>Le véhicule a été modifié par un autre utilisateur pendant le changement de statut.</value></data>
+  <data name="client.not_found.title" xml:space="preserve"><value>Client introuvable</value></data>
+  <data name="client.not_found.detail" xml:space="preserve"><value>Le client demandé n&apos;existe pas.</value></data>
+  <data name="client.duplicate_email.title" xml:space="preserve"><value>Conflit de client</value></data>
+  <data name="client.duplicate_email.detail" xml:space="preserve"><value>Un client avec cette adresse courriel existe déjà.</value></data>
+  <data name="document.not_found.title" xml:space="preserve"><value>Document introuvable</value></data>
+  <data name="document.not_found.detail" xml:space="preserve"><value>Le document demandé n&apos;existe pas.</value></data>
+  <data name="document.parent_required.title" xml:space="preserve"><value>Requête invalide</value></data>
+  <data name="document.parent_required.detail" xml:space="preserve"><value>Un client, un véhicule ou une transaction doit être fourni.</value></data>
+  <data name="document.parent_not_found.title" xml:space="preserve"><value>Dossier introuvable</value></data>
+  <data name="document.parent_not_found.detail" xml:space="preserve"><value>Le client, le véhicule ou la transaction indiqué n&apos;existe pas.</value></data>
+  <data name="document.unsupported.title" xml:space="preserve"><value>Document non pris en charge</value></data>
+  <data name="document.unsupported.detail" xml:space="preserve"><value>Seuls les fichiers PDF, JPEG ou PNG non vides dont le contenu correspond au type déclaré sont acceptés.</value></data>
+  <data name="document.too_large.title" xml:space="preserve"><value>Document trop volumineux</value></data>
+  <data name="document.too_large.detail" xml:space="preserve"><value>Le document dépasse la taille maximale permise.</value></data>
+  <data name="document.access_denied.title" xml:space="preserve"><value>Accès refusé</value></data>
+  <data name="document.access_denied.detail" xml:space="preserve"><value>Votre rôle ne permet pas d&apos;accéder à ce document.</value></data>
+  <data name="document.storage_unavailable.title" xml:space="preserve"><value>Stockage indisponible</value></data>
+  <data name="document.storage_unavailable.detail" xml:space="preserve"><value>Le stockage des documents est temporairement indisponible. Réessayez plus tard.</value></data>
+  <data name="announcement.not_found.title" xml:space="preserve"><value>Annonce introuvable</value></data>
+  <data name="announcement.not_found.detail" xml:space="preserve"><value>L&apos;annonce demandée n&apos;existe pas.</value></data>
+  <data name="announcement.vehicle_not_found.title" xml:space="preserve"><value>Véhicule introuvable</value></data>
+  <data name="announcement.vehicle_not_found.detail" xml:space="preserve"><value>Le véhicule de l&apos;annonce n&apos;existe pas.</value></data>
+  <data name="announcement.invalid_state.title" xml:space="preserve"><value>État d&apos;annonce invalide</value></data>
+  <data name="announcement.invalid_state.detail" xml:space="preserve"><value>Le statut de l&apos;annonce ne permet pas cette opération.</value></data>
+  <data name="listing.vehicle_not_found.title" xml:space="preserve"><value>Véhicule introuvable</value></data>
+  <data name="listing.vehicle_not_found.detail" xml:space="preserve"><value>Le véhicule à décrire n&apos;existe pas.</value></data>
+  <data name="listing.rate_limited.title" xml:space="preserve"><value>Trop de demandes</value></data>
+  <data name="listing.rate_limited.detail" xml:space="preserve"><value>Le service de génération est occupé. Réessayez dans un instant.</value></data>
+  <data name="listing.invalid_response.title" xml:space="preserve"><value>Réponse invalide du fournisseur</value></data>
+  <data name="listing.invalid_response.detail" xml:space="preserve"><value>Le service de génération a renvoyé une réponse inutilisable. Vous pouvez rédiger l&apos;annonce manuellement.</value></data>
+  <data name="listing.unavailable.title" xml:space="preserve"><value>Génération indisponible</value></data>
+  <data name="listing.unavailable.detail" xml:space="preserve"><value>Le service de génération d&apos;annonces est indisponible. Vous pouvez rédiger l&apos;annonce manuellement.</value></data>
+  <data name="data.conflict.title" xml:space="preserve"><value>Conflit de données</value></data>
+  <data name="data.conflict.detail" xml:space="preserve"><value>La requête entre en conflit avec un enregistrement existant.</value></data>
+</root>
