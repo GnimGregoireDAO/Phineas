@@ -12,6 +12,11 @@ include:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
+  # VSTest avant la bande corrigée vérifie les permissions du répertoire de
+  # session avec des flags open() x86_64 : sur arm64, 0x30000 = O_DIRECT,
+  # donc errno 22, et `dotnet test` sort en code 1 après des tests tous verts.
+  # Contournement officiel (vstest#16657) jusqu'au SDK 10.0.1xx de janvier 2027.
+  VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: "1"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/frontend/.npm"
   SECRET_DETECTION_ENABLED: "true"
