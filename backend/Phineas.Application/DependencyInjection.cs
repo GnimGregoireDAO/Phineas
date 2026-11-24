@@ -18,6 +18,8 @@ public static class DependencyInjection
         services.AddScoped<IAppUserService, AppUserService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IVehicleService, VehicleService>();
+        services.AddScoped<IVehicleStatusService, VehicleStatusService>();
+        services.AddScoped<IVehicleStatusNotifier, NullVehicleStatusNotifier>();
         services.AddScoped<IValidator<SaveVehicleRequest>, SaveVehicleRequestValidator>();
 
         return services;
