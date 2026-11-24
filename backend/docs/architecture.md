@@ -197,3 +197,28 @@ commit `.env.local` or secrets.
 - [OpenAPI contract](../../docs/api/openapi.yml)
 - [Class diagram](../../docs/diagrams/class-diagram.md)
 - [Entity-relationship diagram](../../docs/diagrams/ERD-diagram.md)
+
+# Client data and Québec Law 25
+
+## Data collected
+
+| Field | Required | Purpose |
+|---|---|---|
+| Name | Yes | Identify the client in sales and financing files |
+| E-mail | Yes | Contact the client; unique per client |
+| Phone | No | Optional contact channel |
+| Address | No | Needed only for financing or sale contracts |
+
+No other personal information is stored on the client record.
+
+## Minimisation rules
+
+- List endpoints return `ClientSummaryResponse` (id, name, e-mail) only; phone and address are returned by the detail endpoint.
+- Only Director and Sales Advisor roles can read or change client records; Mechanic/Preparer receives 403.
+- E-mail and phone are never written to logs and never placed in a URL path. Search text typed by staff is the only client data sent in a query string.
+- E-mail addresses are stored trimmed and lower-cased so that the uniqueness rule cannot be bypassed by case.
+
+## Decisions
+
+- E-mail is unique per client (`ix_clients_email`); a duplicate returns 409.
+- Data in transit is protected by TLS; the database is not publicly reachable.

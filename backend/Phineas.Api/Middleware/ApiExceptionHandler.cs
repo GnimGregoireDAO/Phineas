@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
+using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Vehicles.Exceptions;
@@ -87,6 +88,14 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 "Vehicle conflict",
                 "The vehicle was modified by another user while its status was being changed."
             ),
+            ClientNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Client not found",
+                "The requested client does not exist."),
+            DuplicateClientEmailException => (
+                StatusCodes.Status409Conflict,
+                "Client conflict",
+                "A client with this e-mail address already exists."),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,
                 "Data conflict",

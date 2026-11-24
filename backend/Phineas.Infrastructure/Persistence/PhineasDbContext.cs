@@ -110,10 +110,12 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.ToTable("clients");
         entity.HasKey(client => client.Id);
         entity.Property(client => client.Name).HasMaxLength(200).IsRequired();
-        entity.Property(client => client.Email).HasMaxLength(320).IsRequired();
-        entity.Property(client => client.Phone).HasMaxLength(32).IsRequired();
+        entity.Property(client => client.Email).HasMaxLength(254).IsRequired();
+        entity.Property(client => client.Phone).HasMaxLength(30);
+        entity.Property(client => client.Address).HasMaxLength(500);
+        entity.HasIndex(client => client.Email).IsUnique().HasDatabaseName("ix_clients_email");
+        entity.HasIndex(client => client.Name).HasDatabaseName("ix_clients_name");
     }
-
     private static void ConfigureAnnouncements(ModelBuilder modelBuilder)
     {
         var entity = modelBuilder.Entity<Announcement>();

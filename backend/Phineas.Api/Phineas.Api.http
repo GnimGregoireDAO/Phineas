@@ -3,6 +3,7 @@
 @TargetUserId = {{TARGET_USER_ID}}
 @VehicleId = {{VEHICLE_ID}}
 @QrCode = {{QR_CODE}}
+@ClientId = {{CLIENT_ID}}
 
 ### Get the authenticated local profile
 GET {{Phineas.Api_HostAddress}}/api/v1/auth/me
@@ -118,3 +119,48 @@ Content-Type: application/json
 GET {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}/status-history?page=1&pageSize=20
 Accept: application/json
 Authorization: Bearer {{ClerkSessionToken}}
+
+
+###
+
+### Search clients (summaries only: id, name, e-mail)
+GET {{Phineas.Api_HostAddress}}/api/v1/clients?search=client&page=1&pageSize=20
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Get a client profile
+GET {{Phineas.Api_HostAddress}}/api/v1/clients/{{ClientId}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Create a client
+POST {{Phineas.Api_HostAddress}}/api/v1/clients
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "name": "Client Exemple",
+  "email": "client.exemple@example.com",
+  "phone": "514 555-0000",
+  "address": null
+}
+
+###
+
+### Update a client
+PUT {{Phineas.Api_HostAddress}}/api/v1/clients/{{ClientId}}
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "name": "Client Exemple",
+  "email": "client.exemple@example.com",
+  "phone": null,
+  "address": "123 rue Exemple, Montréal"
+}
