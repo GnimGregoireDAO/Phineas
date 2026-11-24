@@ -59,7 +59,9 @@ application configured for local development.
 - `PUT /api/v1/auth/me` creates or synchronizes the profile from signed Clerk
   token claims (no request body).
 - `GET /api/v1/auth/me` returns the authenticated user's synchronized profile.
-- `PUT /api/v1/users/{userId}/role` assigns a role (Director only).
+- `PUT /api/v1/users/{userId}/role` assigns a role (Director only); the
+  Director does it from the **Utilisateurs** screen, and the sidebar badge shows
+  how many profiles still await a role.
 
 The API never accepts or stores passwords, and never grants a role because the
 client asked for it. Roles live in the local database; a new user has no role

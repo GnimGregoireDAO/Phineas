@@ -650,6 +650,19 @@
   font-weight: 700;
 }
 
+/* Pending-access count on the Utilisateurs link. */
+.app-nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-brick);
+  color: var(--color-white);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .app-menu-toggle {
   display: none;
   min-height: 44px;

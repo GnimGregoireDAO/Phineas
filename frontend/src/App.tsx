@@ -6,6 +6,7 @@ import PendingAccessPage from './features/auth/PendingAccessPage'
 import AppShell from './shared/layout/AppShell'
 import ProtectedRoute from './shared/routing/ProtectedRoute'
 import SignupPage from './features/auth/SignupPage'
+import UsersPage from './features/users/UsersPage'
 import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
 import VehicleListPage from './features/vehicles/VehicleListPage'
 import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
@@ -30,6 +31,11 @@ function App() {
               <Route path="/vehicles" element={<VehicleListPage />} />
               <Route path="/vehicles/new" element={<VehicleCreatePage />} />
               <Route path="/scan" element={<QrScanPage />} />
+              <Route
+                element={<ProtectedRoute roles={['Director']} />}
+              >
+                <Route path="/users" element={<UsersPage />} />
+              </Route>
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />
               <Route path="/vehicles/:vehicleId/qr" element={<QrLabelPage />} />
