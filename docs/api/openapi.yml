@@ -325,29 +325,35 @@ paths:
 
   /clients:
     get:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Rechercher et lister les clients
-      x-roles: [Director, SalesAdvisor]
+      description: >
+        Retourne des résumés (id, nom, courriel) seulement; le téléphone et
+        l'adresse ne sont exposés que par la consultation d'un client (Loi 25).
+      x-roles: [ Director, SalesAdvisor ]
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - name: search
           in: query
+          description: Texte recherché dans le nom ou le courriel.
           schema:
             type: string
       responses:
         "200":
-          description: Page de clients
+          description: Page de résumés de clients
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ClientPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Créer un profil client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       requestBody:
         required: true
         content:
@@ -363,16 +369,20 @@ paths:
                 $ref: "#/components/schemas/Client"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /clients/{clientId}:
     parameters:
       - $ref: "#/components/parameters/ClientId"
     get:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Consulter un client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       responses:
         "200":
           description: Profil client
@@ -380,14 +390,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Client"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     put:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Modifier un client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       requestBody:
         required: true
         content:
@@ -403,10 +415,19 @@ paths:
                 $ref: "#/components/schemas/Client"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+
+
+
+
 
   /transactions:
     get:
@@ -987,6 +1008,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: La requête entre en conflit avec une donnée existante.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     TooManyRequests:
       description: Trop de tentatives; réessayer plus tard.
       content:
@@ -1177,7 +1204,7 @@ components:
               format: uuid
     ClientInput:
       type: object
-      required: [name, email]
+      required: [ name, email ]
       properties:
         name:
           type: string
@@ -1185,12 +1212,29 @@ components:
         email:
           type: string
           format: email
+          maxLength: 254
+          description: Unique; stocké sans espaces et en minuscules.
         phone:
           type: string
+          nullable: true
           maxLength: 30
+          pattern: "^[0-9+\\-(). ]+$"
         address:
           type: string
+          nullable: true
           maxLength: 500
+    ClientSummary:
+      type: object
+      required: [ id, name, email ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
 
     TransactionType:
       type: string
@@ -1585,7 +1629,7 @@ components:
             items:
               type: array
               items:
-                $ref: "#/components/schemas/Client"
+                $ref: "#/components/schemas/ClientSummary"
     TransactionPage:
       allOf:
         - $ref: "#/components/schemas/PageMetadata"
