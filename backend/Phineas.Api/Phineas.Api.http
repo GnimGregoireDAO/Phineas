@@ -3,6 +3,7 @@
 @TargetUserId = {{TARGET_USER_ID}}
 @VehicleId = {{VEHICLE_ID}}
 @QrCode = {{QR_CODE}}
+@AnnouncementId = {{ANNOUNCEMENT_ID}}
 @DocumentId = {{DOCUMENT_ID}}
 @ClientId = {{CLIENT_ID}}
 
@@ -227,3 +228,56 @@ Authorization: Bearer {{ClerkSessionToken}}
   "language": "fr",
   "tone": "dynamique"
 }
+
+###
+
+### Create an announcement draft
+POST {{Phineas.Api_HostAddress}}/api/v1/announcements
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "vehicleId": "{{VehicleId}}",
+  "title": "Honda Civic 2022",
+  "description": "Texte relu par le conseiller."
+}
+
+###
+
+### List announcements of a vehicle
+GET {{Phineas.Api_HostAddress}}/api/v1/announcements?vehicleId={{VehicleId}}&status=Draft
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Edit a draft
+PUT {{Phineas.Api_HostAddress}}/api/v1/announcements/{{AnnouncementId}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "title": "Honda Civic 2022",
+  "description": "Texte corrigé."
+}
+
+###
+
+### Publish after human review
+POST {{Phineas.Api_HostAddress}}/api/v1/announcements/{{AnnouncementId}}/publish
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+{
+  "reviewed": true
+}
+
+###
+
+### Archive
+POST {{Phineas.Api_HostAddress}}/api/v1/announcements/{{AnnouncementId}}/archive
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}

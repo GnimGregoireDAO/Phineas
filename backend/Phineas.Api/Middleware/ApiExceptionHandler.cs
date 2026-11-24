@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
 using Phineas.Application.Documents.Exceptions;
+using Phineas.Application.Announcements.Exceptions;
 using Phineas.Application.Listings.Exceptions;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
@@ -133,6 +134,18 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 StatusCodes.Status503ServiceUnavailable,
                 "Storage unavailable",
                 "The document storage is temporarily unavailable. Try again later."),
+            AnnouncementNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Announcement not found",
+                "The requested announcement does not exist."),
+            AnnouncementVehicleNotFoundException => (
+                StatusCodes.Status404NotFound,
+                "Vehicle not found",
+                "The vehicle of the announcement does not exist."),
+            InvalidAnnouncementStateException => (
+                StatusCodes.Status409Conflict,
+                "Invalid announcement state",
+                "The announcement status does not allow this operation."),
             ListingVehicleNotFoundException => (
                 StatusCodes.Status404NotFound,
                 "Vehicle not found",

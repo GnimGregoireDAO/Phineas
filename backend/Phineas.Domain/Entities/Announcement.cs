@@ -11,6 +11,7 @@ public class Announcement
     public required string Description { get; set; }
     public AnnouncementStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
 
     public Vehicle Vehicle { get; set; } = null!;

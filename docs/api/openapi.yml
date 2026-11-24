@@ -765,6 +765,7 @@ paths:
     put:
       tags: [Announcements]
       summary: Modifier un brouillon d'annonce
+      description: Seul un brouillon (Draft) peut être modifié; une annonce publiée ou archivée renvoie 409.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -820,6 +821,7 @@ paths:
     post:
       tags: [Announcements]
       summary: Archiver une annonce
+      description: Transitions permises Draft → Archived et Published → Archived; sinon 409.
       x-roles: [Director, SalesAdvisor]
       parameters:
         - $ref: "#/components/parameters/AnnouncementId"
@@ -1529,6 +1531,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        updatedAt:
+          type: string
+          format: date-time
         reviewedByUserId:
           type: string
           format: uuid

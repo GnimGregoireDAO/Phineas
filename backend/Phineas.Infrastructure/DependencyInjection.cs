@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Phineas.Application.Clients.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
+using Phineas.Application.Announcements.Interfaces;
 using Phineas.Application.Documents.Interfaces;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IVehicleStatusRepository, VehicleStatusRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 
         return services;
     }

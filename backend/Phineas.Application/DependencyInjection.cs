@@ -3,6 +3,10 @@ using Phineas.Application.Clients.DTOs;
 using Phineas.Application.Clients.Interfaces;
 using Phineas.Application.Clients.Services;
 using Phineas.Application.Clients.Validators;
+using Phineas.Application.Announcements.DTOs;
+using Phineas.Application.Announcements.Interfaces;
+using Phineas.Application.Announcements.Services;
+using Phineas.Application.Announcements.Validators;
 using Phineas.Application.Documents.Interfaces;
 using Phineas.Application.Listings.DTOs;
 using Phineas.Application.Listings.Interfaces;
@@ -36,6 +40,10 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IListingService, ListingService>();
         services.AddScoped<IValidator<GenerateListingRequest>, GenerateListingRequestValidator>();
+        services.AddScoped<IAnnouncementService, AnnouncementService>();
+        services.AddScoped<IValidator<SaveAnnouncementRequest>, SaveAnnouncementRequestValidator>();
+        services.AddScoped<IValidator<UpdateAnnouncementRequest>, UpdateAnnouncementRequestValidator>();
+        services.AddScoped<IValidator<PublishAnnouncementRequest>, PublishAnnouncementRequestValidator>();
 
         return services;
     }
