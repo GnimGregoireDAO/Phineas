@@ -9,6 +9,7 @@ internal sealed class RoleClaimsTransformation(IAppUserRepository userRepository
 {
     private const string RolesAuthenticationType = "PhineasRoles";
     private const string RoleClaimType = "role";
+    private const string AppUserIdClaimType = "app_user_id";
 
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
@@ -34,6 +35,7 @@ internal sealed class RoleClaimsTransformation(IAppUserRepository userRepository
         }
 
         var rolesIdentity = new ClaimsIdentity(RolesAuthenticationType, nameType: null, roleType: RoleClaimType);
+        rolesIdentity.AddClaim(new Claim(AppUserIdClaimType, user.Id.ToString()));
         foreach (var role in user.Roles)
         {
             rolesIdentity.AddClaim(new Claim(RoleClaimType, role.Name));

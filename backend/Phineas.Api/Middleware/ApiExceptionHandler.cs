@@ -72,6 +72,21 @@ internal sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) :
                 "Vehicle conflict",
                 "The vehicle still has related records and cannot be deleted."
             ),
+            InvalidStatusTransitionException => (
+                StatusCodes.Status409Conflict,
+                "Invalid status transition",
+                "A vehicle cannot move between these two statuses."
+            ),
+            StatusChangeForbiddenException => (
+                StatusCodes.Status403Forbidden,
+                "Status change forbidden",
+                "None of your roles is allowed to assign this status."
+            ),
+            VehicleConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "Vehicle conflict",
+                "The vehicle was modified by another user while its status was being changed."
+            ),
             PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => (
                 StatusCodes.Status409Conflict,
                 "Data conflict",

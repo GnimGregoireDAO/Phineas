@@ -13,6 +13,8 @@ internal sealed class DevelopmentDataSeeder(
 {
     private const long SeedLockId = 784205319;
 
+    private const int DevelopmentVehicleCount = 100;
+
     private static readonly Guid FirstVehicleId = Guid.Parse("cf835658-654c-4bfb-904b-22a2c4b85231");
     private static readonly Guid SecondVehicleId = Guid.Parse("c2290a94-34b9-481e-b782-05e83325ca0d");
     private static readonly Guid ClientId = Guid.Parse("6af78d91-793a-460b-96bf-98f6fb204823");
@@ -24,6 +26,32 @@ internal sealed class DevelopmentDataSeeder(
     private static readonly Guid ImageDocumentId = Guid.Parse("770d20d5-335e-40c7-9e5a-4c3aa772a320");
     private static readonly Guid StatusHistoryId = Guid.Parse("a96c5705-a25c-4fb8-936e-cc0e92fcaa88");
     private static readonly Guid AccessLogId = Guid.Parse("92251115-2361-470d-870f-36727914c6b1");
+
+    private static readonly (string Make, string Model)[] Catalogue =
+    [
+        ("Honda", "Civic"),
+        ("Honda", "Accord"),
+        ("Honda", "CR-V"),
+        ("Toyota", "Corolla"),
+        ("Toyota", "Camry"),
+        ("Toyota", "RAV4"),
+        ("Toyota", "Yaris"),
+        ("Hyundai", "Elantra"),
+        ("Hyundai", "Tucson"),
+        ("Kia", "Forte"),
+        ("Kia", "Sportage"),
+        ("Mazda", "Mazda3"),
+        ("Mazda", "CX-5"),
+        ("Nissan", "Sentra"),
+        ("Nissan", "Rogue"),
+        ("Volkswagen", "Golf"),
+        ("Volkswagen", "Jetta"),
+        ("Volkswagen", "Tiguan"),
+        ("Subaru", "Impreza"),
+        ("Subaru", "Outback")
+    ];
+
+    private static readonly string[] Colors = ["Black", "White", "Silver", "Grey", "Blue", "Red"];
 
     public async Task SeedAsync(Guid ownerUserId, CancellationToken cancellationToken)
     {
@@ -73,6 +101,11 @@ internal sealed class DevelopmentDataSeeder(
             Status = VehicleStatus.Reserved,
             QrCode = "PHINEAS-SEED-VEHICLE-002"
         };
+
+        // The two showcase vehicles above stay stable for the fixtures that depend
+        // on them; the rest of the catalogue gives the inventory screens real data.
+        var fleet = BuildFleet(ownerUserId, createdAt);
+
         var client = new Client
         {
             Id = ClientId,
@@ -174,7 +207,66 @@ internal sealed class DevelopmentDataSeeder(
                 Action = "Viewed"
             });
 
+        dbContext.AddRange(fleet.Vehicles);
+        dbContext.AddRange(fleet.History);
+
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    private static Fleet BuildFleet(Guid ownerUserId, DateTime createdAt)
+    {
+        var vehicles = new List<Vehicle>();
+        var history = new List<VehicleStatusHistory>();
+
+        for (var index = 0; index < DevelopmentVehicleCount; index++)
+        {
+            var (make, model) = Catalogue[index % Catalogue.Length];
+            var year = 2019 + (index % 7);
+            var status = (VehicleStatus)(index % 5);
+            var vehicleId = Guid.NewGuid();
+            var arrivedAt = createdAt.AddDays(index);
+
+            vehicles.Add(new Vehicle
+            {
+                Id = vehicleId,
+                Make = make,
+                Model = model,
+                Year = year,
+                Mileage = 5000 + (index * 1375),
+                Status = status,
+                Vin = BuildVin(index),
+                Color = Colors[index % Colors.Length],
+                Description = $"{year} {make} {model} - development fixture.",
+                QrCode = $"PHINEAS-SEED-FLEET-{index + 1:D3}"
+            });
+
+            history.Add(new VehicleStatusHistory
+            {
+                VehicleId = vehicleId,
+                ChangedByUserId = ownerUserId,
+                PreviousStatus = VehicleStatus.InInspection,
+                NewStatus = status,
+                ChangedAt = arrivedAt,
+                Note = $"Fixture row {index + 1}."
+            });
+        }
+
+        return new Fleet(vehicles, history);
+    }
+
+    private static string BuildVin(int index)
+    {
+        // Valid VIN alphabet: no I, O or Q. Keep it deterministic and unique per row.
+        const string alphabet = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789";
+        var digits = (index + 1).ToString("D17");
+
+        return new string(digits.Select(character => char.IsDigit(character)
+            ? character
+            : alphabet[character % alphabet.Length]).ToArray());
+    }
+
+    private sealed record Fleet(
+        IReadOnlyList<Vehicle> Vehicles,
+        IReadOnlyList<VehicleStatusHistory> History);
 }
