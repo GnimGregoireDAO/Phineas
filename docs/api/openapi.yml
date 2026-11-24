@@ -281,15 +281,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
-          description: Transition d'état invalide.
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Aucun des rôles de l'utilisateur ne peut attribuer ce statut.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "403":
-          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Transition interdite, statut déjà en place ou véhicule modifié entre-temps.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /vehicles/{vehicleId}/status-history:
     get:
@@ -306,8 +314,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VehicleStatusHistoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: "#/components/responses/NotFound"
+          description: Véhicule introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /clients:
     get:
@@ -1080,7 +1094,7 @@ components:
           $ref: "#/components/schemas/VehicleStatus"
         note:
           type: string
-          maxLength: 1000
+          maxLength: 500
     VehicleStatusHistory:
       type: object
       required: [id, vehicleId, newStatus, changedAt, changedByUserId]
@@ -1092,7 +1106,9 @@ components:
           type: string
           format: uuid
         previousStatus:
-          $ref: "#/components/schemas/VehicleStatus"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/VehicleStatus"
         newStatus:
           $ref: "#/components/schemas/VehicleStatus"
         changedAt:
@@ -1101,8 +1117,11 @@ components:
         changedByUserId:
           type: string
           format: uuid
+        changedByName:
+          type: string
         note:
           type: string
+          nullable: true
 
     DashboardSummary:
       type: object
