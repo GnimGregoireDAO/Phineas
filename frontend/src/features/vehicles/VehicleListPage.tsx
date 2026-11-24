@@ -7,11 +7,14 @@ import { ApiError } from '../../shared/api/ApiError'
 import Pagination from './components/Pagination'
 import VehicleFilters from './components/VehicleFilters'
 import VehicleTable from './components/VehicleTable'
+import { useCurrentProfile } from '../auth/currentProfile'
 import { messages } from './messages'
 import { useVehicleSearch, INVENTORY_PAGE_SIZE } from './useVehicleSearch'
 
 function VehicleListPage() {
   const { state, reload, filters } = useVehicleSearch()
+  const { hasRole } = useCurrentProfile()
+  const canCreate = hasRole('Director', 'SalesAdvisor')
 
   return (
     <div className="vehicle-page">
@@ -24,6 +27,13 @@ function VehicleListPage() {
       <header className="vehicle-heading">
         <h1>{messages.title}</h1>
         {state.status === 'ready' ? <p>{messages.subtitle(state.data.totalCount)}</p> : null}
+        {canCreate ? (
+          <p className="vehicle-heading-action">
+            <Link className="vehicle-create-link" to="/vehicles/new">
+              {messages.addVehicle}
+            </Link>
+          </p>
+        ) : null}
       </header>
 
       <VehicleFilters

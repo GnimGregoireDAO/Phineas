@@ -195,6 +195,148 @@
   font-weight: 700;
 }
 
+.vehicle-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vehicle-heading-action {
+  margin: 6px 0 0;
+}
+
+.vehicle-create-link,
+.vehicle-edit-link,
+.vehicle-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.vehicle-create-link:hover {
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.vehicle-delete {
+  background: transparent;
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.vehicle-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field [aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-slate);
+  font-size: 13px;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-actions button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+.form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vehicle-cancel {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.form-banner {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-error);
+  border-radius: 6px;
+  background: rgb(159 18 57 / 8%);
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.vehicle-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.vehicle-dialog::backdrop {
+  background: rgb(19 35 58 / 45%);
+}
+
 @media (max-width: 639px) {
   .vehicle-table thead {
     position: absolute;
