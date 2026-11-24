@@ -98,3 +98,23 @@ Content-Type: application/json
 DELETE {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}
 Accept: application/json
 Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Change a vehicle status
+POST {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}/status
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "status": "Cleaning",
+  "note": "Wash scheduled"
+}
+
+###
+
+### Read the paginated status history of a vehicle
+GET {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}/status-history?page=1&pageSize=20
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
