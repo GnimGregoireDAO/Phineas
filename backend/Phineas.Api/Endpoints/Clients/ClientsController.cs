@@ -8,13 +8,23 @@ using Phineas.Application.Common.Models;
 
 namespace Phineas.Api.Endpoints.Clients;
 
+/// <summary>Exposes the client profile endpoints for Directors and Sales Advisors.</summary>
 [ApiController]
 [Authorize(Policy = AuthorizationPolicies.DirectorOrSalesAdvisor)]
 [Route("api/v1/clients")]
 [Produces("application/json")]
 [Tags("Clients")]
-public sealed class ClientsController(IClientService clientService) : ControllerBase
+public sealed class ClientsController : ControllerBase
 {
+    private readonly IClientService clientService;
+
+    /// <summary>Creates the clients controller.</summary>
+    public ClientsController(IClientService clientService)
+    {
+        this.clientService = clientService;
+    }
+
+    /// <summary>Searches and lists client summaries.</summary>
     [HttpGet]
     [EndpointName("SearchClients")]
     [ProducesResponseType(typeof(PagedResult<ClientSummaryResponse>), StatusCodes.Status200OK)]
@@ -29,6 +39,7 @@ public sealed class ClientsController(IClientService clientService) : Controller
         return Ok(await clientService.SearchAsync(criteria, cancellationToken));
     }
 
+    /// <summary>Gets a client profile by identifier.</summary>
     [HttpGet("{clientId:guid}")]
     [EndpointName("GetClient")]
     [ProducesResponseType(typeof(ClientResponse), StatusCodes.Status200OK)]
@@ -40,6 +51,7 @@ public sealed class ClientsController(IClientService clientService) : Controller
         CancellationToken cancellationToken) =>
         Ok(await clientService.GetAsync(clientId, cancellationToken));
 
+    /// <summary>Creates a client profile.</summary>
     [HttpPost]
     [EndpointName("CreateClient")]
     [ProducesResponseType(typeof(ClientResponse), StatusCodes.Status201Created)]
@@ -56,6 +68,7 @@ public sealed class ClientsController(IClientService clientService) : Controller
         return CreatedAtAction(nameof(GetClient), new { clientId = created.Id }, created);
     }
 
+    /// <summary>Updates a client profile.</summary>
     [HttpPut("{clientId:guid}")]
     [EndpointName("UpdateClient")]
     [ProducesResponseType(typeof(ClientResponse), StatusCodes.Status200OK)]
