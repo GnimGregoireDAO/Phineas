@@ -1,14 +1,16 @@
 import { UserButton } from '@clerk/react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useCurrentProfile } from '../../features/auth/currentProfile'
 import { roleLabels, type RoleName } from '../roles'
+import { useApiClient } from '../../shared/api/useApiClient'
 
 interface NavItem {
   label: string
   to: string
   roles: RoleName[]
   icon: ReactNode
+  pendingCount?: number
 }
 
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
@@ -49,6 +51,12 @@ const navItems: NavItem[] = [
     roles: allRoles,
     icon: icon(<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16" />),
   },
+  {
+    label: 'Utilisateurs',
+    to: '/users',
+    roles: ['Director'],
+    icon: icon(<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />),
+  },
 ]
 
 function initials(name: string) {
@@ -62,9 +70,41 @@ function initials(name: string) {
 
 function AppShell() {
   const { state, hasRole } = useCurrentProfile()
+  const client = useApiClient()
   const [menuOpen, setMenuOpen] = useState(false)
   const profile = state.status === 'ready' ? state.profile : null
   const roleText = profile?.roles.map((role) => roleLabels[role] ?? role).join(', ') ?? ''
+
+  // Only a Director can read the user list; the count is skipped otherwise.
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!hasRole('Director')) {
+      setPendingCount(null)
+      return
+    }
+
+    const controller = new AbortController()
+
+    client
+      .get<{ roles: string[] }[]>('/users', { signal: controller.signal })
+      .then((users) => {
+        if (!controller.signal.aborted) {
+          setPendingCount(users.filter((user) => user.roles.length === 0).length)
+        }
+      })
+      .catch(() => {
+        // A failed count must never break the sidebar.
+        if (!controller.signal.aborted) {
+          setPendingCount(null)
+        }
+      })
+
+    return () => controller.abort()
+  }, [client, hasRole])
+
+  const pendingBadge = (to: string) =>
+    to === '/users' && pendingCount !== null && pendingCount > 0 ? pendingCount : undefined
 
   return (
     <div className="app-shell">
@@ -107,6 +147,9 @@ function AppShell() {
               >
                 {item.icon}
                 {item.label}
+                {pendingBadge(item.to) !== undefined ? (
+                  <span className="app-nav-badge">{pendingBadge(item.to)}</span>
+                ) : null}
               </NavLink>
             ))}
         </nav>

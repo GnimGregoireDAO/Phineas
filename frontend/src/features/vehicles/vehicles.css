@@ -542,3 +542,51 @@
     print-color-adjust: exact;
   }
 }
+
+/* --- Users screen ------------------------------------------------------- */
+
+.user-role {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #e3e8fa;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Same shape as a role badge so the eye reads "no access" at a glance. */
+.user-role-pending {
+  display: inline-flex;
+  padding: 4px 10px;
+  border: 1px dashed var(--color-brick);
+  border-radius: 8px;
+  color: var(--color-brick);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.user-assign {
+  margin-left: 10px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-navy);
+  border-radius: 8px;
+  background: var(--color-navy);
+  color: var(--color-white);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.user-assign:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.user-assign-error {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--color-error);
+  background: #fdf2f5;
+  color: var(--color-error);
+}
