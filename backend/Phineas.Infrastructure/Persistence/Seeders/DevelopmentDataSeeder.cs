@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
@@ -26,6 +28,9 @@ internal sealed class DevelopmentDataSeeder(
     private static readonly Guid ImageDocumentId = Guid.Parse("770d20d5-335e-40c7-9e5a-4c3aa772a320");
     private static readonly Guid StatusHistoryId = Guid.Parse("a96c5705-a25c-4fb8-936e-cc0e92fcaa88");
     private static readonly Guid AccessLogId = Guid.Parse("92251115-2361-470d-870f-36727914c6b1");
+
+    private static readonly string[] ShowcaseQrCodes =
+        ["PHINEAS-SEED-VEHICLE-001", "PHINEAS-SEED-VEHICLE-002"];
 
     private static readonly (string Make, string Model)[] Catalogue =
     [
@@ -66,12 +71,6 @@ internal sealed class DevelopmentDataSeeder(
             [new NpgsqlParameter("lockId", SeedLockId)],
             cancellationToken);
 
-
-        if (await dbContext.Vehicles.AnyAsync(vehicle => vehicle.Id == FirstVehicleId, cancellationToken))
-        {
-            return;
-        }
-
         var ownerExists = await dbContext.AppUsers
             .AnyAsync(user => user.Id == ownerUserId, cancellationToken);
 
@@ -80,40 +79,67 @@ internal sealed class DevelopmentDataSeeder(
             throw new InvalidOperationException("Development fixtures require an existing application user.");
         }
 
+        // Each group is idempotent on its own keys: a partially seeded database is
+        // completed rather than skipped, and a re-run duplicates nothing.
+        await SeedShowcaseVehiclesAsync(cancellationToken);
+        await SeedClientFixturesAsync(ownerUserId, cancellationToken);
+        await SeedFleetAsync(ownerUserId, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private async Task SeedShowcaseVehiclesAsync(CancellationToken cancellationToken)
+    {
+        // Each showcase vehicle is checked on its own: losing one must not hide
+        // the other from the repair.
+        if (!await dbContext.Vehicles.AnyAsync(vehicle => vehicle.Id == FirstVehicleId, cancellationToken))
+        {
+            dbContext.Add(new Vehicle
+            {
+                Id = FirstVehicleId,
+                Make = "Honda",
+                Model = "Civic",
+                Year = 2024,
+                Mileage = 12500,
+                Status = VehicleStatus.Available,
+                QrCode = ShowcaseQrCodes[0]
+            });
+        }
+
+        if (!await dbContext.Vehicles.AnyAsync(vehicle => vehicle.Id == SecondVehicleId, cancellationToken))
+        {
+            dbContext.Add(new Vehicle
+            {
+                Id = SecondVehicleId,
+                Make = "Toyota",
+                Model = "Corolla",
+                Year = 2023,
+                Mileage = 21800,
+                Status = VehicleStatus.Reserved,
+                QrCode = ShowcaseQrCodes[1]
+            });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedClientFixturesAsync(Guid ownerUserId, CancellationToken cancellationToken)
+    {
+        if (await dbContext.Clients.AnyAsync(client => client.Id == ClientId, cancellationToken))
+        {
+            return;
+        }
+
         var createdAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
-        var firstVehicle = new Vehicle
-        {
-            Id = FirstVehicleId,
-            Make = "Honda",
-            Model = "Civic",
-            Year = 2024,
-            Mileage = 12500,
-            Status = VehicleStatus.Available,
-            QrCode = "PHINEAS-SEED-VEHICLE-001"
-        };
-        var secondVehicle = new Vehicle
-        {
-            Id = SecondVehicleId,
-            Make = "Toyota",
-            Model = "Corolla",
-            Year = 2023,
-            Mileage = 21800,
-            Status = VehicleStatus.Reserved,
-            QrCode = "PHINEAS-SEED-VEHICLE-002"
-        };
 
-        // The two showcase vehicles above stay stable for the fixtures that depend
-        // on them; the rest of the catalogue gives the inventory screens real data.
-        var fleet = BuildFleet(ownerUserId, createdAt);
-
-        var client = new Client
+        dbContext.Add(new Client
         {
             Id = ClientId,
             Name = "Alex Taylor",
             Email = "alex.taylor@example.test",
             Phone = "555-0100"
-        };
-        var directTransaction = new DirectTransaction
+        });
+        dbContext.Add(new DirectTransaction
         {
             Id = DirectTransactionId,
             ClientId = ClientId,
@@ -126,8 +152,8 @@ internal sealed class DevelopmentDataSeeder(
             DecisionAt = createdAt.AddDays(1),
             PaymentMethod = "Card",
             PaidAt = createdAt.AddDays(1)
-        };
-        var financingTransaction = new FinancingTransaction
+        });
+        dbContext.Add(new FinancingTransaction
         {
             Id = FinancingTransactionId,
             ClientId = ClientId,
@@ -140,8 +166,16 @@ internal sealed class DevelopmentDataSeeder(
             TermMonths = 36,
             InterestRate = 5.2500m,
             Lender = "Example Finance"
-        };
-        var pdfDocument = new PdfDocument
+        });
+        dbContext.Add(new Installment
+        {
+            Id = InstallmentId,
+            FinancingTransactionId = FinancingTransactionId,
+            Number = 1,
+            Amount = 750.00m,
+            DueAt = createdAt.AddMonths(1)
+        });
+        dbContext.Add(new PdfDocument
         {
             Id = PdfDocumentId,
             ClientId = ClientId,
@@ -151,67 +185,79 @@ internal sealed class DevelopmentDataSeeder(
             IsSensitive = true,
             UploadedAt = createdAt,
             PageCount = 4
-        };
-
-        dbContext.AddRange(
-            firstVehicle,
-            secondVehicle,
-            client,
-            new Announcement
-            {
-                Id = AnnouncementId,
-                VehicleId = FirstVehicleId,
-                CreatedByUserId = ownerUserId,
-                Title = "2024 Honda Civic",
-                Description = "Development fixture for vehicle announcements.",
-                Status = AnnouncementStatus.Draft,
-                CreatedAt = createdAt
-            },
-            directTransaction,
-            financingTransaction,
-            new Installment
-            {
-                Id = InstallmentId,
-                FinancingTransactionId = FinancingTransactionId,
-                Number = 1,
-                Amount = 750.00m,
-                DueAt = createdAt.AddMonths(1)
-            },
-            pdfDocument,
-            new ImageDocument
-            {
-                Id = ImageDocumentId,
-                VehicleId = FirstVehicleId,
-                FileName = "sample-vehicle.jpg",
-                StorageKey = "development/sample-vehicle.jpg",
-                IsSensitive = false,
-                UploadedAt = createdAt,
-                Width = 1600,
-                Height = 1200
-            },
-            new VehicleStatusHistory
-            {
-                Id = StatusHistoryId,
-                VehicleId = FirstVehicleId,
-                ChangedByUserId = ownerUserId,
-                PreviousStatus = VehicleStatus.InInspection,
-                NewStatus = VehicleStatus.Available,
-                ChangedAt = createdAt
-            },
-            new DocumentAccessLog
-            {
-                Id = AccessLogId,
-                DocumentId = PdfDocumentId,
-                AccessedByUserId = ownerUserId,
-                AccessedAt = createdAt,
-                Action = "Viewed"
-            });
-
-        dbContext.AddRange(fleet.Vehicles);
-        dbContext.AddRange(fleet.History);
+        });
+        dbContext.Add(new ImageDocument
+        {
+            Id = ImageDocumentId,
+            VehicleId = FirstVehicleId,
+            FileName = "sample-vehicle.jpg",
+            StorageKey = "development/sample-vehicle.jpg",
+            IsSensitive = false,
+            UploadedAt = createdAt,
+            Width = 1600,
+            Height = 1200
+        });
+        dbContext.Add(new Announcement
+        {
+            Id = AnnouncementId,
+            VehicleId = FirstVehicleId,
+            CreatedByUserId = ownerUserId,
+            Title = "2024 Honda Civic",
+            Description = "Development fixture for vehicle announcements.",
+            Status = AnnouncementStatus.Draft,
+            CreatedAt = createdAt
+        });
+        dbContext.Add(new VehicleStatusHistory
+        {
+            Id = StatusHistoryId,
+            VehicleId = FirstVehicleId,
+            ChangedByUserId = ownerUserId,
+            PreviousStatus = VehicleStatus.InInspection,
+            NewStatus = VehicleStatus.Available,
+            ChangedAt = createdAt
+        });
+        dbContext.Add(new DocumentAccessLog
+        {
+            Id = AccessLogId,
+            DocumentId = PdfDocumentId,
+            AccessedByUserId = ownerUserId,
+            AccessedAt = createdAt,
+            Action = "Viewed"
+        });
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+    }
+
+    private async Task SeedFleetAsync(Guid ownerUserId, CancellationToken cancellationToken)
+    {
+        var createdAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var fleet = BuildFleet(ownerUserId, createdAt);
+
+        // Fleet rows have generated ids, so idempotency rests on their stable QR
+        // codes: only the missing ones are inserted, with their matching history.
+        var presentQrCodes = (await dbContext.Vehicles
+                .AsNoTracking()
+                .Where(vehicle => vehicle.QrCode.StartsWith("PHINEAS-SEED-FLEET-"))
+                .Select(vehicle => vehicle.QrCode)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var missingIndexes = Enumerable.Range(0, fleet.Vehicles.Count)
+            .Where(index => !presentQrCodes.Contains(fleet.Vehicles[index].QrCode))
+            .ToArray();
+
+        foreach (var index in missingIndexes)
+        {
+            dbContext.Add(fleet.Vehicles[index]);
+        }
+
+        foreach (var index in missingIndexes)
+        {
+            dbContext.AddRange(fleet.History.Where(history =>
+                history.VehicleId == fleet.Vehicles[index].Id));
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private static Fleet BuildFleet(Guid ownerUserId, DateTime createdAt)
@@ -224,7 +270,7 @@ internal sealed class DevelopmentDataSeeder(
             var (make, model) = Catalogue[index % Catalogue.Length];
             var year = 2019 + (index % 7);
             var status = (VehicleStatus)(index % 5);
-            var vehicleId = Guid.NewGuid();
+            var vehicleId = FleetVehicleId(index);
             var arrivedAt = createdAt.AddDays(index);
 
             vehicles.Add(new Vehicle
@@ -264,6 +310,17 @@ internal sealed class DevelopmentDataSeeder(
         return new string(digits.Select(character => char.IsDigit(character)
             ? character
             : alphabet[character % alphabet.Length]).ToArray());
+    }
+
+    // Stable per-row identifier so a repair inserts rows that match the ones an
+    // interrupted run already committed, instead of colliding with them.
+    private static Guid FleetVehicleId(int index)
+    {
+        var bytes = SHA256.HashData(
+            Encoding.UTF8.GetBytes($"PHINEAS-SEED-FLEET-{index + 1:D3}"));
+        var normalized = bytes[..16];
+
+        return new Guid(normalized);
     }
 
     private sealed record Fleet(
