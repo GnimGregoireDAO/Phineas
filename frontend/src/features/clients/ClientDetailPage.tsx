@@ -6,6 +6,7 @@ import ForbiddenPage from '../../shared/routing/ForbiddenPage'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
 import { getClient } from './api'
+import DocumentPanel from '../documents/components/DocumentPanel'
 import ClientBreadcrumbs from './components/ClientBreadcrumbs'
 import { clientMessages } from './messages'
 import './clients.css'
@@ -76,6 +77,8 @@ function ClientDetailPage() {
                     </div>
                 </dl>
             </section>
+
+      <DocumentPanel parentId={profile.id} parentType="client" />
 
             <p className="vehicle-back">
                 <Link to="/clients">{clientMessages.backToClients}</Link>

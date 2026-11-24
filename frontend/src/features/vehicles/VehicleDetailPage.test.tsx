@@ -59,13 +59,19 @@ const vehicle: Vehicle = {
   qrCode: 'STK-22418',
 }
 
+const emptyDocuments = { items: [], page: 1, pageSize: 50, totalCount: 0 }
+
+function respondWith(value: Vehicle) {
+  return (path: string) => Promise.resolve(path.startsWith('/documents') ? emptyDocuments : value)
+}
+
 describe('VehicleDetailPage', () => {
   beforeEach(() => {
     get.mockReset()
   })
 
   it('renders every vehicle field', async () => {
-    get.mockResolvedValue(vehicle)
+    get.mockImplementation(respondWith(vehicle))
 
     renderDetail()
 
@@ -89,7 +95,7 @@ describe('VehicleDetailPage', () => {
   })
 
   it('confirms then deletes the vehicle and returns to the inventory', async () => {
-    get.mockResolvedValue(vehicle)
+    get.mockImplementation(respondWith(vehicle))
     del.mockResolvedValue(undefined)
 
     const router = createMemoryRouter(
@@ -124,7 +130,7 @@ describe('VehicleDetailPage', () => {
 
   it('keeps the vehicle visible when deletion is refused', async () => {
     const user = userEvent.setup()
-    get.mockResolvedValue(vehicle)
+    get.mockImplementation(respondWith(vehicle))
     del.mockRejectedValue(new ApiError(409, 'Ce véhicule a des données liées.'))
 
     const router = createMemoryRouter(

@@ -13,36 +13,49 @@ export interface ApiClient {
   post: <T>(path: string, options?: RequestOptions) => Promise<T>
   put: <T>(path: string, options?: RequestOptions) => Promise<T>
   del: <T>(path: string, options?: RequestOptions) => Promise<T>
+  postForm: <T>(path: string, form: FormData, options?: Omit<RequestOptions, 'body'>) => Promise<T>
+  getBlob: (path: string, options?: Omit<RequestOptions, 'body'>) => Promise<Blob>
 }
+
+type ResponseKind = 'json' | 'blob'
 
 export function useApiClient(): ApiClient {
   const { getToken } = useAuth()
 
   const request = useCallback(
-    async <T>(method: string, path: string, options: RequestOptions = {}): Promise<T> => {
+    async <T>(
+      method: string,
+      path: string,
+      options: RequestOptions = {},
+      responseKind: ResponseKind = 'json',
+    ): Promise<T> => {
       const token = await getToken()
       if (!token) {
         throw new ApiError(401, 'La session Clerk ne fournit pas de jeton d’accès.')
       }
 
       const hasBody = options.body !== undefined
+      const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
+        Accept: responseKind === 'json' ? 'application/json' : '*/*',
       }
-      if (hasBody) {
+      if (hasBody && !isForm) {
         headers['Content-Type'] = 'application/json'
       }
 
       const response = await fetch(`${apiBaseUrl}${path}`, {
         method,
         headers,
-        body: hasBody ? JSON.stringify(options.body) : undefined,
+        body: !hasBody ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
         signal: options.signal,
       })
 
       if (!response.ok) {
         throw await toApiError(response)
+      }
+      if (responseKind === 'blob') {
+        return (await response.blob()) as T
       }
       if (response.status === 204) {
         return undefined as T
@@ -59,6 +72,8 @@ export function useApiClient(): ApiClient {
       post: (path, options) => request('POST', path, options),
       put: (path, options) => request('PUT', path, options),
       del: (path, options) => request('DELETE', path, options),
+      postForm: (path, form, options) => request('POST', path, { ...options, body: form }),
+      getBlob: (path, options) => request<Blob>('GET', path, options, 'blob'),
     }),
     [request],
   )

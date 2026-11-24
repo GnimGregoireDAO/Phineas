@@ -6,6 +6,7 @@ import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
 import VehicleBreadcrumbs from './components/VehicleBreadcrumbs'
 import VehicleDeleteDialog from './components/VehicleDeleteDialog'
+import DocumentPanel from '../documents/components/DocumentPanel'
 import { useCurrentProfile } from '../auth/currentProfile'
 import { deleteVehicle, getVehicle } from './api'
 import { messages } from './messages'
@@ -141,6 +142,8 @@ function VehicleDetailPage() {
           <p>{vehicle.description ?? '—'}</p>
         </div>
       </section>
+
+      <DocumentPanel parentId={vehicle.id} parentType="vehicle" />
 
       <p className="vehicle-back">
         <Link to="/vehicles">{messages.backToInventory}</Link>
