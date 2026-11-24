@@ -1,5 +1,5 @@
 import type { ApiClient } from '../../shared/api/useApiClient'
-import type { PagedResult, Vehicle, VehicleSearchParams } from './types'
+import type { PagedResult, Vehicle, VehicleSearchParams, VehicleStatus } from './types'
 
 export interface VehicleInput {
   make: string
@@ -66,4 +66,26 @@ export function deleteVehicle(
   signal?: AbortSignal,
 ): Promise<void> {
   return client.del<void>(`/vehicles/${vehicleId}`, { signal })
+}
+
+// The QR code encodes the vehicle's stock token: only that token travels around.
+export function resolveVehicleByQr(
+  client: ApiClient,
+  code: string,
+  signal?: AbortSignal,
+): Promise<Vehicle> {
+  return client.get<Vehicle>(`/vehicles/by-qr/${encodeURIComponent(code)}`, { signal })
+}
+
+export interface ChangeVehicleStatusInput {
+  status: VehicleStatus
+  note?: string
+}
+
+export function changeVehicleStatus(
+  client: ApiClient,
+  vehicleId: string,
+  input: ChangeVehicleStatusInput,
+): Promise<Vehicle> {
+  return client.post<Vehicle>(`/vehicles/${vehicleId}/status`, { body: input })
 }
