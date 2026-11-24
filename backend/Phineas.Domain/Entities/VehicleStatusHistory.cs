@@ -11,6 +11,9 @@ public class VehicleStatusHistory
     public VehicleStatus NewStatus { get; set; }
     public DateTime ChangedAt { get; set; }
 
+    /// <summary>Optional free-form explanation supplied by the actor.</summary>
+    public string? Note { get; set; }
+
     public Vehicle Vehicle { get; set; } = null!;
     public AppUser ChangedByUser { get; set; } = null!;
 }
