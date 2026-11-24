@@ -268,8 +268,12 @@ Running tests:
 # Run all tests
 dotnet test
 
-# Run with coverage
-dotnet test /p:CollectCoverageMetrics=true /p:CollectCoverage=true
+# Tests that need PostgreSQL (unit tests run without any setup)
+PHINEAS_TEST_CONNECTION="Host=localhost;Port=54322;Database=postgres;Username=postgres;Password=postgres;SSL Mode=Disable" dotnet test
+
+# Line coverage (Cobertura) + Application/Domain summary used by CI
+dotnet test --collect:"XPlat Code Coverage" --results-directory TestResults
+python3 scripts/coverage_summary.py TestResults Phineas.Application Phineas.Domain
 
 # Run specific test class
 dotnet test --filter ClassName=UserServiceTests

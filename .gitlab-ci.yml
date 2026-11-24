@@ -12,6 +12,11 @@ include:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
+  # VSTest avant la bande corrigée vérifie les permissions du répertoire de
+  # session avec des flags open() x86_64 : sur arm64, 0x30000 = O_DIRECT,
+  # donc errno 22, et `dotnet test` sort en code 1 après des tests tous verts.
+  # Contournement officiel (vstest#16657) jusqu'au SDK 10.0.1xx de janvier 2027.
+  VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: "1"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/frontend/.npm"
   SECRET_DETECTION_ENABLED: "true"
@@ -75,6 +80,33 @@ test_frontend:
   stage: test
   script:
     - npm test --prefix frontend
+
+coverage_backend:
+  extends: .backend
+  # The SDK image has no Python: install it for the coverage summary script.
+  before_script:
+    - dotnet restore backend/Phineas.slnx
+    - |
+      if ! command -v python3 >/dev/null 2>&1; then
+        apt-get update && apt-get install -y --no-install-recommends python3
+      fi
+  stage: test
+  services:
+    - name: postgres:17
+      alias: postgres
+  variables:
+    POSTGRES_DB: phineas_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    # The coverage job provisions its own ephemeral service: accept local trust
+    # auth so a stale cached PGDATA volume cannot break the run.
+    POSTGRES_HOST_AUTH_METHOD: "trust"
+    PHINEAS_TEST_CONNECTION: "Host=postgres;Port=5432;Database=phineas_test;Username=postgres;SSL Mode=Disable"
+  script:
+    - dotnet test backend/Phineas.slnx --configuration Release --no-restore --collect:"XPlat Code Coverage" --results-directory "$CI_PROJECT_DIR/TestResults"
+    # The percentage is the deliverable: this GitLab version rejects
+    # artifacts:reports:cobertura and artifact uploads hit TLS timeouts.
+    - python3 scripts/coverage_summary.py "$CI_PROJECT_DIR/TestResults" Phineas.Application Phineas.Domain
 
 sast:
   stage: security

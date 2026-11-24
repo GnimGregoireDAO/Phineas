@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   MemoryRouter,
@@ -89,7 +89,6 @@ describe('VehicleDetailPage', () => {
   })
 
   it('confirms then deletes the vehicle and returns to the inventory', async () => {
-    const user = userEvent.setup()
     get.mockResolvedValue(vehicle)
     del.mockResolvedValue(undefined)
 
@@ -107,16 +106,20 @@ describe('VehicleDetailPage', () => {
       </CurrentProfileContext.Provider>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    // fireEvent keeps the dialog interaction deterministic across environments;
+    // user-event's pointer handling is not what this test is about.
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer' }))
+
     const title = await screen.findByRole('heading', { name: 'Supprimer le véhicule' })
     const dialog = title.closest('dialog') as HTMLElement
 
     expect(dialog).toHaveTextContent('Voulez-vous vraiment supprimer')
 
-    await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
 
-    expect(await screen.findByText('Inventaire')).toBeInTheDocument()
-    expect(del).toHaveBeenCalledWith('/vehicles/v1', expect.anything())
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/vehicles/v1', expect.anything()))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/vehicles'))
+    expect(screen.getByText('Inventaire')).toBeInTheDocument()
   })
 
   it('keeps the vehicle visible when deletion is refused', async () => {
