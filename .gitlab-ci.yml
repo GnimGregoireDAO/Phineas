@@ -99,11 +99,9 @@ coverage_backend:
     PHINEAS_TEST_CONNECTION: "Host=postgres;Port=5432;Database=phineas_test;Username=postgres;SSL Mode=Disable"
   script:
     - dotnet test backend/Phineas.slnx --configuration Release --no-restore --collect:"XPlat Code Coverage" --results-directory "$CI_PROJECT_DIR/TestResults"
+    # The percentage is the deliverable: this GitLab version rejects
+    # artifacts:reports:cobertura and artifact uploads hit TLS timeouts.
     - python3 scripts/coverage_summary.py "$CI_PROJECT_DIR/TestResults" Phineas.Application Phineas.Domain
-  artifacts:
-    when: always
-    paths:
-      - TestResults/
 
 sast:
   stage: security
