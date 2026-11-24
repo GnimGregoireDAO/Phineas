@@ -7,6 +7,7 @@ import LoadingState from '../../shared/ui/LoadingState'
 import VehicleBreadcrumbs from './components/VehicleBreadcrumbs'
 import VehicleDeleteDialog from './components/VehicleDeleteDialog'
 import DocumentPanel from '../documents/components/DocumentPanel'
+import ListingDraftEditor from '../listings/components/ListingDraftEditor'
 import { useCurrentProfile } from '../auth/currentProfile'
 import { deleteVehicle, getVehicle } from './api'
 import { messages } from './messages'
@@ -142,6 +143,8 @@ function VehicleDetailPage() {
           <p>{vehicle.description ?? '—'}</p>
         </div>
       </section>
+
+      {canEdit ? <ListingDraftEditor vehicleId={vehicle.id} /> : null}
 
       <DocumentPanel parentId={vehicle.id} parentType="vehicle" />
 
