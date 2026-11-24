@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Documents.Interfaces;
 using Phineas.Application.Documents.Options;
+using Microsoft.Extensions.Options;
 
 namespace Phineas.Infrastructure.Storage;
 
@@ -42,6 +43,7 @@ public static class DocumentStorageRegistration
                 "DocumentStorage:LocalRootPath must be an absolute path.")
             .ValidateOnStart();
 
+        services.AddSingleton(provider => provider.GetRequiredService<IOptions<DocumentStorageOptions>>().Value);
         services.AddSingleton<IDocumentStorage, LocalFileDocumentStorage>();
 
         return services;

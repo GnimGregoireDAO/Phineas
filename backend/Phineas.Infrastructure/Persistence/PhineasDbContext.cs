@@ -204,6 +204,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.HasKey(document => document.Id);
         entity.Property(document => document.FileName).HasMaxLength(255).IsRequired();
         entity.Property(document => document.StorageKey).HasMaxLength(1024).IsRequired();
+        entity.Property(document => document.ContentType).HasMaxLength(100).IsRequired();
         entity.HasOne(document => document.Client)
             .WithMany(client => client.Documents)
             .HasForeignKey(document => document.ClientId)

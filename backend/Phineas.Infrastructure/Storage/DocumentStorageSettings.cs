@@ -8,9 +8,15 @@ internal sealed class DocumentStorageSettings
 
     public string LocalRootPath { get; set; } = string.Empty;
 
-    public static string DefaultLocalRootPath() =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Phineas",
-            "documents");
+    public static string DefaultLocalRootPath()
+    {
+        var baseFolder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        if (string.IsNullOrWhiteSpace(baseFolder))
+        {
+            baseFolder = Path.GetTempPath();
+        }
+
+        return Path.Combine(baseFolder, "Phineas", "documents");
+    }
 }

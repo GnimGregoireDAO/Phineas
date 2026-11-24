@@ -10,6 +10,9 @@ public abstract class Document
     public required string StorageKey { get; set; }
     public bool IsSensitive { get; set; }
     public DateTime UploadedAt { get; set; }
+    public string ContentType { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public DateTime? DeletedAt { get; set; }
 
     public Client? Client { get; set; }
     public Vehicle? Vehicle { get; set; }
