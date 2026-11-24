@@ -40,3 +40,6 @@ phineas-code.txt
 /supabase/.temp/
 phineas-*.txt
 /supabase/.branches/
+/frontend/coverage/
+/frontend/junit.xml
+/TestResults/

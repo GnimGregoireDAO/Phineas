@@ -79,7 +79,8 @@ test_frontend:
   extends: .frontend
   stage: test
   script:
-    - npm test --prefix frontend
+    - npm run test:ci --prefix frontend
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
 
 coverage_backend:
   extends: .backend
@@ -106,7 +107,8 @@ coverage_backend:
     - dotnet test backend/Phineas.slnx --configuration Release --no-restore --collect:"XPlat Code Coverage" --results-directory "$CI_PROJECT_DIR/TestResults"
     # The percentage is the deliverable: this GitLab version rejects
     # artifacts:reports:cobertura and artifact uploads hit TLS timeouts.
-    - python3 scripts/coverage_summary.py "$CI_PROJECT_DIR/TestResults" Phineas.Application Phineas.Domain
+    - python3 scripts/coverage_summary.py "$CI_PROJECT_DIR/TestResults" Phineas.Application Phineas.Domain --fail-under 70
+  coverage: '/combined: (\d+\.\d+)%/'
 
 sast:
   stage: security

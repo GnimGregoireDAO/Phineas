@@ -114,3 +114,8 @@ authentication flow and security boundaries.
 - `features/dashboard` : `GET /dashboard` via `useDashboard`, status cards linking to `/vehicles?status=<Status>`, recent changes, role-aware quick actions.
 - Hidden actions are UX only; the API enforces authorization.
 
+## Tests and coverage
+
+- `npm test`: runs every Vitest suite once (add `-- --no-file-parallelism` on a machine with little memory).
+- `npm run test:ci`: same run with V8 coverage (`coverage/` text and Cobertura) and a JUnit report (`junit.xml`); the `test_frontend` CI job uses it and GitLab reads the total from the job log.
+- `src/test/utils.tsx`: `renderWithProviders(ui, { route, roles })` wraps a screen in a `MemoryRouter` and a fake current profile; `createFakeApiClient()` returns mocked `get/post/put/del/postForm/getBlob` for `vi.mock('.../useApiClient')`; `problem(status)` builds an `ApiError`. Tests never call a real API.
