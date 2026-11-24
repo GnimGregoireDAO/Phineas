@@ -1,6 +1,6 @@
 # Multi-Dealership Scope (Tenant) — Phineas
 
-> **Status:** decision proposed, awaiting client confirmation
+> **Status:** option B confirmed (one site per employee); remaining questions open
 > **Related issue:** #81
 > **Depends on:** none
 > **Blocks:** #77 (vehicle physical location and call number)
@@ -91,14 +91,13 @@ The inverse of B: share stock, isolate catalogues.
 Adopt **Option B**: `Site` is the dealership, a user belongs to one site, and
 operational records are scoped by `SiteId`.
 
-Explicitly out of scope for now: several sites per user, a corporate level, and
-cross-site dashboards. Keep the door open by storing `SiteId` on `AppUser`
-(rather than hard-coding assumptions in code), so the single-column relation can
-become a join table without a rewrite of the rest.
+**Confirmed with the client on 2026-11-24:** an employee works in exactly one
+dealership. A single `AppUser.SiteId` column is therefore adopted, not a join
+table. The column keeps the door open for several sites per user later without
+rewriting the rest of the model.
 
-If the client confirms one user may work in several dealerships, start with a
-join table `app_user_sites` instead of `AppUser.SiteId`; everything downstream
-is identical.
+Explicitly out of scope for now: several sites per user, a corporate level, and
+cross-site dashboards.
 
 ## 6. Data ownership matrix
 
@@ -166,8 +165,9 @@ control, and neither is a site filter applied only in the UI.
 
 ## 10. Open questions for the client
 
-1. Is one employee ever active in more than one dealership? (drives Option B vs
-   a join table)
+1. ~~Is one employee ever active in more than one dealership?~~ **Answered
+   2026-11-24: no, one employee belongs to exactly one dealership.** Option B
+   with a single `AppUser.SiteId` column is adopted.
 2. Is a corporate / cross-site view required, even read-only?
 3. Who creates and renames sites, and who assigns a user to a site?
 4. Confirm reference data (makes, models) is shared globally.
