@@ -14,6 +14,7 @@ using Phineas.Application.Vehicles.Interfaces;
 using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
+using Phineas.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +60,7 @@ builder.Services.AddSingleton(new BootstrapDirectorSettings(
 builder.Services.AddPhineasApplication();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);
+builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
