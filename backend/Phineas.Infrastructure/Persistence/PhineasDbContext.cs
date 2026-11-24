@@ -97,6 +97,11 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.Property(v => v.Description).HasMaxLength(2000);
         entity.HasIndex(v => v.Vin).IsUnique().HasDatabaseName("ix_vehicles_vin").HasFilter("vin IS NOT NULL");
         entity.HasIndex(v => v.Status).HasDatabaseName("ix_vehicles_status");
+        // Optimistic concurrency: a concurrent update fails instead of silently overwriting.
+        entity.Property<uint>("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
     }
 
     private static void ConfigureClients(ModelBuilder modelBuilder)
@@ -233,6 +238,13 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.HasKey(history => history.Id);
         entity.Property(history => history.PreviousStatus).HasConversion<string>().HasMaxLength(32);
         entity.Property(history => history.NewStatus).HasConversion<string>().HasMaxLength(32);
+        entity.Property(history => history.Note).HasMaxLength(500);
+        // Composite index covers the ordered history query; keep the single-column
+        // index too because it is the supporting index of the foreign key.
+        entity.HasIndex(history => history.VehicleId)
+            .HasDatabaseName("ix_vehicle_status_history_vehicle_id");
+        entity.HasIndex(history => new { history.VehicleId, history.ChangedAt })
+            .HasDatabaseName("ix_vehicle_status_history_vehicle_changed_at");
         entity.HasOne(history => history.Vehicle)
             .WithMany(vehicle => vehicle.StatusHistory)
             .HasForeignKey(history => history.VehicleId)

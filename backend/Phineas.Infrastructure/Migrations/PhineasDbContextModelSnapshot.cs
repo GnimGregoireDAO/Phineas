@@ -432,6 +432,12 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("year");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_vehicles");
 
@@ -476,6 +482,11 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("new_status");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
                     b.Property<string>("PreviousStatus")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -494,6 +505,9 @@ namespace Phineas.Infrastructure.Migrations
 
                     b.HasIndex("VehicleId")
                         .HasDatabaseName("ix_vehicle_status_history_vehicle_id");
+
+                    b.HasIndex("VehicleId", "ChangedAt")
+                        .HasDatabaseName("ix_vehicle_status_history_vehicle_changed_at");
 
                     b.ToTable("vehicle_status_history", (string)null);
                 });
