@@ -7,6 +7,10 @@ import AppShell from './shared/layout/AppShell'
 import ProtectedRoute from './shared/routing/ProtectedRoute'
 import SignupPage from './features/auth/SignupPage'
 import UsersPage from './features/users/UsersPage'
+import ClientCreatePage from './features/clients/ClientCreatePage'
+import ClientDetailPage from './features/clients/ClientDetailPage'
+import ClientEditPage from './features/clients/ClientEditPage'
+import ClientListPage from './features/clients/ClientListPage'
 import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
 import VehicleListPage from './features/vehicles/VehicleListPage'
 import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
@@ -35,6 +39,12 @@ function App() {
                 element={<ProtectedRoute roles={['Director']} />}
               >
                 <Route path="/users" element={<UsersPage />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['Director', 'SalesAdvisor']} />}>
+                  <Route path="/clients" element={<ClientListPage />} />
+                  <Route path="/clients/new" element={<ClientCreatePage />} />
+                  <Route path="/clients/:clientId" element={<ClientDetailPage />} />
+                  <Route path="/clients/:clientId/edit" element={<ClientEditPage />} />
               </Route>
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />
