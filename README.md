@@ -64,6 +64,35 @@ The API never accepts or stores passwords, and never grants a role because the
 client asked for it. Roles live in the local database; a new user has no role
 until a Director assigns one (the first user created becomes Director).
 
+## Verification commands
+
+Run all three checks before opening a merge request (CI runs the same ones):
+
+```bash
+# Backend
+dotnet build backend/Phineas.slnx
+dotnet format backend/Phineas.slnx --verify-no-changes
+dotnet test backend/Phineas.slnx
+
+# Backend tests that need PostgreSQL (unit tests run without any setup)
+PHINEAS_TEST_CONNECTION="Host=localhost;Port=54322;Database=postgres;Username=postgres;Password=postgres;SSL Mode=Disable" \
+  dotnet test backend/Phineas.slnx
+
+# Line coverage (Cobertura) and the Application/Domain summary used by CI
+dotnet test backend/Phineas.slnx --collect:"XPlat Code Coverage" --results-directory TestResults
+python3 scripts/coverage_summary.py TestResults Phineas.Application Phineas.Domain
+
+# Frontend
+npm run lint --prefix frontend
+npm run build --prefix frontend
+npm test --prefix frontend
+```
+
+`Phineas.Tests/Api/*` are acceptance tests: they boot the real API on a TestServer
+against a temporary PostgreSQL database and authenticate with a test handler, so they
+need no Clerk credentials and no Internet access. Each run creates and drops its own
+`phineas_api_test_*` database.
+
 ## Documentation
 
 - [Backend architecture](backend/docs/architecture.md)
