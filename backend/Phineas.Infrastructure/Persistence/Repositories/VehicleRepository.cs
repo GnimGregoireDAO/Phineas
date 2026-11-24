@@ -77,47 +77,77 @@ internal sealed class VehicleRepository(
             query = query.Where(v => v.Status == criteria.Status.Value);
         }
 
-        // Recherche textuelle
-        if (!string.IsNullOrWhiteSpace(criteria.Search))
+        // Recherche textuelle : chaque terme doit correspondre (ET logique).
+        // Les termes numériques visent l'année et le kilométrage.
+        var search = criteria.Terms;
+
+        if (!search.IsEmpty)
         {
-            var escaped = criteria.Search.Trim()
-                .Replace("\\", "\\\\")
-                .Replace("%", "\\%")
-                .Replace("_", "\\_");
+            foreach (var term in search.TextTerms)
+            {
+                var pattern = $"%{VehicleSearchTerms.EscapeLike(term)}%";
 
-            var pattern = $"%{escaped}%";
+                query = query.Where(v =>
+                    EF.Functions.ILike(v.Make, pattern, "\\") ||
+                    EF.Functions.ILike(v.Model, pattern, "\\") ||
+                    EF.Functions.ILike(v.Description ?? string.Empty, pattern, "\\") ||
+                    EF.Functions.ILike(v.Vin ?? string.Empty, pattern, "\\") ||
+                    EF.Functions.ILike(v.QrCode, pattern, "\\"));
+            }
 
-            query = query.Where(v =>
-                EF.Functions.ILike(v.Make, pattern, "\\") ||
-                EF.Functions.ILike(v.Model, pattern, "\\") ||
-                EF.Functions.ILike(v.Vin!, pattern, "\\") ||
-                EF.Functions.ILike(v.QrCode, pattern, "\\"));
+            foreach (var number in search.NumericTerms)
+            {
+                query = query.Where(v => v.Year == number || v.Mileage == number);
+            }
         }
 
         // Tri
         var sortBy = criteria.SortBy?.ToLowerInvariant();
 
-        query = (sortBy, criteria.Descending) switch
+        IOrderedQueryable<Vehicle> ordered;
+
+        if (!string.IsNullOrWhiteSpace(sortBy))
         {
-            ("model", false) => query.OrderBy(v => v.Model),
-            ("model", true) => query.OrderByDescending(v => v.Model),
+            ordered = (sortBy, criteria.Descending) switch
+            {
+                ("model", false) => query.OrderBy(v => v.Model),
+                ("model", true) => query.OrderByDescending(v => v.Model),
 
-            ("year", false) => query.OrderBy(v => v.Year),
-            ("year", true) => query.OrderByDescending(v => v.Year),
+                ("year", false) => query.OrderBy(v => v.Year),
+                ("year", true) => query.OrderByDescending(v => v.Year),
 
-            ("mileage", false) => query.OrderBy(v => v.Mileage),
-            ("mileage", true) => query.OrderByDescending(v => v.Mileage),
+                ("mileage", false) => query.OrderBy(v => v.Mileage),
+                ("mileage", true) => query.OrderByDescending(v => v.Mileage),
 
-            ("status", false) => query.OrderBy(v => v.Status),
-            ("status", true) => query.OrderByDescending(v => v.Status),
+                ("status", false) => query.OrderBy(v => v.Status),
+                ("status", true) => query.OrderByDescending(v => v.Status),
 
-            ("make", true) => query.OrderByDescending(v => v.Make),
+                ("make", true) => query.OrderByDescending(v => v.Make),
 
-            _ => query.OrderBy(v => v.Make)
-        };
+                _ => query.OrderBy(v => v.Make)
+            };
+        }
+        else if (search.TextTerms.Count > 0)
+        {
+            // Pertinence par défaut : un terme qui nomme la marque ou le modèle
+            // d'abord, au lieu du seul ordre alphabétique.
+            var lead = search.TextTerms[0];
+
+            ordered = query.OrderByDescending(v =>
+                EF.Functions.ILike(v.Make, lead, "\\") ||
+                EF.Functions.ILike(v.Model, lead, "\\"));
+        }
+        else
+        {
+            ordered = query.OrderBy(v => v.Make);
+        }
 
         // Ordre stable
-        query = ((IOrderedQueryable<Vehicle>)query).ThenBy(v => v.Id);
+        query = ordered
+            .ThenBy(v => v.Make)
+            .ThenBy(v => v.Model)
+            .ThenByDescending(v => v.Year)
+            .ThenBy(v => v.Id);
 
         // Pagination
         var page = criteria.Page.Normalize();

@@ -286,4 +286,149 @@ public sealed class VehicleRepositoryTests(
                 v => v.Id == withoutPercent.Id);
         }
     }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiWordSearch_RequiresEveryTerm()
+    {
+        var match = CreateVehicle("Honda", "Civic");
+        match.Description = "témoin moteur allumé";
+        var partial = CreateVehicle("Honda", "Accord");
+        partial.Description = "témoin abs uniquement";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(match, CancellationToken.None);
+            await repository.AddAsync(partial, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "civic témoin",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.TotalCount.Should().Be(1);
+            result.Items.Should().ContainSingle(v => v.Id == match.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_IncludesDescription()
+    {
+        var described = CreateVehicle("Hyundai", "Elantra");
+        described.Description = "grincement frein avant";
+        var other = CreateVehicle("Kia", "Forte");
+        other.Description = "rien à signaler";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(described, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "grincement",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().ContainSingle(v => v.Id == described.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_NumericTerm_MatchesYearOrMileage()
+    {
+        var byYear = CreateVehicle("Mazda", "Mazda3");
+        var byMileage = CreateVehicle("Nissan", "Sentra");
+        byMileage.Mileage = 150000;
+        var other = CreateVehicle("Ford", "Focus");
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(byYear, CancellationToken.None);
+            await repository.AddAsync(byMileage, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var byYearResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "2022",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            byYearResult.Items.Should().ContainSingle(v => v.Id == byYear.Id);
+
+            var byMileageResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "150000",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            byMileageResult.Items.Should().ContainSingle(v => v.Id == byMileage.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_DefaultOrderRanksMakeOrModelMatchFirst()
+    {
+        var named = CreateVehicle("Toyota", "Civic");
+        var mentioned = CreateVehicle("Honda", "Accord");
+        mentioned.Description = "ancienne civic";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(named, CancellationToken.None);
+            await repository.AddAsync(mentioned, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "civic",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().HaveCount(2);
+            result.Items[0].Id.Should().Be(named.Id);
+        }
+    }
 }
