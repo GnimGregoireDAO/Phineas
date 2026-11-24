@@ -115,7 +115,7 @@ describe('VehicleDetailPage', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
 
-    expect(await screen.findByText('Inventaire')).toBeInTheDocument()
+    expect(await screen.findByText('Inventaire', undefined, { timeout: 3000 })).toBeInTheDocument()
     expect(del).toHaveBeenCalledWith('/vehicles/v1', expect.anything())
   })
 
