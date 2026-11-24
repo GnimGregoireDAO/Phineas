@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from '@testing-library/react'
 import { ApiError } from '../../shared/api/ApiError'
 import type { RoleName } from '../../shared/roles'
 import { CurrentProfileContext } from '../auth/currentProfile'
@@ -13,6 +14,28 @@ const client = { get }
 
 vi.mock('../../shared/api/useApiClient', () => ({
   useApiClient: () => client,
+}))
+
+// The hub connection itself is covered by useVehicleStatusHub.test.tsx: here we
+// only need the state and the callbacks the page wires up.
+const hubHarness = vi.hoisted(() => ({
+  callbacks: {
+    onReconnected: undefined as (() => void) | undefined,
+    onStatusChanged: undefined as (() => void) | undefined,
+  },
+  state: 'connected' as string,
+}))
+
+vi.mock('./useVehicleStatusHub', () => ({
+  useVehicleStatusHub: (callbacks: {
+    onReconnected?: () => void
+    onStatusChanged?: () => void
+  }) => {
+    hubHarness.callbacks.onReconnected = callbacks.onReconnected
+    hubHarness.callbacks.onStatusChanged = callbacks.onStatusChanged
+
+    return hubHarness.state
+  },
 }))
 
 function renderDashboard(roles: RoleName[] = ['Director']) {
@@ -57,6 +80,9 @@ const summary: DashboardSummary = {
 describe('DashboardPage', () => {
   beforeEach(() => {
     get.mockReset()
+    hubHarness.state = 'connected'
+    hubHarness.callbacks.onReconnected = undefined
+    hubHarness.callbacks.onStatusChanged = undefined
   })
 
   it('shows counts and links each card to the filtered inventory', async () => {
@@ -105,5 +131,44 @@ describe('DashboardPage', () => {
     renderDashboard(['SalesAdvisor'])
 
     expect(await screen.findByText('Ajouter un véhicule')).toBeInTheDocument()
+  })
+
+  it('refetches the summary after a status event, at most once per second', async () => {
+    get.mockResolvedValue(summary)
+    renderDashboard()
+
+    await screen.findByText('2020 Honda Civic')
+
+    act(() => {
+      hubHarness.callbacks.onStatusChanged?.()
+      hubHarness.callbacks.onStatusChanged?.()
+    })
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+  })
+
+  it('refetches after a reconnect', async () => {
+    get.mockResolvedValue(summary)
+    renderDashboard()
+
+    await screen.findByText('2020 Honda Civic')
+
+    act(() => hubHarness.callbacks.onReconnected?.())
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+  })
+
+  it('warns and offers a manual reload when live updates are interrupted', async () => {
+    get.mockResolvedValue(summary)
+    hubHarness.state = 'disconnected'
+    renderDashboard()
+
+    expect(
+      await screen.findByText('Mises à jour en direct interrompues.'),
+    ).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Recharger maintenant' }))
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
   })
 })
