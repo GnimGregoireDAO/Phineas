@@ -1,9 +1,13 @@
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import StatusBadge from '../dashboard/components/StatusBadge'
 import { ApiError } from '../../shared/api/ApiError'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
-import { getVehicle } from './api'
+import VehicleBreadcrumbs from './components/VehicleBreadcrumbs'
+import VehicleDeleteDialog from './components/VehicleDeleteDialog'
+import { useCurrentProfile } from '../auth/currentProfile'
+import { deleteVehicle, getVehicle } from './api'
 import { messages } from './messages'
 import { useApiClient } from '../../shared/api/useApiClient'
 import { useApiResource } from '../../shared/api/useApiResource'
@@ -11,10 +15,39 @@ import { useApiResource } from '../../shared/api/useApiResource'
 function VehicleDetailPage() {
   const { vehicleId = '' } = useParams()
   const client = useApiClient()
+  const navigate = useNavigate()
+  const { state, hasRole } = useCurrentProfile()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string>()
   const resource = useApiResource(
     (signal) => getVehicle(client, vehicleId, signal),
     [client, vehicleId],
   )
+
+  // Role checks are decorative only; the API enforces the real authorization.
+  const canEdit = state.status === 'ready' && hasRole('Director', 'SalesAdvisor')
+  const canDelete = state.status === 'ready' && hasRole('Director')
+
+  async function handleConfirmedDelete() {
+    if (resource.status !== 'ready') {
+      return
+    }
+
+    setDeleting(true)
+    setDeleteError(undefined)
+
+    try {
+      await deleteVehicle(client, resource.data.id)
+      navigate('/vehicles')
+    } catch (error) {
+      setDeleteError(
+        error instanceof ApiError ? error.detail : messages.deleteError,
+      )
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   if (resource.status === 'loading') {
     return <LoadingState message={messages.detailLoading} />
@@ -42,21 +75,36 @@ function VehicleDetailPage() {
 
   return (
     <div className="vehicle-page">
-      <nav aria-label="Fil d’Ariane" className="breadcrumb">
-        <Link to="/dashboard">{messages.breadcrumbHome}</Link>
-        <span aria-hidden="true">›</span>
-        <Link to="/vehicles">{messages.breadcrumbInventory}</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">
-          {vehicle.year} {vehicle.make} {vehicle.model}
-        </span>
-      </nav>
+      <VehicleBreadcrumbs
+        trail={[
+          { label: messages.breadcrumbInventory, to: '/vehicles' },
+          {
+            label: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
+          },
+        ]}
+      />
 
       <header className="vehicle-heading">
         <h1>
           {vehicle.make} {vehicle.model}
         </h1>
-        <StatusBadge status={vehicle.status} />
+        <div className="vehicle-heading-actions">
+          <StatusBadge status={vehicle.status} />
+          {canEdit ? (
+            <Link className="vehicle-edit-link" to={`/vehicles/${vehicle.id}/edit`}>
+              {messages.editAction}
+            </Link>
+          ) : null}
+          {canDelete ? (
+            <button
+              className="vehicle-delete"
+              onClick={() => setConfirmingDelete(true)}
+              type="button"
+            >
+              {messages.deleteButton}
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <section className="panel vehicle-detail" aria-label={`${vehicle.make} ${vehicle.model}`}>
@@ -94,6 +142,16 @@ function VehicleDetailPage() {
       <p className="vehicle-back">
         <Link to="/vehicles">{messages.backToInventory}</Link>
       </p>
+
+      {confirmingDelete && resource.data ? (
+        <VehicleDeleteDialog
+          deleting={deleting}
+          error={deleteError}
+          label={`${resource.data.year} ${resource.data.make} ${resource.data.model}`}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={handleConfirmedDelete}
+        />
+      ) : null}
     </div>
   )
 }

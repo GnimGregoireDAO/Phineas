@@ -1,6 +1,16 @@
 import type { ApiClient } from '../../shared/api/useApiClient'
 import type { PagedResult, Vehicle, VehicleSearchParams } from './types'
 
+export interface VehicleInput {
+  make: string
+  model: string
+  year: number
+  mileage: number
+  vin?: string | null
+  color?: string | null
+  description?: string | null
+}
+
 export function searchVehicles(
   client: ApiClient,
   params: VehicleSearchParams,
@@ -33,4 +43,27 @@ export function getVehicle(
   signal?: AbortSignal,
 ): Promise<Vehicle> {
   return client.get<Vehicle>(`/vehicles/${vehicleId}`, { signal })
+}
+
+export function createVehicle(
+  client: ApiClient,
+  input: VehicleInput,
+): Promise<Vehicle> {
+  return client.post<Vehicle>('/vehicles', { body: input })
+}
+
+export function updateVehicle(
+  client: ApiClient,
+  vehicleId: string,
+  input: VehicleInput,
+): Promise<Vehicle> {
+  return client.put<Vehicle>(`/vehicles/${vehicleId}`, { body: input })
+}
+
+export function deleteVehicle(
+  client: ApiClient,
+  vehicleId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return client.del<void>(`/vehicles/${vehicleId}`, { signal })
 }

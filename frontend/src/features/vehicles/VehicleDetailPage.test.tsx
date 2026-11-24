@@ -1,24 +1,48 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  createMemoryRouter,
+} from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/ApiError'
+import { CurrentProfileContext } from '../auth/currentProfile'
 import VehicleDetailPage from './VehicleDetailPage'
 import type { Vehicle } from './types'
 
 const get = vi.fn()
-const client = { get }
+const post = vi.fn()
+const put = vi.fn()
+const del = vi.fn()
+const client = { get, post, put, del }
 
 vi.mock('../../shared/api/useApiClient', () => ({
   useApiClient: () => client,
 }))
 
+const profileState = {
+  status: 'ready' as const,
+  profile: {
+    id: 'u1',
+    email: 'marie@example.com',
+    displayName: 'Marie Tremblay',
+    isActive: true,
+    roles: ['Director'],
+  },
+}
+
 function renderDetail() {
   return render(
-    <MemoryRouter initialEntries={['/vehicles/v1']}>
-      <Routes>
-        <Route element={<VehicleDetailPage />} path="/vehicles/:vehicleId" />
-      </Routes>
-    </MemoryRouter>,
+    <CurrentProfileContext.Provider value={{ state: profileState, reload: vi.fn() }}>
+      <MemoryRouter initialEntries={['/vehicles/v1']}>
+        <Routes>
+          <Route element={<VehicleDetailPage />} path="/vehicles/:vehicleId" />
+        </Routes>
+      </MemoryRouter>
+    </CurrentProfileContext.Provider>,
   )
 }
 
@@ -62,5 +86,64 @@ describe('VehicleDetailPage', () => {
       'href',
       '/vehicles',
     )
+  })
+
+  it('confirms then deletes the vehicle and returns to the inventory', async () => {
+    const user = userEvent.setup()
+    get.mockResolvedValue(vehicle)
+    del.mockResolvedValue(undefined)
+
+    const router = createMemoryRouter(
+      [
+        { path: '/vehicles/:vehicleId', element: <VehicleDetailPage /> },
+        { path: '/vehicles', element: <p>Inventaire</p> },
+      ],
+      { initialEntries: ['/vehicles/v1'] },
+    )
+
+    render(
+      <CurrentProfileContext.Provider value={{ state: profileState, reload: vi.fn() }}>
+        <RouterProvider router={router} />
+      </CurrentProfileContext.Provider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const title = await screen.findByRole('heading', { name: 'Supprimer le véhicule' })
+    const dialog = title.closest('dialog') as HTMLElement
+
+    expect(dialog).toHaveTextContent('Voulez-vous vraiment supprimer')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+
+    expect(await screen.findByText('Inventaire')).toBeInTheDocument()
+    expect(del).toHaveBeenCalledWith('/vehicles/v1', expect.anything())
+  })
+
+  it('keeps the vehicle visible when deletion is refused', async () => {
+    const user = userEvent.setup()
+    get.mockResolvedValue(vehicle)
+    del.mockRejectedValue(new ApiError(409, 'Ce véhicule a des données liées.'))
+
+    const router = createMemoryRouter(
+      [{ path: '/vehicles/:vehicleId', element: <VehicleDetailPage /> }],
+      { initialEntries: ['/vehicles/v1'] },
+    )
+
+    render(
+      <CurrentProfileContext.Provider value={{ state: profileState, reload: vi.fn() }}>
+        <RouterProvider router={router} />
+      </CurrentProfileContext.Provider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    const title = await screen.findByRole('heading', { name: 'Supprimer le véhicule' })
+    const dialog = title.closest('dialog') as HTMLElement
+
+    await user.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Ce véhicule a des données liées.',
+    )
+    expect(router.state.location.pathname).toBe('/vehicles/v1')
   })
 })

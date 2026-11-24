@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/ApiError'
+import { CurrentProfileContext } from '../auth/currentProfile'
 import VehicleListPage from './VehicleListPage'
 import type { PagedResult, Vehicle } from './types'
 
@@ -13,11 +14,24 @@ vi.mock('../../shared/api/useApiClient', () => ({
   useApiClient: () => client,
 }))
 
+const profileState = {
+  status: 'ready' as const,
+  profile: {
+    id: 'u1',
+    email: 'marie@example.com',
+    displayName: 'Marie Tremblay',
+    isActive: true,
+    roles: ['Director'],
+  },
+}
+
 function renderList(initialEntry = '/vehicles') {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <VehicleListPage />
-    </MemoryRouter>,
+    <CurrentProfileContext.Provider value={{ state: profileState, reload: vi.fn() }}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <VehicleListPage />
+      </MemoryRouter>
+    </CurrentProfileContext.Provider>,
   )
 }
 

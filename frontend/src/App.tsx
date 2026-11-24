@@ -8,6 +8,8 @@ import ProtectedRoute from './shared/routing/ProtectedRoute'
 import SignupPage from './features/auth/SignupPage'
 import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
 import VehicleListPage from './features/vehicles/VehicleListPage'
+import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
+import VehicleEditPage from './features/vehicles/VehicleEditPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
 
@@ -24,7 +26,9 @@ function App() {
             <Route element={<AppShell />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/vehicles" element={<VehicleListPage />} />
+              <Route path="/vehicles/new" element={<VehicleCreatePage />} />
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
+              <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/login" replace />} />
