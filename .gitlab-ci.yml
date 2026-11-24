@@ -78,6 +78,13 @@ test_frontend:
 
 coverage_backend:
   extends: .backend
+  # The SDK image has no Python: install it for the coverage summary script.
+  before_script:
+    - dotnet restore backend/Phineas.slnx
+    - |
+      if ! command -v python3 >/dev/null 2>&1; then
+        apt-get update && apt-get install -y --no-install-recommends python3
+      fi
   stage: test
   services:
     - name: postgres:17
