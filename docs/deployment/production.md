@@ -7,7 +7,7 @@
 | Frontend (React/Vite) | Cloudflare Pages | Static build, `https://<frontend-host>` |
 | API (ASP.NET Core) | Fly.io, app `phineas-api`, region `yul` | Docker image, internal port 8080, HTTPS forced |
 | Database | Managed PostgreSQL | Distinct database per environment |
-| Documents | Fly volume `phineas_documents` mounted on `/data/documents` | Until the production document provider (#57) is approved |
+| Documents | Supabase Storage private bucket through its S3 API (`DocumentStorage__Provider=S3`); the Fly volume `phineas_documents` remains the fallback while `Provider=Local` | Provider decided in #57 |
 | Authentication | Clerk production instance | Distinct from the development instance |
 
 ## Environments
@@ -31,7 +31,9 @@
 | `ListingGenerator__BaseUrl` | Fly secret | No |
 | `ListingGenerator__Model` | Fly secret | No |
 | `ListingGenerator__ApiKey` | Fly secret | Yes |
-| `DocumentStorage__Provider`, `DocumentStorage__LocalRootPath` | `backend/fly.toml` | No |
+| `DocumentStorage__Provider`, `DocumentStorage__LocalRootPath` | `backend/fly.toml` (override `Provider` with a Fly secret to switch to `S3`) | No |
+| `DocumentStorage__S3__ServiceUrl`, `DocumentStorage__S3__Region`, `DocumentStorage__S3__Bucket` | Fly secret | No |
+| `DocumentStorage__S3__AccessKeyId`, `DocumentStorage__S3__SecretAccessKey` | Fly secret | Yes |
 | `FLY_API_TOKEN` | GitLab CI/CD variable, protected and masked | Yes |
 | `CLOUDFLARE_API_TOKEN` | GitLab CI/CD variable, protected and masked | Yes |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Cloudflare Pages build variable | No (public key) |
@@ -70,7 +72,7 @@ Both are declared as Fly checks in `backend/fly.toml`. They return only `Healthy
 
 ## Validation checklist (non-production first)
 
-1. `fly deploy --app phineas-api-staging --config backend/fly.toml` succeeds.
+1. `fly deploy --app phineas-api-staging --config backend/fly.toml` succeeds when run from the **repository root** (the Docker build context is the root, as in the `docker_backend` CI job).
 2. `https://<api-host>/health/live` and `/health/ready` return 200.
 3. `GET https://<api-host>/api/v1/auth/me` without a token returns 401 Problem Details.
 4. Signing in from the Cloudflare preview reaches the dashboard (CORS and Clerk accepted).
@@ -79,3 +81,12 @@ Both are declared as Fly checks in `backend/fly.toml`. They return only `Healthy
 7. `fly logs` and the CI job logs contain no secret, token or personal data.
 
 Record the date, the result of each step and any fix as a comment on issue #69.
+
+## Local container check
+
+Before any Fly deployment, check that the production image starts and that the health checks answer. With Docker Desktop and the local Supabase stack running, from the repository root:
+
+    docker build --file backend/Phineas.Api/Dockerfile --tag phineas-api:local .
+    docker run --rm -p 8080:8080 -e ConnectionStrings__DefaultConnection="Host=host.docker.internal;Port=54322;Database=postgres;Username=postgres;Password=postgres" -e Clerk__Authority="https://<instance>.clerk.accounts.dev" -e Clerk__AuthorizedParties__0="http://localhost:5173" -e Cors__AllowedOrigins__0="http://localhost:5173" -e DocumentStorage__LocalRootPath="/tmp/documents" phineas-api:local
+
+In another terminal, `http://localhost:8080/health/live` and `http://localhost:8080/health/ready` must both answer `Healthy`, and `http://localhost:8080/api/v1/auth/me` must answer 401. This validates the image, the configuration binding and the health checks; the Fly and Cloudflare steps of the checklist still need an account.
