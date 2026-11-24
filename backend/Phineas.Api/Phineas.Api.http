@@ -3,6 +3,7 @@
 @TargetUserId = {{TARGET_USER_ID}}
 @VehicleId = {{VEHICLE_ID}}
 @QrCode = {{QR_CODE}}
+@DocumentId = {{DOCUMENT_ID}}
 @ClientId = {{CLIENT_ID}}
 
 ### Get the authenticated local profile
@@ -164,3 +165,51 @@ Authorization: Bearer {{ClerkSessionToken}}
   "phone": null,
   "address": "123 rue Exemple, Montréal"
 }
+
+###
+
+### Upload a document attached to a vehicle (PDF, JPEG or PNG; put a test file next to this .http file)
+POST {{Phineas.Api_HostAddress}}/api/v1/documents
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: multipart/form-data; boundary=PhineasBoundary
+
+--PhineasBoundary
+Content-Disposition: form-data; name="vehicleId"
+
+{{VehicleId}}
+--PhineasBoundary
+Content-Disposition: form-data; name="isSensitive"
+
+false
+--PhineasBoundary
+Content-Disposition: form-data; name="file"; filename="exemple.pdf"
+Content-Type: application/pdf
+
+< ./exemple.pdf
+--PhineasBoundary--
+
+###
+
+### List the documents of a vehicle
+GET {{Phineas.Api_HostAddress}}/api/v1/documents?vehicleId={{VehicleId}}&page=1&pageSize=20
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Get document metadata
+GET {{Phineas.Api_HostAddress}}/api/v1/documents/{{DocumentId}}
+Accept: application/json
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Download document content (writes an audit entry)
+GET {{Phineas.Api_HostAddress}}/api/v1/documents/{{DocumentId}}/content
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+
+### Delete a document (the audit trail is kept)
+DELETE {{Phineas.Api_HostAddress}}/api/v1/documents/{{DocumentId}}
+Authorization: Bearer {{ClerkSessionToken}}

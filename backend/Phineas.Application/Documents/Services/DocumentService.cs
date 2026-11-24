@@ -207,7 +207,7 @@ public sealed class DocumentService(
         return buffer;
     }
 
-    private static DetectedDocumentType InspectBuffer(MemoryStream buffer, string declaredContentType)
+    private static DetectedDocumentType InspectBuffer(MemoryStream buffer, string? declaredContentType)
     {
         var length = (int)Math.Min(buffer.Length, DocumentContentInspector.HeaderLength);
 

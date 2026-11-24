@@ -571,7 +571,7 @@ paths:
     get:
       tags: [Documents]
       summary: Lister les documents d'un dossier
-      description: Au moins un identifiant de dossier doit être fourni. L'accès à un document sensible est soumis au RBAC et audité.
+      description: Exactement un identifiant de dossier (clientId, vehicleId ou transactionId) doit être fourni. Les documents sensibles sont exclus pour le rôle MechanicPreparer. L'accès à un document sensible est soumis au RBAC et audité.
       parameters:
         - name: clientId
           in: query
@@ -608,7 +608,7 @@ paths:
     post:
       tags: [Documents]
       summary: Téléverser un document
-      description: Fichiers PDF, JPG ou PNG seulement. La taille maximale doit être configurée par le projet.
+      description: Fichiers PDF, JPEG ou PNG seulement (10 Mo maximum par défaut). Le type réel est vérifié par signature binaire; un contenu qui ne correspond pas au type déclaré renvoie 400.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -633,8 +633,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "415":
-          description: Type de fichier non pris en charge.
+        "503":
+          description: Stockage des documents indisponible.
           content:
             application/json:
               schema:
@@ -674,7 +674,7 @@ paths:
     get:
       tags: [Documents]
       summary: Télécharger ou afficher le contenu du document
-      description: Chaque accès est inscrit au journal d'audit avant de retourner le fichier.
+      description: Chaque accès est inscrit au journal d'audit avant de retourner le fichier. Un document sensible renvoie 403 au rôle MechanicPreparer, sans entrée de journal.
       parameters:
         - $ref: "#/components/parameters/DocumentId"
       responses:
