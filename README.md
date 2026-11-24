@@ -51,7 +51,8 @@ application configured for local development.
    ```
 
    In Development, the API applies EF Core migrations at startup. Its OpenAPI
-   document is available at `/openapi/v1.json`.
+   document is available at `/openapi/v1.json`, and the SignalR hub is served at
+   `/hubs/vehicle-status` (see [Real-time hub](docs/api/realtime.md)).
 
 ## Authentication API
 
@@ -69,6 +70,7 @@ until a Director assigns one (the first user created becomes Director).
 - [Backend architecture](backend/docs/architecture.md)
 - [Frontend architecture](frontend/docs/frontend-architecture.md)
 - [OpenAPI contract](docs/api/openapi.yml)
+- [Real-time vehicle status hub](docs/api/realtime.md)
 - [Project overview](docs/analysis/overview.md)
 - [Requirements](docs/analysis/requirements.md)
 - [Use cases](docs/analysis/use-cases.md)
