@@ -94,8 +94,6 @@ coverage_backend:
     when: always
     paths:
       - TestResults/
-    reports:
-      cobertura: TestResults/*/coverage.cobertura.xml
 
 sast:
   stage: security
