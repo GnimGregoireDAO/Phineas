@@ -79,20 +79,44 @@ internal sealed class VehicleRepository(
 
         // Recherche textuelle : chaque terme doit correspondre (ET logique).
         // Les termes numériques visent l'année et le kilométrage.
+        // `unaccent` replie les accents des deux côtés de la comparaison :
+        // « temoin » trouve « témoin ». L'extension est créée par la migration
+        // AddUnaccentExtensionForSearch (idempotente) puis garantie au démarrage.
         var search = criteria.Terms;
 
         if (!search.IsEmpty)
         {
             foreach (var term in search.TextTerms)
             {
-                var pattern = $"%{VehicleSearchTerms.EscapeLike(term)}%";
+                // Les DEUX côtés sont repliés : `unaccent` sur la colonne seul ne
+                // replierait pas la saisie (« temoin » trouverait « témoin », mais
+                // « témoin » tapé au clavier ne trouverait pas « temoin » en base).
+                // Tout se construit en SQL : `Unaccent` n'accepte pas une valeur C#
+                // constante (EF bascule alors en évaluation client et lève), donc le
+                // motif brut est passé tel quel puis échappé dans la requête.
+                var pattern = EscapeLikePattern(term);
 
                 query = query.Where(v =>
-                    EF.Functions.ILike(v.Make, pattern, "\\") ||
-                    EF.Functions.ILike(v.Model, pattern, "\\") ||
-                    EF.Functions.ILike(v.Description ?? string.Empty, pattern, "\\") ||
-                    EF.Functions.ILike(v.Vin ?? string.Empty, pattern, "\\") ||
-                    EF.Functions.ILike(v.QrCode, pattern, "\\"));
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(v.Make),
+                        EF.Functions.Unaccent(pattern),
+                        "\\") ||
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(v.Model),
+                        EF.Functions.Unaccent(pattern),
+                        "\\") ||
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(v.Description ?? string.Empty),
+                        EF.Functions.Unaccent(pattern),
+                        "\\") ||
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(v.Vin ?? string.Empty),
+                        EF.Functions.Unaccent(pattern),
+                        "\\") ||
+                    EF.Functions.ILike(
+                        EF.Functions.Unaccent(v.QrCode),
+                        EF.Functions.Unaccent(pattern),
+                        "\\"));
             }
 
             foreach (var number in search.NumericTerms)
@@ -130,12 +154,19 @@ internal sealed class VehicleRepository(
         else if (search.TextTerms.Count > 0)
         {
             // Pertinence par défaut : un terme qui nomme la marque ou le modèle
-            // d'abord, au lieu du seul ordre alphabétique.
+            // d'abord, au lieu du seul ordre alphabétique. Même repliement
+            // d'accents que le filtre, pour rester cohérent.
             var lead = search.TextTerms[0];
 
             ordered = query.OrderByDescending(v =>
-                EF.Functions.ILike(v.Make, lead, "\\") ||
-                EF.Functions.ILike(v.Model, lead, "\\"));
+                EF.Functions.ILike(
+                    EF.Functions.Unaccent(v.Make),
+                    EF.Functions.Unaccent(lead),
+                    "\\") ||
+                EF.Functions.ILike(
+                    EF.Functions.Unaccent(v.Model),
+                    EF.Functions.Unaccent(lead),
+                    "\\"));
         }
         else
         {
@@ -165,6 +196,14 @@ internal sealed class VehicleRepository(
             page.PageSize,
             totalCount);
     }
+
+    /// <summary>
+    /// Builds the SQL expression for one search term: <c>%term%</c> with the
+    /// <c>LIKE</c> wildcards escaped, so a typed <c>%</c> or <c>_</c> stays literal.
+    /// EF translates this local function call into the equivalent SQL.
+    /// </summary>
+    private static string EscapeLikePattern(string value) =>
+        $"%{value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 
     public async Task<bool> HasDependentRecordsAsync(
         Guid id,

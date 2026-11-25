@@ -151,6 +151,8 @@ if (app.Environment.IsDevelopment())
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<PhineasDbContext>();
     await dbContext.Database.MigrateAsync();
+    // Idempotent: the search query relies on this extension being present.
+    await DatabaseInitializer.EnsureExtensionsAsync(dbContext);
 }
 
 var supportedCultures = new[] { "fr", "en", "es" };

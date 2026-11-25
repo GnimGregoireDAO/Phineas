@@ -113,8 +113,8 @@ paths:
           description: >
             Free-text search. The query is split into terms and every term must
             match (logical AND) against make, model, description, VIN or QR code;
-            numeric terms match the year or the mileage. Case-insensitive, but
-            accent-sensitive.
+            numeric terms match the year or the mileage. Case- and
+            accent-insensitive.
           schema:
             type: string
         - name: status
