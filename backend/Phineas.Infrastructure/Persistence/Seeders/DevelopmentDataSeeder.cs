@@ -83,6 +83,7 @@ internal sealed class DevelopmentDataSeeder(
         // completed rather than skipped, and a re-run duplicates nothing.
         await SeedShowcaseVehiclesAsync(cancellationToken);
         await SeedClientFixturesAsync(ownerUserId, cancellationToken);
+        await SeedShowcaseHistoryAsync(ownerUserId, cancellationToken);
         await SeedFleetAsync(ownerUserId, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
@@ -207,15 +208,6 @@ internal sealed class DevelopmentDataSeeder(
             Status = AnnouncementStatus.Draft,
             CreatedAt = createdAt
         });
-        dbContext.Add(new VehicleStatusHistory
-        {
-            Id = StatusHistoryId,
-            VehicleId = FirstVehicleId,
-            ChangedByUserId = ownerUserId,
-            PreviousStatus = VehicleStatus.InInspection,
-            NewStatus = VehicleStatus.Available,
-            ChangedAt = createdAt
-        });
         dbContext.Add(new DocumentAccessLog
         {
             Id = AccessLogId,
@@ -223,6 +215,28 @@ internal sealed class DevelopmentDataSeeder(
             AccessedByUserId = ownerUserId,
             AccessedAt = createdAt,
             Action = "Viewed"
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedShowcaseHistoryAsync(Guid ownerUserId, CancellationToken cancellationToken)
+    {
+        if (await dbContext.VehicleStatusHistory.AnyAsync(
+                history => history.Id == StatusHistoryId,
+                cancellationToken))
+        {
+            return;
+        }
+
+        dbContext.Add(new VehicleStatusHistory
+        {
+            Id = StatusHistoryId,
+            VehicleId = FirstVehicleId,
+            ChangedByUserId = ownerUserId,
+            PreviousStatus = VehicleStatus.InInspection,
+            NewStatus = VehicleStatus.Available,
+            ChangedAt = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc)
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -246,15 +260,25 @@ internal sealed class DevelopmentDataSeeder(
             .Where(index => !presentQrCodes.Contains(fleet.Vehicles[index].QrCode))
             .ToArray();
 
+        var fleetVehicleIds = fleet.Vehicles.Select(vehicle => vehicle.Id).ToArray();
+        var presentHistoryVehicleIds = (await dbContext.VehicleStatusHistory
+                .AsNoTracking()
+                .Where(history => fleetVehicleIds.Contains(history.VehicleId))
+                .Select(history => history.VehicleId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
         foreach (var index in missingIndexes)
         {
             dbContext.Add(fleet.Vehicles[index]);
         }
 
-        foreach (var index in missingIndexes)
+        foreach (var history in fleet.History)
         {
-            dbContext.AddRange(fleet.History.Where(history =>
-                history.VehicleId == fleet.Vehicles[index].Id));
+            if (!presentHistoryVehicleIds.Contains(history.VehicleId))
+            {
+                dbContext.Add(history);
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

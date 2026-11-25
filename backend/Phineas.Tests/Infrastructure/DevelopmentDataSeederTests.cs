@@ -72,6 +72,9 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         count.Should().Be(102);
         (await verify.Vehicles.AnyAsync(vehicle => vehicle.Id == FirstVehicleId))
             .Should().BeTrue();
+        (await CountAsync(
+            $"SELECT count(*) FROM vehicle_status_history WHERE vehicle_id = '{FirstVehicleId}'"))
+            .Should().Be(1);
     }
 
     [PostgresFact]
@@ -116,6 +119,24 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         await SeedAsync(owner);
 
         (await CountVehiclesAsync()).Should().Be(102);
+    }
+
+    [PostgresFact]
+    public async Task SeedAsync_FleetHistoryMissing_RestoresItWithoutDuplicatingVehicles()
+    {
+        var owner = await SeedOwnerAsync();
+        await SeedAsync(owner);
+
+        var fleetVehicleId = await FleetVehicleIdAsync();
+        await fixture.ExecuteSqlAsync(
+            $"DELETE FROM vehicle_status_history WHERE vehicle_id = '{fleetVehicleId}';");
+
+        await SeedAsync(owner);
+
+        (await CountVehiclesAsync()).Should().Be(102);
+        (await CountAsync(
+            $"SELECT count(*) FROM vehicle_status_history WHERE vehicle_id = '{fleetVehicleId}'"))
+            .Should().Be(1);
     }
 
     // Documents the current completeness check: it counts vehicles, not rows,
