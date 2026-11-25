@@ -32,6 +32,10 @@
   <data name="vehicle.defect_not_found.detail" xml:space="preserve"><value>El defecto solicitado no existe para este vehículo.</value></data>
   <data name="vehicle.defect_conflict.title" xml:space="preserve"><value>Conflicto de defecto</value></data>
   <data name="vehicle.defect_conflict.detail" xml:space="preserve"><value>Este defecto ya no se puede modificar porque está resuelto.</value></data>
+  <data name="reference.duplicate.title" xml:space="preserve"><value>Referencia duplicada</value></data>
+  <data name="reference.duplicate.detail" xml:space="preserve"><value>Ya existe una marca o un modelo equivalente.</value></data>
+  <data name="reference.not_found.title" xml:space="preserve"><value>Referencia no encontrada</value></data>
+  <data name="reference.not_found.detail" xml:space="preserve"><value>La marca o el modelo solicitado no existe.</value></data>
   <data name="client.not_found.title" xml:space="preserve"><value>Cliente no encontrado</value></data>
   <data name="client.not_found.detail" xml:space="preserve"><value>El cliente solicitado no existe.</value></data>
   <data name="client.duplicate_email.title" xml:space="preserve"><value>Conflicto de cliente</value></data>

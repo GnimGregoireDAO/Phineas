@@ -315,6 +315,149 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
 
+  /reference/makes:
+    get:
+      tags: [Reference]
+      summary: Lister les marques
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: includeInactive
+          in: query
+          description: Inclure les marques fusionnées (désactivées).
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Marques paginées
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleMakePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Reference]
+      summary: Ajouter une marque
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleMakeRequest"
+      responses:
+        "201":
+          description: Marque créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleMake"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Une marque équivalente existe déjà (casse ou espaces différents).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /reference/models:
+    get:
+      tags: [Reference]
+      summary: Lister les modèles, filtrables par marque
+      parameters:
+        - name: makeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: includeInactive
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Modèles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleModel"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Reference]
+      summary: Ajouter un modèle pour une marque
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleModelRequest"
+      responses:
+        "201":
+          description: Modèle créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleModel"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Un modèle équivalent existe déjà pour cette marque.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /reference/merge:
+    post:
+      tags: [Reference]
+      summary: Fusionner un doublon dans l'entrée qui survit
+      description: >
+        Réassigne les véhicules à la cible, déplace les modèles de la marque
+        source, désactive la source et recalcule les compteurs. Les véhicules ne
+        sont jamais perdus.
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeVehicleReferenceRequest"
+      responses:
+        "204":
+          description: Fusion effectuée
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /vehicles/{vehicleId}/defects:
     get:
       tags: [Vehicles]
@@ -1360,6 +1503,74 @@ components:
           nullable: true
         isActive:
           type: boolean
+    ReferenceSource:
+      type: string
+      enum: [System, User]
+    VehicleMake:
+      type: object
+      required: [id, name, source, usedCount, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        source:
+          $ref: "#/components/schemas/ReferenceSource"
+        usedCount:
+          type: integer
+        isActive:
+          type: boolean
+    VehicleModel:
+      type: object
+      required: [id, makeId, makeName, name, source, usedCount, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        makeId:
+          type: string
+          format: uuid
+        makeName:
+          type: string
+        name:
+          type: string
+        source:
+          $ref: "#/components/schemas/ReferenceSource"
+        usedCount:
+          type: integer
+        isActive:
+          type: boolean
+    CreateVehicleMakeRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+    CreateVehicleModelRequest:
+      type: object
+      required: [makeId, name]
+      properties:
+        makeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+    MergeVehicleReferenceRequest:
+      type: object
+      required: [kind, sourceId, targetId]
+      properties:
+        kind:
+          type: string
+          enum: [Make, Model]
+        sourceId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
     ChangeVehicleStatusRequest:
       type: object
       required: [status]
@@ -1934,6 +2145,16 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/VehicleStatusHistory"
+    VehicleMakePage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleMake"
     VehicleDefectPage:
       allOf:
         - $ref: "#/components/schemas/PageMetadata"

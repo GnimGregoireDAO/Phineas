@@ -16,12 +16,31 @@ public sealed class VehicleServiceTests
 {
     private readonly Mock<IVehicleRepository> repository = new();
     private readonly Mock<IVehicleDefectService> defectService = new();
+    private readonly Mock<IVehicleReferenceService> referenceService = new();
+    private static readonly Guid Actor = Guid.NewGuid();
+    private static readonly Guid ReferenceMakeId = Guid.NewGuid();
+    private static readonly Guid ReferenceModelId = Guid.NewGuid();
 
-    private VehicleService CreateService() =>
-        new(
+    private VehicleService CreateService()
+    {
+        referenceService
+            .Setup(service => service.ResolveOrCreateAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ResolvedVehicleMakeModel(
+                ReferenceMakeId,
+                ReferenceModelId,
+                "Honda",
+                "Civic"));
+
+        return new VehicleService(
             repository.Object,
             new SaveVehicleRequestValidator(),
-            defectService.Object);
+            defectService.Object,
+            referenceService.Object);
+    }
 
     private static SaveVehicleRequest CreateRequest(
         string? vin = null,
@@ -38,7 +57,7 @@ public sealed class VehicleServiceTests
             .Callback<Vehicle, CancellationToken>((vehicle, _) => captured = vehicle)
             .Returns(Task.CompletedTask);
 
-        var response = await CreateService().CreateAsync(CreateRequest(), CancellationToken.None);
+        var response = await CreateService().CreateAsync(CreateRequest(), Actor, CancellationToken.None);
 
         captured.Should().NotBeNull();
         captured!.Status.Should().Be(VehicleStatus.InInspection);
@@ -59,6 +78,7 @@ public sealed class VehicleServiceTests
 
         await CreateService().CreateAsync(
             CreateRequest(vin: "  hgcd5f7k0mr123456  "),
+            Actor,
             CancellationToken.None);
 
         captured!.Vin.Should().Be("HGCD5F7K0MR123456");
@@ -74,6 +94,7 @@ public sealed class VehicleServiceTests
 
         var action = () => CreateService().CreateAsync(
             CreateRequest(vin: "HGCD5F7K0MR123456"),
+            Actor,
             CancellationToken.None);
 
         await action.Should().ThrowAsync<DuplicateVinException>();
@@ -85,7 +106,7 @@ public sealed class VehicleServiceTests
     [InlineData(2100)]
     public async Task CreateAsync_InvalidYear_ThrowsValidation(int year)
     {
-        var action = () => CreateService().CreateAsync(CreateRequest(year: year), CancellationToken.None);
+        var action = () => CreateService().CreateAsync(CreateRequest(year: year), Actor, CancellationToken.None);
 
         var exception = (await action.Should().ThrowAsync<RequestValidationException>()).Which;
         exception.Errors.Should().ContainKey("year");
@@ -101,6 +122,7 @@ public sealed class VehicleServiceTests
         var action = () => CreateService().UpdateAsync(
             Guid.NewGuid(),
             CreateRequest(),
+            Actor,
             CancellationToken.None);
 
         await action.Should().ThrowAsync<VehicleNotFoundException>();

@@ -79,6 +79,8 @@ internal sealed class ApiExceptionHandler(
         VehicleConcurrencyException => (StatusCodes.Status409Conflict, "vehicle.concurrency_conflict"),
         VehicleDefectNotFoundException => (StatusCodes.Status404NotFound, "vehicle.defect_not_found"),
         VehicleDefectConflictException => (StatusCodes.Status409Conflict, "vehicle.defect_conflict"),
+        DuplicateReferenceException => (StatusCodes.Status409Conflict, "reference.duplicate"),
+        VehicleReferenceNotFoundException => (StatusCodes.Status404NotFound, "reference.not_found"),
         ClientNotFoundException => (StatusCodes.Status404NotFound, "client.not_found"),
         DuplicateClientEmailException => (StatusCodes.Status409Conflict, "client.duplicate_email"),
         DocumentNotFoundException => (StatusCodes.Status404NotFound, "document.not_found"),

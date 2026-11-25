@@ -11,6 +11,12 @@ public class Vehicle
     public int Mileage { get; set; }
     public VehicleStatus Status { get; set; }
     public required string QrCode { get; set; }
+    /// <summary>Reference make. Nullable during the expand phase, required after the backfill.</summary>
+    public Guid? MakeId { get; set; }
+
+    /// <summary>Reference model. Nullable during the expand phase, required after the backfill.</summary>
+    public Guid? ModelId { get; set; }
+
     public string? Vin { get; set; }
 
     public string? Color { get; set; }
@@ -22,4 +28,6 @@ public class Vehicle
     public ICollection<Document> Documents { get; set; } = new HashSet<Document>();
     public ICollection<VehicleStatusHistory> StatusHistory { get; set; } = new HashSet<VehicleStatusHistory>();
     public ICollection<VehicleDefect> Defects { get; set; } = new HashSet<VehicleDefect>();
+    public VehicleMake? MakeRef { get; set; }
+    public VehicleModel? ModelRef { get; set; }
 }

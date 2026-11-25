@@ -430,6 +430,10 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("make");
 
+                    b.Property<Guid?>("MakeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("make_id");
+
                     b.Property<int>("Mileage")
                         .HasColumnType("integer")
                         .HasColumnName("mileage");
@@ -439,6 +443,10 @@ namespace Phineas.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("model");
+
+                    b.Property<Guid?>("ModelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("model_id");
 
                     b.Property<string>("QrCode")
                         .IsRequired()
@@ -469,6 +477,12 @@ namespace Phineas.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_vehicles");
+
+                    b.HasIndex("MakeId")
+                        .HasDatabaseName("ix_vehicles_make_id");
+
+                    b.HasIndex("ModelId")
+                        .HasDatabaseName("ix_vehicles_model_id");
 
                     b.HasIndex("QrCode")
                         .IsUnique()
@@ -553,6 +567,115 @@ namespace Phineas.Infrastructure.Migrations
                         .HasDatabaseName("ix_vehicle_defects_vehicle_resolved_at");
 
                     b.ToTable("vehicle_defects", (string)null);
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleMake", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("used_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_makes");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("ix_vehicle_makes_is_active");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicle_makes_normalized_name");
+
+                    b.ToTable("vehicle_makes", (string)null);
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleModel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("MakeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("make_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<int>("UsedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("used_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_models");
+
+                    b.HasIndex("MakeId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicle_models_make_normalized_name");
+
+                    b.ToTable("vehicle_models", (string)null);
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleStatusHistory", b =>
@@ -829,6 +952,25 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("Vehicle");
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.VehicleMake", "MakeRef")
+                        .WithMany()
+                        .HasForeignKey("MakeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicles_vehicle_makes_make_id");
+
+                    b.HasOne("Phineas.Domain.Entities.VehicleModel", "ModelRef")
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicles_vehicle_models_model_id");
+
+                    b.Navigation("MakeRef");
+
+                    b.Navigation("ModelRef");
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleDefect", b =>
                 {
                     b.HasOne("Phineas.Domain.Entities.AppUser", "ReportedByUser")
@@ -856,6 +998,18 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("ResolvedByUser");
 
                     b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleModel", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.VehicleMake", "Make")
+                        .WithMany("Models")
+                        .HasForeignKey("MakeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_models_vehicle_makes_make_id");
+
+                    b.Navigation("Make");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleStatusHistory", b =>
@@ -977,6 +1131,11 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("StatusHistory");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleMake", b =>
+                {
+                    b.Navigation("Models");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.FinancingTransaction", b =>
