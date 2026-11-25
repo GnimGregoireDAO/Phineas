@@ -4,6 +4,7 @@ stages:
   - test
   - security
   - docker
+  - deploy
 
 include:
   - template: Security/SAST.gitlab-ci.yml
