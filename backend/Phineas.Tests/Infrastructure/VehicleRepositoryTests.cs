@@ -286,4 +286,332 @@ public sealed class VehicleRepositoryTests(
                 v => v.Id == withoutPercent.Id);
         }
     }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiWordSearch_RequiresEveryTerm()
+    {
+        var match = CreateVehicle("Honda", "Civic");
+        match.Description = "témoin moteur allumé";
+        var partial = CreateVehicle("Honda", "Accord");
+        partial.Description = "témoin abs uniquement";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(match, CancellationToken.None);
+            await repository.AddAsync(partial, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "civic temoin",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.TotalCount.Should().Be(1);
+            result.Items.Should().ContainSingle(v => v.Id == match.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_MultiWordWithAccentedQuery_MatchesUnaccentedData()
+    {
+        // Symétrie inverse : des données sans accent sur le terme cherché,
+        // une saisie avec accent.
+        var match = CreateVehicle("Honda", "Civic");
+        match.Description = "temoin abs allumé";
+        var other = CreateVehicle("Honda", "Accord");
+        other.Description = "rien à signaler";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(match, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "témoin",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().ContainSingle(v => v.Id == match.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_IncludesDescription()
+    {
+        var described = CreateVehicle("Hyundai", "Elantra");
+        described.Description = "grincement frein avant";
+        var other = CreateVehicle("Kia", "Forte");
+        other.Description = "rien à signaler";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(described, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "grincement",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().ContainSingle(v => v.Id == described.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_NumericTerm_MatchesYearOrMileage()
+    {
+        var byYear = CreateVehicle("Mazda", "Mazda3");
+        var byMileage = CreateVehicle("Nissan", "Sentra");
+        byMileage.Mileage = 150000;
+        var other = CreateVehicle("Ford", "Focus");
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(byYear, CancellationToken.None);
+            await repository.AddAsync(byMileage, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var byYearResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "2022",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            byYearResult.Items.Should().ContainSingle(v => v.Id == byYear.Id);
+
+            var byMileageResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "150000",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            byMileageResult.Items.Should().ContainSingle(v => v.Id == byMileage.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_DefaultOrderRanksMakeOrModelMatchFirst()
+    {
+        var named = CreateVehicle("Toyota", "Civic");
+        var mentioned = CreateVehicle("Honda", "Accord");
+        mentioned.Description = "ancienne civic";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(named, CancellationToken.None);
+            await repository.AddAsync(mentioned, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "civic",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().HaveCount(2);
+            result.Items[0].Id.Should().Be(named.Id);
+        }
+    }
+
+    [PostgresFact]
+    public async Task SearchAsync_FoldsAccentsOnDescription()
+    {
+        var accented = CreateVehicle("Honda", "Civic");
+        accented.Description = "témoin moteur allumé";
+        var other = CreateVehicle("Toyota", "Corolla");
+        other.Description = "rien à signaler";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(accented, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            // Un mécanicien tape « temoin » au clavier : les accents ne sont pas
+            // exigés par la recherche.
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "temoin",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().ContainSingle(v => v.Id == accented.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData("HONDA")]
+    [InlineData("honda")]
+    public async Task SearchAsync_IsCaseInsensitive(string term)
+    {
+        var match = CreateVehicle("Honda", "Civic");
+        var other = CreateVehicle("Toyota", "Corolla");
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(match, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var result = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: term,
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            result.Items.Should().ContainSingle(v => v.Id == match.Id);
+        }
+    }
+
+    [Fact]
+    public async Task SearchAsync_TermsWithPercentSignAndUnderscore_StayLiteral()
+    {
+        var withWildcards = CreateVehicle("Mazda", "CX_5");
+        withWildcards.Description = "100% vérifié";
+        var other = CreateVehicle("Mazda", "CX5");
+        other.Description = "rien à signaler";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(withWildcards, CancellationToken.None);
+            await repository.AddAsync(other, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            var underscoreResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "CX_5",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            // « CX_5 » ne doit pas être lu comme « CX?5 » : seul CX_5 répond.
+            underscoreResult.Items.Should().ContainSingle(v => v.Id == withWildcards.Id);
+
+            var percentResult = await repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: "100%",
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            percentResult.Items.Should().ContainSingle(v => v.Id == withWildcards.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("é@#¨'%_%\\_  ")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" +
+               "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" +
+               "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task SearchAsync_DoesNotThrowOnHostileInput(string term)
+    {
+        var match = CreateVehicle("Honda", "Civic");
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+
+            await repository.AddAsync(match, CancellationToken.None);
+        }
+
+        await using (var context = fixture.CreateContext())
+        {
+            var repository = new VehicleRepository(context);
+
+            Func<Task> act = () => repository.SearchAsync(
+                new VehicleSearchCriteria(
+                    Search: term,
+                    Status: null,
+                    SortBy: null,
+                    Descending: false,
+                    Page: new PageRequest(1, 20)),
+                CancellationToken.None);
+
+            await act.Should().NotThrowAsync();
+        }
+    }
 }

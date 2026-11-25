@@ -205,6 +205,33 @@ public sealed class VehiclesEndpointsTests(PhineasApiFactory factory)
     }
 
     [PostgresFact]
+    public async Task Search_MatchesDescriptionAndFoldsAccents()
+    {
+        await factory.ResetDataAsync();
+        var director = await SeedDirectorAsync();
+        await SeedVehicleAsync(
+            make: "Honda",
+            model: "Civic",
+            description: "témoin moteur allumé");
+        await SeedVehicleAsync(
+            make: "Toyota",
+            model: "Corolla",
+            description: "rien à signaler");
+
+        // « temoin » sans accent doit trouver « témoin » : le critère d'acceptation
+        // de l'issue porte sur la recherche insensible aux accents.
+        var response = await SendAsync(
+            director, HttpMethod.Get, "/api/v1/vehicles?search=temoin");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var page = await JsonResponse.ReadAsync(response);
+        page.RootElement.GetProperty("totalCount").GetInt32().Should().Be(1);
+        page.RootElement.GetProperty("items")[0].GetProperty("model").GetString()
+            .Should().Be("Civic");
+    }
+
+    [PostgresFact]
     public async Task Search_WithoutIdentity_IsUnauthorized()
     {
         await factory.ResetDataAsync();
@@ -346,7 +373,8 @@ public sealed class VehiclesEndpointsTests(PhineasApiFactory factory)
         int year = 2024,
         int mileage = 1_000,
         VehicleStatus status = VehicleStatus.InInspection,
-        string? vin = null)
+        string? vin = null,
+        string? description = null)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<IVehicleRepository>();
@@ -359,7 +387,8 @@ public sealed class VehiclesEndpointsTests(PhineasApiFactory factory)
             Mileage = mileage,
             Status = status,
             QrCode = Guid.NewGuid().ToString("N"),
-            Vin = vin
+            Vin = vin,
+            Description = description
         };
 
         await repository.AddAsync(vehicle, CancellationToken.None);

@@ -14,4 +14,10 @@ public sealed record VehicleSearchCriteria(
     /// <summary>Sort fields accepted by the search endpoint.</summary>
     public static readonly IReadOnlyList<string> AllowedSortFields =
         ["make", "model", "year", "mileage", "status"];
+
+    /// <summary>
+    /// Free-text terms parsed from <see cref="Search"/>. All terms must match;
+    /// numeric terms target the year and mileage.
+    /// </summary>
+    public VehicleSearchTerms Terms => VehicleSearchTerms.Parse(Search);
 }

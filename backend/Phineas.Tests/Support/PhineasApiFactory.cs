@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 
 namespace Phineas.Tests.Support;
@@ -84,6 +85,8 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
 
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync();
+        // The API creates this at startup; the acceptance harness must provide it too.
+        await DatabaseInitializer.EnsureExtensionsAsync(dbContext);
     }
 
     public async Task DisposeAsync()

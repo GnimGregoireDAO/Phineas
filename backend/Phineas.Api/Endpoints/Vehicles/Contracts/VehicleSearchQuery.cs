@@ -5,7 +5,10 @@ namespace Phineas.Api.Endpoints.Vehicles.Contracts;
 /// <summary>Query parameters accepted by the vehicle search endpoint.</summary>
 public sealed record VehicleSearchQuery
 {
-    /// <summary>Free-text search on make, model, VIN or QR code.</summary>
+    /// <summary>
+    /// Free-text search on make, model, description, VIN or QR code. Split into
+    /// terms that must all match; case- and accent-insensitive.
+    /// </summary>
     public string? Search { get; init; }
 
     /// <summary>Restrict results to this status.</summary>

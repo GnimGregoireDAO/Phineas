@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 
 namespace Phineas.Tests.Support;
@@ -36,6 +37,8 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
 
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
+        // The API creates this at startup; the fixtures must provide it too.
+        await DatabaseInitializer.EnsureExtensionsAsync(context);
     }
 
     public PhineasDbContext CreateContext() => new(new DbContextOptionsBuilder<PhineasDbContext>()
