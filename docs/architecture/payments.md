@@ -46,3 +46,13 @@ Production uses the Fly secrets `Payments__Stripe__Enabled`, `Payments__Stripe__
 | `payment.not_allowed` (not a pending unpaid direct sale) | 409 |
 | `payment.unavailable` (Stripe disabled or down) | 503 |
 | `payment.invalid_webhook` | 400 |
+
+## Director decision (#61)
+
+`POST /api/v1/transactions/{id}/approve` and `POST /api/v1/transactions/{id}/reject` are restricted to the Director.
+
+- Only a **Pending** transaction can be decided (409 `transaction.not_pending`). The decision is written with a conditional `UPDATE ... WHERE status = 'Pending'`, so two directors deciding at the same time cannot both win.
+- A rejection requires a reason (1 to 2000 characters).
+- When Stripe is enabled, an unpaid direct sale cannot be approved (409 `payment.required`). While Stripe is disabled (no account yet), approval stays possible so the flow can be demonstrated.
+- Approval marks the vehicle **Sold** through the vehicle status service, which keeps the status history and the real-time dashboard update: Available goes through Reserved, Reserved goes straight to Sold. A vehicle that went back to inspection or cleaning blocks the approval (409 `transaction.vehicle_not_sellable`).
+- A rejection leaves the vehicle status unchanged.

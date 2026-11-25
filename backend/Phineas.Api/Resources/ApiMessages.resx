@@ -84,4 +84,8 @@
   <data name="payment.unavailable.detail" xml:space="preserve"><value>The payment service is unavailable. Try again later.</value></data>
   <data name="payment.invalid_webhook.title" xml:space="preserve"><value>Invalid payment notification</value></data>
   <data name="payment.invalid_webhook.detail" xml:space="preserve"><value>The payment notification could not be verified.</value></data>
+  <data name="transaction.not_pending.title" xml:space="preserve"><value>Transaction already decided</value></data>
+  <data name="transaction.not_pending.detail" xml:space="preserve"><value>Only a pending transaction can be approved or rejected.</value></data>
+  <data name="payment.required.title" xml:space="preserve"><value>Payment required</value></data>
+  <data name="payment.required.detail" xml:space="preserve"><value>A direct sale must be paid before it is approved.</value></data>
 </root>

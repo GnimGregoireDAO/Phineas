@@ -89,6 +89,43 @@ internal sealed class TransactionRepository(PhineasDbContext dbContext) : ITrans
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<bool> TryDecideAsync(
+        Transaction transaction,
+        TransactionStatus status,
+        Guid deciderUserId,
+        string? rejectionReason,
+        DateTime decidedAt,
+        CancellationToken cancellationToken)
+    {
+        var newStatus = status.ToString();
+        var pending = nameof(TransactionStatus.Pending);
+
+        var affected = await dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $@"UPDATE transactions
+               SET status = {newStatus}, decided_by_user_id = {deciderUserId}, decision_at = {decidedAt}, rejection_reason = {rejectionReason}
+               WHERE id = {transaction.Id} AND status = {pending}",
+            cancellationToken);
+
+        if (affected == 0)
+        {
+            return false;
+        }
+
+        transaction.Status = status;
+        transaction.DecidedByUserId = deciderUserId;
+        transaction.DecisionAt = decidedAt;
+        transaction.RejectionReason = rejectionReason;
+
+        var entry = dbContext.Entry(transaction);
+        if (entry.State != EntityState.Detached)
+        {
+            entry.OriginalValues.SetValues(entry.CurrentValues);
+            entry.State = EntityState.Unchanged;
+        }
+
+        return true;
+    }
+
     private IQueryable<Transaction> WithReferences() =>
         dbContext.Transactions
             .Include(transaction => transaction.Client)

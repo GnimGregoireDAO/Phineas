@@ -84,4 +84,8 @@
   <data name="payment.unavailable.detail" xml:space="preserve"><value>El servicio de pago no está disponible. Inténtelo más tarde.</value></data>
   <data name="payment.invalid_webhook.title" xml:space="preserve"><value>Notificación de pago no válida</value></data>
   <data name="payment.invalid_webhook.detail" xml:space="preserve"><value>No se pudo verificar la notificación de pago.</value></data>
+  <data name="transaction.not_pending.title" xml:space="preserve"><value>Transacción ya decidida</value></data>
+  <data name="transaction.not_pending.detail" xml:space="preserve"><value>Solo se puede aprobar o rechazar una transacción pendiente.</value></data>
+  <data name="payment.required.title" xml:space="preserve"><value>Pago requerido</value></data>
+  <data name="payment.required.detail" xml:space="preserve"><value>Una venta directa debe pagarse antes de ser aprobada.</value></data>
 </root>

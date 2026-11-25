@@ -100,6 +100,8 @@ internal sealed class ApiExceptionHandler(
         ListingProviderInvalidResponseException => (StatusCodes.Status502BadGateway, "listing.invalid_response"),
         ListingProviderUnavailableException => (StatusCodes.Status503ServiceUnavailable, "listing.unavailable"),
         TransactionNotFoundException => (StatusCodes.Status404NotFound, "transaction.not_found"),
+        TransactionNotPendingException => (StatusCodes.Status409Conflict, "transaction.not_pending"),
+        TransactionPaymentRequiredException => (StatusCodes.Status409Conflict, "payment.required"),
         TransactionReferenceNotFoundException => (StatusCodes.Status404NotFound, "transaction.reference_not_found"),
         VehicleAlreadyInTransactionException => (StatusCodes.Status409Conflict, "transaction.vehicle_already_in_transaction"),
         VehicleNotSellableException => (StatusCodes.Status409Conflict, "transaction.vehicle_not_sellable"),

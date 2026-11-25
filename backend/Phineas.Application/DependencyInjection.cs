@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<SaveClientRequest>, SaveClientRequestValidator>();
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<ITransactionDecisionService, TransactionDecisionService>();
+        services.AddScoped<IValidator<RejectTransactionRequest>, RejectTransactionRequestValidator>();
         services.AddScoped<IValidator<CreateTransactionRequest>, CreateTransactionRequestValidator>();
         services.AddScoped<IListingService, ListingService>();
         services.AddScoped<IValidator<GenerateListingRequest>, GenerateListingRequestValidator>();
