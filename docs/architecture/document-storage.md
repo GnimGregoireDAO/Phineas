@@ -41,14 +41,14 @@ Decision (#57): Supabase Storage, already part of the stack, through its S3-comp
 
 Local trial against the Supabase CLI stack: in Studio (http://localhost:54323) create a **private** bucket named `documents`, read the S3 access keys with `npx supabase status`, then:
 
-    dotnet user-secrets set "DocumentStorage:Provider" "S3" --project backend/Phineas.Api
-    dotnet user-secrets set "DocumentStorage:S3:ServiceUrl" "http://127.0.0.1:54321/storage/v1/s3" --project backend/Phineas.Api
-    dotnet user-secrets set "DocumentStorage:S3:Region" "local" --project backend/Phineas.Api
-    dotnet user-secrets set "DocumentStorage:S3:Bucket" "documents" --project backend/Phineas.Api
-    dotnet user-secrets set "DocumentStorage:S3:AccessKeyId" "<access key>" --project backend/Phineas.Api
-    dotnet user-secrets set "DocumentStorage:S3:SecretAccessKey" "<secret key>" --project backend/Phineas.Api
+    dotnet user-secrets set "DocumentStorage:Provider" "S3" --project Phineas.Api
+    dotnet user-secrets set "DocumentStorage:S3:ServiceUrl" "http://127.0.0.1:54321/storage/v1/s3" --project Phineas.Api
+    dotnet user-secrets set "DocumentStorage:S3:Region" "local" --project Phineas.Api
+    dotnet user-secrets set "DocumentStorage:S3:Bucket" "documents" --project Phineas.Api
+    dotnet user-secrets set "DocumentStorage:S3:AccessKeyId" "<access key>" --project Phineas.Api
+    dotnet user-secrets set "DocumentStorage:S3:SecretAccessKey" "<secret key>" --project Phineas.Api
 
-Remove these secrets (`dotnet user-secrets clear --project backend/Phineas.Api`) to go back to the local folder.
+Remove these secrets (`dotnet user-secrets clear --project Phineas.Api`) to go back to the local folder.
 
 ## Failure ordering (used by #58)
 

@@ -72,7 +72,7 @@ Both are declared in `backend/Program.cs` (mapped via `app.MapHealthChecks`). Th
 
 ## Validation checklist (non-production first)
 
-1. `dotnet publish backend/Phineas.Api --configuration Release --no-restore` succeeds from the **repository root**.
+1. `dotnet publish Phineas.Api --configuration Release --no-restore` succeeds from the **repository root**.
 2. `heroku local` starts the API locally and `/health/live` / `/health/ready` return 200.
 3. `GET https://<api-host>/api/v1/auth/me` without a token returns 401 Problem Details.
 4. Signing in from the Cloudflare preview reaches the dashboard (CORS and Clerk accepted).
@@ -86,7 +86,7 @@ Record the date, the result of each step and any fix as a comment on issue #69.
 
 Before any Heroku deployment, check that the production image starts and that the health checks answer. With Docker Desktop and the local Supabase stack running, from the repository root:
 
-    dotnet publish backend/Phineas.Api --configuration Release --no-restore --output /tmp/phineas-api
+    dotnet publish Phineas.Api --configuration Release --no-restore --output /tmp/phineas-api
     docker run --rm -p 8080:8080 -e ConnectionStrings__DefaultConnection="Host=host.docker.internal;Port=54322;Database=postgres;Username=postgres;Password=***" -e Clerk__Authority="https://<instance>.clerk.accounts.dev" -e Clerk__AuthorizedParties__0="http://localhost:5173" -e Cors__AllowedOrigins__0="http://localhost:5173" -e DocumentStorage__LocalRootPath="/tmp/documents" /tmp/phineas-api/Phineas.Api.dll
 
 In another terminal, `http://localhost:8080/health/live` and `http://localhost:8080/health/ready` must both answer `Healthy`, and `http://localhost:8080/api/v1/auth/me` must answer 401. This validates the build, the configuration binding and the health checks; the Heroku and Cloudflare steps of the checklist still need an account.

@@ -48,10 +48,10 @@ Payload (minimal by design: no VIN, no display name, no note):
 
 ## Local setup
 
-1. Start the API (`dotnet run` from `backend/Phineas.Api`); the hub is mapped automatically.
+1. Start the API (`dotnet run` from `Phineas.Api`); the hub is mapped automatically.
 2. Start the frontend (`npm run dev` from `frontend`).
 3. The frontend origin must be listed in `Cors:AllowedOrigins`
-   (`backend/Phineas.Api/appsettings.Development.json`): the policy allows
+   (`Phineas.Api/appsettings.Development.json`): the policy allows
    credentials because SignalR negotiation needs them. Keep the origins explicit —
    do not switch to `AllowAnyOrigin()` together with credentials.
 4. Connect through HTTPS or `localhost`. Plain HTTP on a LAN IP is refused by the

@@ -15,7 +15,7 @@ Every handled error is a Problem Details object with:
 
 Clients must test `code` (or `status`), never `title` or `detail`.
 
-Texts live in `backend/Phineas.Api/Resources/ApiMessages.resx` (English), `ApiMessages.fr.resx` and `ApiMessages.es.resx`. A missing key falls back to the exception message. Field messages come from FluentValidation, which ships French, English and Spanish translations and follows the request culture.
+Texts live in `Phineas.Api/Resources/ApiMessages.resx` (English), `ApiMessages.fr.resx` and `ApiMessages.es.resx`. A missing key falls back to the exception message. Field messages come from FluentValidation, which ships French, English and Spanish translations and follows the request culture.
 
 Automatic 400 responses produced by data annotations before reaching the application layer, and 401/403 responses produced by the authentication middleware, are not translated.
 

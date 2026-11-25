@@ -17,11 +17,11 @@ Migrations must stay backwards compatible with the API version currently running
 Run from the repository root, with the Heroku config var `ConnectionStrings__DefaultConnection` supplied on the command line only (never saved in a file or committed):
 
     heroku config:get ConnectionStrings__DefaultConnection --app phineas-api > /tmp/connection-string
-    dotnet ef database update --project backend/Phineas.Infrastructure --startup-project backend/Phineas.Api --connection "$(cat /tmp/connection-string)"
+    dotnet ef database update --project Phineas.Infrastructure --startup-project Phineas.Api --connection "$(cat /tmp/connection-string)"
 
 To review the SQL before applying it:
 
-    dotnet ef migrations script --idempotent --project backend/Phineas.Infrastructure --startup-project backend/Phineas.Api --output migration.sql
+    dotnet ef migrations script --idempotent --project Phineas.Infrastructure --startup-project Phineas.Api --output migration.sql
 
 Delete `migration.sql` after review; it can reveal the schema.
 

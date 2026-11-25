@@ -24,11 +24,11 @@ Only: make, model, year, mileage, color, the staff description of the vehicle, t
 
 When `Enabled` is true, `BaseUrl`, `Model` and `ApiKey` are required (validated at startup). Local setup:
 
-    dotnet user-secrets init --project backend/Phineas.Api
-    dotnet user-secrets set "ListingGenerator:Enabled" "true" --project backend/Phineas.Api
-    dotnet user-secrets set "ListingGenerator:BaseUrl" "https://api.openai.com/v1" --project backend/Phineas.Api
-    dotnet user-secrets set "ListingGenerator:Model" "<model name>" --project backend/Phineas.Api
-    dotnet user-secrets set "ListingGenerator:ApiKey" "<key>" --project backend/Phineas.Api
+    dotnet user-secrets init --project Phineas.Api
+    dotnet user-secrets set "ListingGenerator:Enabled" "true" --project Phineas.Api
+    dotnet user-secrets set "ListingGenerator:BaseUrl" "https://api.openai.com/v1" --project Phineas.Api
+    dotnet user-secrets set "ListingGenerator:Model" "<model name>" --project Phineas.Api
+    dotnet user-secrets set "ListingGenerator:ApiKey" "<key>" --project Phineas.Api
 
 Production uses the environment variables `ListingGenerator__Enabled`, `ListingGenerator__BaseUrl`, `ListingGenerator__Model` and `ListingGenerator__ApiKey` (secret).
 

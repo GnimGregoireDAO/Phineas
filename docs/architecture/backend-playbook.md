@@ -63,11 +63,11 @@ Phineas.Tests/Infrastructure/VehicleRepositoryTests.cs
 ## Implementation order (checklist for every issue)
 
 1. **Domain**: entity change or rule.
-2. **Persistence mapping**: edit the matching `Configure...` method in `PhineasDbContext`, then run `dotnet ef migrations add <PascalCaseName> --project backend/Phineas.Infrastructure --startup-project backend/Phineas.Api`. Check the generated migration only contains what you intended, then apply it with `dotnet ef database update` and the same two flags.
+2. **Persistence mapping**: edit the matching `Configure...` method in `PhineasDbContext`, then run `dotnet ef migrations add <PascalCaseName> --project Phineas.Infrastructure --startup-project Phineas.Api`. Check the generated migration only contains what you intended, then apply it with `dotnet ef database update` and the same two flags.
 3. **Application**: DTOs -> validator -> repository port -> service interface -> exceptions -> service -> register in `AddPhineasApplication()`.
 4. **Infrastructure**: repository -> register in `AddPhineasInfrastructure()`.
 5. **Api**: contract record -> controller action -> exception mapping in `ApiExceptionHandler` -> `docs/api/openapi.yml`.
-6. **Tests**: service tests (Moq), repository tests (real PostgreSQL), then a manual check with `backend/Phineas.Api/Phineas.Api.http`.
+6. **Tests**: service tests (Moq), repository tests (real PostgreSQL), then a manual check with `Phineas.Api/Phineas.Api.http`.
 
 ## Code templates
 
@@ -161,7 +161,7 @@ Unexpected exceptions are not caught: they become the default 500 Problem Detail
 - Application and Domain tests mock ports with Moq and never touch a database.
 - Repository tests use a real PostgreSQL database through `PostgresDatabaseFixture`, `[PostgresFact]` and `[Collection("postgres")]`.
 - The test folder layout mirrors the source: `Phineas.Tests/Application/<Feature>`, `Domain`, `Infrastructure`, `Api`.
-- Run `dotnet build`, `dotnet test` and `dotnet format --verify-no-changes` on `backend/Phineas.slnx` before pushing; CI runs the same three checks.
+- Run `dotnet build`, `dotnet test` and `dotnet format --verify-no-changes` on `Phineas.slnx` before pushing; CI runs the same three checks.
 
 ## Existing code that must not be copied
 
