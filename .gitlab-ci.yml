@@ -142,3 +142,15 @@ docker_backend:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG'
+
+heroku_deploy:
+  stage: deploy
+  image: heroku/heroku:24
+  before_script:
+    - heroku auth:login -i <<< "$HEROKU_API_TOKEN"
+    - heroku apps:info --app "$HEROKU_APP_NAME" || heroku create --region eu --app "$HEROKU_APP_NAME"
+  script:
+    - heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
+    - git push "https://heroku:$HEROKU_API_TOKEN@git.heroku.com/$HEROKU_APP_NAME.git" HEAD:main
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
