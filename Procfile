@@ -1,1 +1,1 @@
-web: dotnet Phineas.Api.dll
+web: bash -c "cd Phineas.Api/bin/publish && dotnet Phineas.Api.dll --urls http://*:$PORT"
