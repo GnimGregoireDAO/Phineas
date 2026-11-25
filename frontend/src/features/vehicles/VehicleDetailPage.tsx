@@ -7,6 +7,7 @@ import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
 import VehicleBreadcrumbs from './components/VehicleBreadcrumbs'
 import VehicleDeleteDialog from './components/VehicleDeleteDialog'
+import VehicleDescriptionText from './components/VehicleDescriptionText'
 import DocumentPanel from '../documents/components/DocumentPanel'
 import ListingDraftEditor from '../listings/components/ListingDraftEditor'
 import { transactionMessages } from '../transactions/messages'
@@ -142,7 +143,7 @@ function VehicleDetailPage() {
 
         <div className="vehicle-description">
           <h2>{messages.fieldDescription}</h2>
-          <p>{vehicle.description ?? '—'}</p>
+          <VehicleDescriptionText original={vehicle.description} vehicleId={vehicle.id} />
         </div>
       </section>
 
