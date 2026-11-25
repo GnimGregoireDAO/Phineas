@@ -133,6 +133,7 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
             $"DELETE FROM vehicle_status_history WHERE vehicle_id = '{fleetVehicleId}';");
 
         await SeedAsync(owner);
+        await SeedAsync(owner);
 
         (await CountVehiclesAsync()).Should().Be(102);
         (await CountAsync(
