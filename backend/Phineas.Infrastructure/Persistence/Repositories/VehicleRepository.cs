@@ -16,6 +16,16 @@ internal sealed class VehicleRepository(
             v => v.Id == id,
             cancellationToken);
 
+    /// <summary>Finds a vehicle by its human-readable spot label.</summary>
+    public Task<Vehicle?> GetByCallNumberAsync(
+        string callNumber,
+        CancellationToken cancellationToken) =>
+        dbContext.Vehicles
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                vehicle => vehicle.CallNumber == callNumber,
+                cancellationToken);
+
     public Task<Vehicle?> GetByQrCodeAsync(
         string qrCode,
         CancellationToken cancellationToken) =>
@@ -144,6 +154,17 @@ internal sealed class VehicleRepository(
                     defect.VehicleId == vehicle.Id &&
                     defect.ResolvedAt == null &&
                     defect.Severity == criteria.DefectSeverity.Value));
+        }
+
+        // Filtre par emplacement physique (site / zone)
+        if (criteria.SiteId.HasValue)
+        {
+            query = query.Where(vehicle => vehicle.SiteId == criteria.SiteId.Value);
+        }
+
+        if (criteria.Zone.HasValue)
+        {
+            query = query.Where(vehicle => vehicle.Zone == criteria.Zone.Value);
         }
 
         // Tri

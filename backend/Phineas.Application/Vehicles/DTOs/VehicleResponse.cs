@@ -16,4 +16,11 @@ public sealed record VehicleResponse(
     string QrCode,
     Guid? MakeId = null,
     Guid? ModelId = null,
-    IReadOnlyList<VehicleDefectResponse>? ActiveDefects = null);
+    IReadOnlyList<VehicleDefectResponse>? ActiveDefects = null,
+    Guid? SiteId = null,
+    ParkingZone? Zone = null,
+    string? Aisle = null,
+    int? Row = null,
+    int? Position = null,
+    string? CallNumber = null,
+    DateTimeOffset? LocatedAt = null);

@@ -35,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<IVehicleStatusService, VehicleStatusService>();
         services.AddScoped<IVehicleDefectService, VehicleDefectService>();
         services.AddScoped<IVehicleReferenceService, VehicleReferenceService>();
+        services.AddScoped<ISiteService, SiteService>();
+        services.AddScoped<IVehicleLocationService, VehicleLocationService>();
         services.AddScoped<IVehicleStatusNotifier, NullVehicleStatusNotifier>();
         services.AddScoped<IValidator<SaveVehicleRequest>, SaveVehicleRequestValidator>();
         services.AddScoped<IValidator<VehicleDefectInput>, VehicleDefectInputValidator>();

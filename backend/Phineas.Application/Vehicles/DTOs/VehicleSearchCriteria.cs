@@ -10,7 +10,9 @@ public sealed record VehicleSearchCriteria(
     bool Descending,
     PageRequest Page,
     DefectCategory? DefectCategory = null,
-    DefectSeverity? DefectSeverity = null)
+    DefectSeverity? DefectSeverity = null,
+    Guid? SiteId = null,
+    ParkingZone? Zone = null)
 {
     /// <summary>Sort fields accepted by the search endpoint.</summary>
     public static readonly IReadOnlyList<string> AllowedSortFields =

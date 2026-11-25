@@ -60,7 +60,10 @@ internal sealed class VehicleService(
         string qrCode,
         CancellationToken cancellationToken)
     {
+        // The QR label prints the call number next to the code: a mechanic can type
+        // either one into the manual scan form.
         var vehicle = await repository.GetByQrCodeAsync(qrCode, cancellationToken)
+            ?? await repository.GetByCallNumberAsync(qrCode, cancellationToken)
             ?? throw new VehicleNotFoundException("The requested vehicle does not exist.");
 
         return MapResponse(vehicle);
@@ -209,5 +212,12 @@ internal sealed class VehicleService(
             vehicle.QrCode,
             vehicle.MakeId,
             vehicle.ModelId,
-            activeDefects);
+            activeDefects,
+            vehicle.SiteId,
+            vehicle.Zone,
+            vehicle.Aisle,
+            vehicle.Row,
+            vehicle.Position,
+            vehicle.CallNumber,
+            vehicle.LocatedAt is null ? null : new DateTimeOffset(vehicle.LocatedAt.Value));
 }
