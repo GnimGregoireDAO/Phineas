@@ -437,7 +437,9 @@ namespace Phineas.Infrastructure.Migrations
                         .HasDatabaseName("ix_transactions_decided_by_user_id");
 
                     b.HasIndex("VehicleId")
-                        .HasDatabaseName("ix_transactions_vehicle_id");
+                        .IsUnique()
+                        .HasDatabaseName("ix_transactions_vehicle_pending")
+                        .HasFilter("status = 'Pending'");
 
                     b.ToTable("transactions", (string)null);
 
@@ -923,14 +925,25 @@ namespace Phineas.Infrastructure.Migrations
                 {
                     b.HasBaseType("Phineas.Domain.Entities.Transaction");
 
-                    b.Property<DateTime>("PaidAt")
+                    b.Property<DateTime?>("PaidAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
 
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
                         .HasColumnName("payment_method");
+
+                    b.Property<string>("StripePaymentIntentId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("stripe_payment_intent_id");
+
+                    b.HasIndex("StripePaymentIntentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_direct_transactions_stripe_payment_intent_id")
+                        .HasFilter("stripe_payment_intent_id IS NOT NULL");
 
                     b.ToTable("direct_transactions", (string)null);
                 });

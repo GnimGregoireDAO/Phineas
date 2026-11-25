@@ -70,4 +70,18 @@
   <data name="listing.unavailable.detail" xml:space="preserve"><value>Le service de génération d&apos;annonces est indisponible. Vous pouvez rédiger l&apos;annonce manuellement.</value></data>
   <data name="data.conflict.title" xml:space="preserve"><value>Conflit de données</value></data>
   <data name="data.conflict.detail" xml:space="preserve"><value>La requête entre en conflit avec un enregistrement existant.</value></data>
+  <data name="transaction.not_found.title" xml:space="preserve"><value>Transaction introuvable</value></data>
+  <data name="transaction.not_found.detail" xml:space="preserve"><value>La transaction demandée n&apos;existe pas.</value></data>
+  <data name="transaction.reference_not_found.title" xml:space="preserve"><value>Référence introuvable</value></data>
+  <data name="transaction.reference_not_found.detail" xml:space="preserve"><value>Le client ou le véhicule de la transaction n&apos;existe pas.</value></data>
+  <data name="transaction.vehicle_already_in_transaction.title" xml:space="preserve"><value>Véhicule déjà en transaction</value></data>
+  <data name="transaction.vehicle_already_in_transaction.detail" xml:space="preserve"><value>Ce véhicule a déjà une transaction en attente.</value></data>
+  <data name="transaction.vehicle_not_sellable.title" xml:space="preserve"><value>Véhicule non vendable</value></data>
+  <data name="transaction.vehicle_not_sellable.detail" xml:space="preserve"><value>Le véhicule doit être prêt à vendre ou réservé.</value></data>
+  <data name="payment.not_allowed.title" xml:space="preserve"><value>Paiement impossible</value></data>
+  <data name="payment.not_allowed.detail" xml:space="preserve"><value>Seule une vente directe en attente et non payée peut être payée.</value></data>
+  <data name="payment.unavailable.title" xml:space="preserve"><value>Paiement indisponible</value></data>
+  <data name="payment.unavailable.detail" xml:space="preserve"><value>Le service de paiement est indisponible. Réessayez plus tard.</value></data>
+  <data name="payment.invalid_webhook.title" xml:space="preserve"><value>Notification de paiement invalide</value></data>
+  <data name="payment.invalid_webhook.detail" xml:space="preserve"><value>La notification de paiement n&apos;a pas pu être vérifiée.</value></data>
 </root>

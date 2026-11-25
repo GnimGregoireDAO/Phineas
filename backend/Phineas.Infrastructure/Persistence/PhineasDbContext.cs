@@ -152,6 +152,10 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.Property(transaction => transaction.TotalAmount).HasPrecision(18, 2);
         entity.Property(transaction => transaction.Status).HasConversion<string>().HasMaxLength(32);
         entity.Property(transaction => transaction.RejectionReason).HasMaxLength(2000);
+        entity.HasIndex(transaction => transaction.VehicleId)
+            .HasDatabaseName("ix_transactions_vehicle_pending")
+            .IsUnique()
+            .HasFilter("status = 'Pending'");
         entity.HasOne(transaction => transaction.Client)
             .WithMany(client => client.Transactions)
             .HasForeignKey(transaction => transaction.ClientId)
@@ -169,7 +173,14 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .HasForeignKey(transaction => transaction.DecidedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        modelBuilder.Entity<DirectTransaction>().ToTable("direct_transactions");
+        var direct = modelBuilder.Entity<DirectTransaction>();
+        direct.ToTable("direct_transactions");
+        direct.Property(transaction => transaction.PaymentMethod).HasMaxLength(32).IsRequired();
+        direct.Property(transaction => transaction.StripePaymentIntentId).HasMaxLength(255);
+        direct.HasIndex(transaction => transaction.StripePaymentIntentId)
+            .HasDatabaseName("ix_direct_transactions_stripe_payment_intent_id")
+            .IsUnique()
+            .HasFilter("stripe_payment_intent_id IS NOT NULL");
 
         var financing = modelBuilder.Entity<FinancingTransaction>();
         financing.ToTable("financing_transactions", table =>

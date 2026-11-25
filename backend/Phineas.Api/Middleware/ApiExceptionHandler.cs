@@ -9,6 +9,7 @@ using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Documents.Exceptions;
 using Phineas.Application.Listings.Exceptions;
+using Phineas.Application.Transactions.Exceptions;
 using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Vehicles.Exceptions;
 
@@ -98,6 +99,13 @@ internal sealed class ApiExceptionHandler(
         ListingProviderRateLimitedException => (StatusCodes.Status429TooManyRequests, "listing.rate_limited"),
         ListingProviderInvalidResponseException => (StatusCodes.Status502BadGateway, "listing.invalid_response"),
         ListingProviderUnavailableException => (StatusCodes.Status503ServiceUnavailable, "listing.unavailable"),
+        TransactionNotFoundException => (StatusCodes.Status404NotFound, "transaction.not_found"),
+        TransactionReferenceNotFoundException => (StatusCodes.Status404NotFound, "transaction.reference_not_found"),
+        VehicleAlreadyInTransactionException => (StatusCodes.Status409Conflict, "transaction.vehicle_already_in_transaction"),
+        VehicleNotSellableException => (StatusCodes.Status409Conflict, "transaction.vehicle_not_sellable"),
+        PaymentNotAllowedException => (StatusCodes.Status409Conflict, "payment.not_allowed"),
+        PaymentProviderUnavailableException => (StatusCodes.Status503ServiceUnavailable, "payment.unavailable"),
+        InvalidPaymentWebhookException => (StatusCodes.Status400BadRequest, "payment.invalid_webhook"),
         PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } =>
             (StatusCodes.Status409Conflict, "data.conflict"),
         _ => null
