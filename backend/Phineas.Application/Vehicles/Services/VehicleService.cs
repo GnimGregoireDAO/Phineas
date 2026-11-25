@@ -13,7 +13,8 @@ namespace Phineas.Application.Vehicles.Services;
 
 internal sealed class VehicleService(
     IVehicleRepository repository,
-    IValidator<SaveVehicleRequest> validator) : IVehicleService
+    IValidator<SaveVehicleRequest> validator,
+    IVehicleDefectService defectService) : IVehicleService
 {
     public async Task<PagedResult<VehicleResponse>> SearchAsync(
         VehicleSearchCriteria criteria,
@@ -38,7 +39,7 @@ internal sealed class VehicleService(
             criteria with { Page = page },
             cancellationToken);
 
-        return result.Map(MapResponse);
+        return result.Map(vehicle => MapResponse(vehicle));
     }
 
     public async Task<VehicleResponse> GetAsync(
@@ -48,7 +49,10 @@ internal sealed class VehicleService(
         var vehicle = await repository.GetByIdAsync(vehicleId, cancellationToken)
             ?? throw new VehicleNotFoundException("The requested vehicle does not exist.");
 
-        return MapResponse(vehicle);
+        // The detail screen needs the current defects: one call, no paging.
+        return MapResponse(
+            vehicle,
+            await defectService.GetActiveAsync(vehicleId, cancellationToken));
     }
 
     public async Task<VehicleResponse> GetByQrCodeAsync(
@@ -157,7 +161,9 @@ internal sealed class VehicleService(
         return trimmed?.ToUpperInvariant();
     }
 
-    private static VehicleResponse MapResponse(Vehicle vehicle) =>
+    private static VehicleResponse MapResponse(
+        Vehicle vehicle,
+        IReadOnlyList<VehicleDefectResponse>? activeDefects = null) =>
         new(
             vehicle.Id,
             vehicle.Make,
@@ -168,5 +174,6 @@ internal sealed class VehicleService(
             vehicle.Color,
             vehicle.Description,
             vehicle.Status,
-            vehicle.QrCode);
+            vehicle.QrCode,
+            activeDefects);
 }

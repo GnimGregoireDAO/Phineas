@@ -8,8 +8,9 @@ public sealed record VehicleSearchCriteria(
     VehicleStatus? Status,
     string? SortBy,
     bool Descending,
-    PageRequest Page
-)
+    PageRequest Page,
+    DefectCategory? DefectCategory = null,
+    DefectSeverity? DefectSeverity = null)
 {
     /// <summary>Sort fields accepted by the search endpoint.</summary>
     public static readonly IReadOnlyList<string> AllowedSortFields =

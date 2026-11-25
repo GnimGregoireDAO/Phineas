@@ -21,4 +21,5 @@ public class Vehicle
     public ICollection<Announcement> Announcements { get; set; } = new HashSet<Announcement>();
     public ICollection<Document> Documents { get; set; } = new HashSet<Document>();
     public ICollection<VehicleStatusHistory> StatusHistory { get; set; } = new HashSet<VehicleStatusHistory>();
+    public ICollection<VehicleDefect> Defects { get; set; } = new HashSet<VehicleDefect>();
 }

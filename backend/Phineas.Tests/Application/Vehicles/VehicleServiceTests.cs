@@ -15,9 +15,13 @@ namespace Phineas.Tests.Application.Vehicles;
 public sealed class VehicleServiceTests
 {
     private readonly Mock<IVehicleRepository> repository = new();
+    private readonly Mock<IVehicleDefectService> defectService = new();
 
     private VehicleService CreateService() =>
-        new(repository.Object, new SaveVehicleRequestValidator());
+        new(
+            repository.Object,
+            new SaveVehicleRequestValidator(),
+            defectService.Object);
 
     private static SaveVehicleRequest CreateRequest(
         string? vin = null,

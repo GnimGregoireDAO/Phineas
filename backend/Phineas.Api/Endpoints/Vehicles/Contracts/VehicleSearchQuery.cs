@@ -25,4 +25,13 @@ public sealed record VehicleSearchQuery
 
     /// <summary>Page size, clamped to 100.</summary>
     public int PageSize { get; init; } = 20;
+
+    /// <summary>
+    /// Restrict results to vehicles carrying an active defect of this category.
+    /// Combined with the other filters (logical AND).
+    /// </summary>
+    public DefectCategory? DefectCategory { get; init; }
+
+    /// <summary>Restrict results to vehicles carrying an active defect of this severity.</summary>
+    public DefectSeverity? DefectSeverity { get; init; }
 }

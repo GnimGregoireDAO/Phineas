@@ -125,6 +125,27 @@ internal sealed class VehicleRepository(
             }
         }
 
+        // Filtre sur les défauts : un véhicule correspond s'il porte au moins un
+        // défaut actif de cette catégorie / sévérité. Le texte libre reste
+        // indépendant (ET logique entre les axes).
+        if (criteria.DefectCategory.HasValue)
+        {
+            query = query.Where(vehicle =>
+                dbContext.VehicleDefects.Any(defect =>
+                    defect.VehicleId == vehicle.Id &&
+                    defect.ResolvedAt == null &&
+                    defect.Category == criteria.DefectCategory.Value));
+        }
+
+        if (criteria.DefectSeverity.HasValue)
+        {
+            query = query.Where(vehicle =>
+                dbContext.VehicleDefects.Any(defect =>
+                    defect.VehicleId == vehicle.Id &&
+                    defect.ResolvedAt == null &&
+                    defect.Severity == criteria.DefectSeverity.Value));
+        }
+
         // Tri
         var sortBy = criteria.SortBy?.ToLowerInvariant();
 
@@ -233,6 +254,13 @@ internal sealed class VehicleRepository(
         // Vérifier les annonces
         if (await dbContext.Announcements
                 .AnyAsync(a => a.VehicleId == id, cancellationToken))
+        {
+            return true;
+        }
+
+        // Vérifier les défauts
+        if (await dbContext.VehicleDefects
+                .AnyAsync(d => d.VehicleId == id, cancellationToken))
         {
             return true;
         }

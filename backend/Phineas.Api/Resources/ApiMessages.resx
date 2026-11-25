@@ -28,6 +28,10 @@
   <data name="vehicle.status_change_forbidden.detail" xml:space="preserve"><value>None of your roles is allowed to assign this status.</value></data>
   <data name="vehicle.concurrency_conflict.title" xml:space="preserve"><value>Vehicle conflict</value></data>
   <data name="vehicle.concurrency_conflict.detail" xml:space="preserve"><value>The vehicle was modified by another user while its status was being changed.</value></data>
+  <data name="vehicle.defect_not_found.title" xml:space="preserve"><value>Vehicle defect not found</value></data>
+  <data name="vehicle.defect_not_found.detail" xml:space="preserve"><value>The requested defect does not exist for this vehicle.</value></data>
+  <data name="vehicle.defect_conflict.title" xml:space="preserve"><value>Defect conflict</value></data>
+  <data name="vehicle.defect_conflict.detail" xml:space="preserve"><value>This defect cannot be changed because it is already resolved.</value></data>
   <data name="client.not_found.title" xml:space="preserve"><value>Client not found</value></data>
   <data name="client.not_found.detail" xml:space="preserve"><value>The requested client does not exist.</value></data>
   <data name="client.duplicate_email.title" xml:space="preserve"><value>Client conflict</value></data>
