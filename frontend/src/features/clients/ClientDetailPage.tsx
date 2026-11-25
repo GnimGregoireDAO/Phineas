@@ -9,6 +9,7 @@ import { getClient } from './api'
 import DocumentPanel from '../documents/components/DocumentPanel'
 import ClientBreadcrumbs from './components/ClientBreadcrumbs'
 import { clientMessages } from './messages'
+import { transactionMessages } from '../transactions/messages'
 import './clients.css'
 
 function ClientDetailPage() {
@@ -78,7 +79,13 @@ function ClientDetailPage() {
                 </dl>
             </section>
 
-      <DocumentPanel parentId={profile.id} parentType="client" />
+      <p className="vehicle-heading-action">
+                <Link className="vehicle-create-link" to={`/transactions/new?clientId=${profile.id}`}>
+                    {transactionMessages.sellAction}
+                </Link>
+            </p>
+
+            <DocumentPanel parentId={profile.id} parentType="client" />
 
             <p className="vehicle-back">
                 <Link to="/clients">{clientMessages.backToClients}</Link>

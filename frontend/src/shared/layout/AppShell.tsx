@@ -58,6 +58,12 @@ const navItems: NavItem[] = [
       icon: icon(<path d="M3 5h18v14H3zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3" />),
   },
   {
+    label: 'Transactions',
+    to: '/transactions',
+    roles: ['Director', 'SalesAdvisor'],
+    icon: icon(<path d="M7 7h13l-4-4M17 17H4l4 4" />),
+  },
+  {
     label: 'Utilisateurs',
     to: '/users',
     roles: ['Director'],

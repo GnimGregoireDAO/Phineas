@@ -1,0 +1,84 @@
+.transaction-badge {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.15rem 0.65rem;
+  white-space: nowrap;
+}
+
+.transaction-badge-pending {
+  background: #fff4d6;
+  color: #7a5200;
+}
+
+.transaction-badge-approved,
+.transaction-badge-paid {
+  background: #dcf5e3;
+  color: #1d6b35;
+}
+
+.transaction-badge-rejected {
+  background: #fde2e1;
+  color: #9b1c1c;
+}
+
+.transaction-badge-unpaid {
+  background: #eef0f3;
+  color: #4b5563;
+}
+
+.transaction-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.transaction-panel h2 {
+  margin: 0;
+}
+
+.transaction-kind {
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+}
+
+.transaction-kind legend {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.transaction-kind label {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.transaction-financing {
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem;
+}
+
+.transaction-financing legend {
+  font-weight: 600;
+  padding: 0 0.35rem;
+}
+
+.transaction-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.transaction-reject {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+}

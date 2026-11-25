@@ -11,6 +11,9 @@ import ClientCreatePage from './features/clients/ClientCreatePage'
 import ClientDetailPage from './features/clients/ClientDetailPage'
 import ClientEditPage from './features/clients/ClientEditPage'
 import ClientListPage from './features/clients/ClientListPage'
+import TransactionCreatePage from './features/transactions/TransactionCreatePage'
+import TransactionDetailPage from './features/transactions/TransactionDetailPage'
+import TransactionListPage from './features/transactions/TransactionListPage'
 import VehicleDetailPage from './features/vehicles/VehicleDetailPage'
 import VehicleListPage from './features/vehicles/VehicleListPage'
 import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
@@ -45,6 +48,9 @@ function App() {
                   <Route path="/clients/new" element={<ClientCreatePage />} />
                   <Route path="/clients/:clientId" element={<ClientDetailPage />} />
                   <Route path="/clients/:clientId/edit" element={<ClientEditPage />} />
+                  <Route path="/transactions" element={<TransactionListPage />} />
+                  <Route path="/transactions/new" element={<TransactionCreatePage />} />
+                  <Route path="/transactions/:transactionId" element={<TransactionDetailPage />} />
               </Route>
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />
