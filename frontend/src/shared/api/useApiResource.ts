@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { useCallback, useEffect, useState, type DependencyList } from 'react'
 
 export type ApiResourceState<T> =
@@ -28,7 +29,7 @@ export function useApiResource<T>(
         if (!controller.signal.aborted) {
           setState({
             status: 'error',
-            error: error instanceof Error ? error : new Error('Une erreur inattendue est survenue.'),
+            error: error instanceof Error ? error : new Error(i18n.t('unexpected')),
           })
         }
       })

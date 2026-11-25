@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { useApiClient } from '../../shared/api/useApiClient'
 import type { User } from './types'
@@ -21,12 +22,14 @@ export function useUsers(): UsersState {
   const [assignError, setAssignError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
-  const reload = useCallback(() => setAttempt((current) => current + 1), [])
+  const reload = useCallback(() => {
+    setError(null)
+    setAttempt((current) => current + 1)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
 
-    setError(null)
     client
       .get<User[]>('/users', { signal: controller.signal })
       .then(setUsers)
@@ -36,7 +39,7 @@ export function useUsers(): UsersState {
           setError(
             cause instanceof Error
               ? cause.message
-              : 'Une erreur inattendue est survenue.',
+              : i18n.t('unexpected'),
           )
         }
       })
@@ -60,7 +63,7 @@ export function useUsers(): UsersState {
         setAssignError(
           cause instanceof Error
             ? cause.message
-            : 'Une erreur inattendue est survenue.',
+            : i18n.t('unexpected'),
         )
       } finally {
         setSubmitting(false)

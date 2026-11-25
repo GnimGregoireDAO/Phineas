@@ -1,13 +1,16 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 function ForbiddenPage() {
+  const { t } = useTranslation()
+
   return (
     <main className="dashboard-main">
       <section className="dashboard-error" role="alert">
-        <h1>Accès refusé</h1>
-        <p>Votre rôle ne vous permet pas d’accéder à cette page.</p>
+        <h1>{t('forbidden.title')}</h1>
+        <p>{t('forbidden.message')}</p>
         <Link className="dashboard-retry" to="/dashboard">
-          Retour au tableau de bord
+          {t('forbidden.back')}
         </Link>
       </section>
     </main>

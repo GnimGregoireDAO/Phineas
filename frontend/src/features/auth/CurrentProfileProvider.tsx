@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { useAuth, useUser } from '@clerk/react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../../shared/api/ApiError'
@@ -49,7 +50,7 @@ export function CurrentProfileProvider({ children }: { children: ReactNode }) {
           signal: controller.signal,
         })
         if (!isAppUserProfile(responseBody)) {
-          throw new Error('L’API a retourné un profil utilisateur invalide.')
+          throw new Error(i18n.t('invalidProfile'))
         }
 
         setState({ status: 'ready', profile: responseBody })
@@ -66,7 +67,7 @@ export function CurrentProfileProvider({ children }: { children: ReactNode }) {
           ? error.detail
           : error instanceof Error
             ? error.message
-            : 'Une erreur inattendue est survenue.'
+            : i18n.t('unexpected')
         console.error('Impossible de synchroniser le profil Clerk avec l’API.', error)
         setState({ status: 'failed', message })
       }

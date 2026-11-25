@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string
@@ -20,7 +21,7 @@ export class ApiError extends Error {
 
 // The API answers errors as Problem Details; fall back to a generic message.
 export async function toApiError(response: Response): Promise<ApiError> {
-  let detail = `La requête a échoué (HTTP ${response.status}).`
+  let detail = i18n.t('requestFailed', { status: response.status })
   let title: string | undefined
   let errors: Record<string, string[]> | undefined
 

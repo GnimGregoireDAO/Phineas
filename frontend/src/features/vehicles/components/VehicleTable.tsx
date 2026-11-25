@@ -1,10 +1,11 @@
+import { currentLocale } from '../../../i18n'
 import { Link } from 'react-router-dom'
 import StatusBadge from '../../dashboard/components/StatusBadge'
 import { messages } from '../messages'
 import type { Vehicle } from '../types'
 
 function formatMileage(mileage: number) {
-  return `${mileage.toLocaleString('fr-CA')} ${messages.mileageUnit}`
+  return `${mileage.toLocaleString(currentLocale())} ${messages.mileageUnit}`
 }
 
 // A single table is rendered at all widths; the stylesheet turns the rows into

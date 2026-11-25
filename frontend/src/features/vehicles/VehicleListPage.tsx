@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { Link } from 'react-router-dom'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
@@ -18,7 +19,7 @@ function VehicleListPage() {
 
   return (
     <div className="vehicle-page">
-      <nav aria-label="Fil d’Ariane" className="breadcrumb">
+      <nav aria-label={i18n.t('breadcrumb')} className="breadcrumb">
         <Link to="/dashboard">{messages.breadcrumbHome}</Link>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{messages.breadcrumbInventory}</span>

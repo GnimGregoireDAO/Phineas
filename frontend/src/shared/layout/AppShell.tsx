@@ -1,16 +1,17 @@
 import { UserButton } from '@clerk/react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useCurrentProfile } from '../../features/auth/currentProfile'
+import LanguageSelector from '../../i18n/LanguageSelector'
+import { useApiClient } from '../api/useApiClient'
 import { roleLabels, type RoleName } from '../roles'
-import { useApiClient } from '../../shared/api/useApiClient'
 
 interface NavItem {
-  label: string
+  labelKey: string
   to: string
   roles: RoleName[]
   icon: ReactNode
-  pendingCount?: number
 }
 
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
@@ -31,40 +32,39 @@ const icon = (path: ReactNode) => (
   </svg>
 )
 
-// Clients, documents and transactions links are added by their own features.
 const navItems: NavItem[] = [
   {
-    label: 'Tableau de bord',
+    labelKey: 'nav.dashboard',
     to: '/dashboard',
     roles: allRoles,
     icon: icon(<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z" />),
   },
   {
-    label: 'Inventaire',
+    labelKey: 'nav.inventory',
     to: '/vehicles',
     roles: allRoles,
     icon: icon(<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 13h.01M17 13h.01" />),
   },
   {
-    label: 'Scanner un QR',
+    labelKey: 'nav.scan',
     to: '/scan',
     roles: allRoles,
     icon: icon(<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16" />),
   },
   {
-      label: 'Clients',
-      to: '/clients',
-      roles: ['Director', 'SalesAdvisor'],
-      icon: icon(<path d="M3 5h18v14H3zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3" />),
+    labelKey: 'nav.clients',
+    to: '/clients',
+    roles: ['Director', 'SalesAdvisor'],
+    icon: icon(<path d="M3 5h18v14H3zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.5 16a3.5 3.5 0 0 1 7 0M15 9h3M15 13h3" />),
   },
   {
-    label: 'Transactions',
+    labelKey: 'nav.transactions',
     to: '/transactions',
     roles: ['Director', 'SalesAdvisor'],
     icon: icon(<path d="M7 7h13l-4-4M17 17H4l4 4" />),
   },
   {
-    label: 'Utilisateurs',
+    labelKey: 'nav.users',
     to: '/users',
     roles: ['Director'],
     icon: icon(<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />),
@@ -81,18 +81,17 @@ function initials(name: string) {
 }
 
 function AppShell() {
+  const { t } = useTranslation()
   const { state, hasRole } = useCurrentProfile()
   const client = useApiClient()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
+  const isDirector = hasRole('Director')
   const profile = state.status === 'ready' ? state.profile : null
   const roleText = profile?.roles.map((role) => roleLabels[role] ?? role).join(', ') ?? ''
 
-  // Only a Director can read the user list; the count is skipped otherwise.
-  const [pendingCount, setPendingCount] = useState<number | null>(null)
-
   useEffect(() => {
-    if (!hasRole('Director')) {
-      setPendingCount(null)
+    if (!isDirector) {
       return
     }
 
@@ -106,22 +105,21 @@ function AppShell() {
         }
       })
       .catch(() => {
-        // A failed count must never break the sidebar.
         if (!controller.signal.aborted) {
           setPendingCount(null)
         }
       })
 
     return () => controller.abort()
-  }, [client, hasRole])
+  }, [client, isDirector])
 
   const pendingBadge = (to: string) =>
-    to === '/users' && pendingCount !== null && pendingCount > 0 ? pendingCount : undefined
+    to === '/users' && isDirector && pendingCount !== null && pendingCount > 0 ? pendingCount : undefined
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
-        Aller au contenu
+        {t('skipToContent')}
       </a>
       <aside className="app-sidebar">
         <div className="app-sidebar-top">
@@ -129,7 +127,7 @@ function AppShell() {
             <span className="auth-brand-mark" aria-hidden="true">P</span>
             <span>
               <span className="app-brand-name">Phineas</span>
-              <span className="app-brand-caption">Concession Rive-Nord</span>
+              <span className="app-brand-caption">{t('brandCaption')}</span>
             </span>
           </Link>
           <button
@@ -139,15 +137,15 @@ function AppShell() {
             onClick={() => setMenuOpen((open) => !open)}
             type="button"
           >
-            Menu
+            {t('menu')}
           </button>
         </div>
         <nav
-          aria-label="Navigation principale"
+          aria-label={t('mainNavigation')}
           className={menuOpen ? 'app-nav app-nav-open' : 'app-nav'}
           id="app-nav"
         >
-          <p className="app-nav-group">OPÉRATIONS</p>
+          <p className="app-nav-group">{t('operations')}</p>
           {navItems
             .filter((item) => hasRole(...item.roles))
             .map((item) => (
@@ -158,13 +156,14 @@ function AppShell() {
                 to={item.to}
               >
                 {item.icon}
-                {item.label}
+                {t(item.labelKey)}
                 {pendingBadge(item.to) !== undefined ? (
                   <span className="app-nav-badge">{pendingBadge(item.to)}</span>
                 ) : null}
               </NavLink>
             ))}
         </nav>
+        <LanguageSelector />
         {profile ? (
           <div className="app-user">
             <span aria-hidden="true" className="app-user-avatar">

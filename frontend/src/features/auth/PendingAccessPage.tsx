@@ -1,10 +1,12 @@
 import { SignOutButton, useUser } from '@clerk/react'
+import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
-import { useCurrentProfile } from './currentProfile'
 import ErrorState from '../../shared/ui/ErrorState'
 import LoadingState from '../../shared/ui/LoadingState'
+import { useCurrentProfile } from './currentProfile'
 
 function PendingAccessPage() {
+  const { t } = useTranslation()
   const { isLoaded, user } = useUser()
   const { state, reload } = useCurrentProfile()
 
@@ -13,7 +15,7 @@ function PendingAccessPage() {
   }
 
   if (!isLoaded || state.status === 'syncing') {
-    return <LoadingState message="Chargement de votre session…" />
+    return <LoadingState message={t('sessionLoading')} />
   }
 
   if (state.status === 'failed') {
@@ -31,19 +33,16 @@ function PendingAccessPage() {
   return (
     <main className="dashboard-main">
       <section className="dashboard-welcome" aria-labelledby="pending-title">
-        <span className="dashboard-date">ACCÈS EN ATTENTE</span>
-        <h1 id="pending-title">Bonjour {state.profile.displayName}</h1>
-        <p>
-          Votre compte ({state.profile.email}) est créé, mais aucun rôle ne
-          vous a encore été attribué. Un directeur doit activer votre accès.
-        </p>
+        <span className="dashboard-date">{t('pending.kicker')}</span>
+        <h1 id="pending-title">{t('pending.hello', { name: state.profile.displayName })}</h1>
+        <p>{t('pending.message', { email: state.profile.email })}</p>
         <div className="pending-actions">
           <button className="dashboard-retry" onClick={reload} type="button">
-            Vérifier à nouveau
+            {t('pending.retry')}
           </button>
           <SignOutButton redirectUrl="/login">
             <button className="dashboard-retry" type="button">
-              Se déconnecter
+              {t('pending.signOut')}
             </button>
           </SignOutButton>
         </div>

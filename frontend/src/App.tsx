@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CurrentProfileProvider } from './features/auth/CurrentProfileProvider'
 import DashboardPage from './features/dashboard/DashboardPage'
@@ -24,6 +25,8 @@ import './features/vehicles/vehicles.css'
 import './App.css'
 
 function App() {
+  useTranslation()
+
   return (
     <BrowserRouter>
       <CurrentProfileProvider>

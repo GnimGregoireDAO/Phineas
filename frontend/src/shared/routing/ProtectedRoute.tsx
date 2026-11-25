@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { useUser } from '@clerk/react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useCurrentProfile } from '../../features/auth/currentProfile'
@@ -21,7 +22,7 @@ function ProtectedRoute({ roles }: ProtectedRouteProps) {
   }
 
   if (!isLoaded || state.status === 'syncing') {
-    return <LoadingState message="Chargement de votre session…" />
+    return <LoadingState message={i18n.t('sessionLoading')} />
   }
 
   if (state.status === 'failed') {

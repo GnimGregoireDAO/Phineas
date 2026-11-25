@@ -1,14 +1,31 @@
+import { localized } from '../../i18n'
 import type { VehicleStatus } from './types'
 
-export const statusLabels: Record<VehicleStatus, string> = {
-  InInspection: 'Inspection en cours',
-  Cleaning: 'Nettoyage en cours',
-  Available: 'Prêt à vendre',
-  Reserved: 'Réservé',
-  Sold: 'Vendu',
-}
+export const statusLabels = localized<Record<VehicleStatus, string>>({
+  fr: {
+    InInspection: 'Inspection en cours',
+    Cleaning: 'Nettoyage en cours',
+    Available: 'Prêt à vendre',
+    Reserved: 'Réservé',
+    Sold: 'Vendu',
+  },
+  en: {
+    InInspection: 'Inspection in progress',
+    Cleaning: 'Cleaning in progress',
+    Available: 'Ready for sale',
+    Reserved: 'Reserved',
+    Sold: 'Sold',
+  },
+  es: {
+    InInspection: 'Inspección en curso',
+    Cleaning: 'Limpieza en curso',
+    Available: 'Listo para la venta',
+    Reserved: 'Reservado',
+    Sold: 'Vendido',
+  },
+})
 
-export const messages = {
+const fr = {
   greeting: (name: string) => `Bonjour ${name}`,
   summaryTitle: 'Inventaire par statut',
   recentTitle: 'Activité récente',
@@ -26,4 +43,58 @@ export const messages = {
   connectionReconnecting: 'Mises à jour en direct interrompues – reconnexion…',
   connectionInterrupted: 'Mises à jour en direct interrompues.',
   connectionRetry: 'Recharger maintenant',
+  changed: 'a modifié',
+  to: 'vers',
+  vehicleUnit: (count: number): string => (count > 1 ? 'véhicules' : 'véhicule'),
+  tracked: (count: number) => `${count} véhicule${count > 1 ? 's' : ''} suivi${count > 1 ? 's' : ''}`,
 }
+
+const en: typeof fr = {
+  greeting: (name: string) => `Hello ${name}`,
+  summaryTitle: 'Inventory by status',
+  recentTitle: 'Recent activity',
+  recentCaption: 'Latest status changes',
+  quickActionsTitle: 'Quick actions',
+  loading: 'Loading the dashboard…',
+  errorTitle: 'Unable to load the dashboard',
+  emptyInventoryTitle: 'No vehicles in inventory',
+  emptyInventoryMessage: 'Added vehicles will appear here.',
+  emptyRecentTitle: 'No recent changes',
+  emptyRecentMessage: 'Status changes will appear here.',
+  addVehicle: 'Add a vehicle',
+  scanQr: 'Scan a QR code',
+  viewInventory: 'View inventory',
+  connectionReconnecting: 'Live updates interrupted – reconnecting…',
+  connectionInterrupted: 'Live updates interrupted.',
+  connectionRetry: 'Reload now',
+  changed: 'changed',
+  to: 'to',
+  vehicleUnit: (count: number) => (count === 1 ? 'vehicle' : 'vehicles'),
+  tracked: (count: number) => `${count} vehicle${count === 1 ? '' : 's'} tracked`,
+}
+
+const es: typeof fr = {
+  greeting: (name: string) => `Hola ${name}`,
+  summaryTitle: 'Inventario por estado',
+  recentTitle: 'Actividad reciente',
+  recentCaption: 'Últimos cambios de estado',
+  quickActionsTitle: 'Acciones rápidas',
+  loading: 'Cargando el tablero…',
+  errorTitle: 'No se puede cargar el tablero',
+  emptyInventoryTitle: 'Ningún vehículo en inventario',
+  emptyInventoryMessage: 'Los vehículos agregados aparecerán aquí.',
+  emptyRecentTitle: 'Ningún cambio reciente',
+  emptyRecentMessage: 'Los cambios de estado aparecerán aquí.',
+  addVehicle: 'Agregar un vehículo',
+  scanQr: 'Escanear un código QR',
+  viewInventory: 'Ver el inventario',
+  connectionReconnecting: 'Actualizaciones en vivo interrumpidas – reconectando…',
+  connectionInterrupted: 'Actualizaciones en vivo interrumpidas.',
+  connectionRetry: 'Recargar ahora',
+  changed: 'modificó',
+  to: 'a',
+  vehicleUnit: (count: number) => (count > 1 ? 'vehículos' : 'vehículo'),
+  tracked: (count: number) => `${count} vehículo${count > 1 ? 's' : ''} seguido${count > 1 ? 's' : ''}`,
+}
+
+export const messages = localized({ fr, en, es })

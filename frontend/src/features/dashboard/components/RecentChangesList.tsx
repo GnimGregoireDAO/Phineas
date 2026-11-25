@@ -35,12 +35,12 @@ export default function RecentChangesList({ changes }: { changes: RecentStatusCh
           </span>
           <div className="recent-change-body">
             <p className="recent-change-text">
-              <strong>{change.changedByName}</strong> a modifié{' '}
+              <strong>{change.changedByName}</strong> {messages.changed}{' '}
               <strong>{change.vehicleLabel}</strong>
             </p>
             <p className="recent-change-statuses">
               <StatusBadge status={change.previousStatus} />
-              <span aria-label="vers">→</span>
+              <span aria-label={messages.to}>→</span>
               <StatusBadge status={change.newStatus} />
               <time dateTime={change.changedAt}>{formatRelativeTime(change.changedAt)}</time>
             </p>

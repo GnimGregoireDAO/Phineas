@@ -1,3 +1,4 @@
+import { currentLocale } from '../../i18n'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import StatusBadge from '../dashboard/components/StatusBadge'
@@ -122,7 +123,7 @@ function VehicleDetailPage() {
           <div>
             <dt>{messages.fieldMileage}</dt>
             <dd>
-              {vehicle.mileage.toLocaleString('fr-CA')} {messages.mileageUnit}
+              {vehicle.mileage.toLocaleString(currentLocale())} {messages.mileageUnit}
             </dd>
           </div>
           <div>

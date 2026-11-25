@@ -1,3 +1,4 @@
+import i18n from '../../i18n'
 import { useState } from 'react'
 import type { RoleName } from '../../shared/roles'
 import ErrorState from '../../shared/ui/ErrorState'
@@ -78,7 +79,7 @@ function UsersPage() {
 
   return (
     <div className="vehicle-page">
-      <nav aria-label="Fil d’Ariane" className="breadcrumb">
+      <nav aria-label={i18n.t('breadcrumb')} className="breadcrumb">
         <span>{messages.breadcrumbHome}</span>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{messages.breadcrumbUsers}</span>

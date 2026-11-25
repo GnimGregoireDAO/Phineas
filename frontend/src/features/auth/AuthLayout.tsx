@@ -1,38 +1,42 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import LanguageSelector from '../../i18n/LanguageSelector'
 
 interface AuthLayoutProps {
   children: ReactNode
 }
 
 function AuthLayout({ children }: AuthLayoutProps) {
+  const { t } = useTranslation()
+
   return (
     <div className="auth-page">
       <a className="skip-link" href="#auth-main">
-        Aller au contenu
+        {t('skipToContent')}
       </a>
       <aside className="auth-brand-panel" aria-label="Phineas">
-        <Link className="auth-brand" to="/login" aria-label="Phineas, page de connexion">
+        <Link className="auth-brand" to="/login" aria-label={t('auth.brandHome')}>
           <span className="auth-brand-mark" aria-hidden="true">P</span>
           <span>
             <span className="auth-brand-name">Phineas</span>
-            <span className="auth-brand-caption">Concession Rive-Nord</span>
+            <span className="auth-brand-caption">{t('brandCaption')}</span>
           </span>
         </Link>
 
         <div className="auth-story">
-          <span className="auth-kicker">Espace de travail</span>
-          <h1>Chaque véhicule a sa clé. Chaque dossier, sa place.</h1>
+          <span className="auth-kicker">{t('auth.workspace')}</span>
+          <h1>{t('auth.headline')}</h1>
           <ul className="auth-benefits">
-            <li><span aria-hidden="true">↗</span> Un scan pour localiser un véhicule</li>
-            <li><span aria-hidden="true">✓</span> Des statuts à jour en temps réel</li>
-            <li><span aria-hidden="true">▣</span> Des documents financiers protégés</li>
+            <li><span aria-hidden="true">↗</span> {t('auth.benefitScan')}</li>
+            <li><span aria-hidden="true">✓</span> {t('auth.benefitRealtime')}</li>
+            <li><span aria-hidden="true">▣</span> {t('auth.benefitDocuments')}</li>
           </ul>
         </div>
 
         <p className="auth-brand-footer">
-          Application interne <span aria-hidden="true">·</span> Connexion chiffrée
-          <span aria-hidden="true"> · </span> Conforme à la Loi 25
+          {t('auth.footerInternal')} <span aria-hidden="true">·</span> {t('auth.footerEncrypted')}
+          <span aria-hidden="true"> · </span> {t('auth.footerLaw25')}
         </p>
       </aside>
 
@@ -40,22 +44,16 @@ function AuthLayout({ children }: AuthLayoutProps) {
         <header className="auth-topbar">
           <span className="auth-secure-label">
             <span className="secure-dot" aria-hidden="true" />
-            Connexion sécurisée
+            {t('auth.secure')}
           </span>
-          <div className="auth-languages" aria-label="Langue actuelle : français">
-            <span aria-current="true">FR</span>
-            <span>EN</span>
-            <span>ES</span>
-          </div>
+          <LanguageSelector className="auth-languages" />
         </header>
 
         <section className="auth-card" aria-labelledby="auth-form-title">
           {children}
         </section>
 
-        <footer className="auth-main-footer">
-          Besoin d’aide? Contactez votre directeur ou le soutien technique au poste 204.
-        </footer>
+        <footer className="auth-main-footer">{t('auth.help')}</footer>
       </main>
     </div>
   )

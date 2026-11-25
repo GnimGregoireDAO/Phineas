@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 interface ErrorStateProps {
   message: string
   onRetry: () => void
@@ -5,18 +7,15 @@ interface ErrorStateProps {
   headingLevel?: 'h1' | 'h2'
 }
 
-function ErrorState({
-  message,
-  onRetry,
-  title = 'Impossible de charger votre espace',
-  headingLevel: Heading = 'h1',
-}: ErrorStateProps) {
+function ErrorState({ message, onRetry, title, headingLevel: Heading = 'h1' }: ErrorStateProps) {
+  const { t } = useTranslation()
+
   return (
     <section className="dashboard-error" role="alert">
-      <Heading>{title}</Heading>
+      <Heading>{title ?? t('loadErrorTitle')}</Heading>
       <p>{message}</p>
       <button className="dashboard-retry" onClick={onRetry} type="button">
-        Réessayer
+        {t('retry')}
       </button>
     </section>
   )
