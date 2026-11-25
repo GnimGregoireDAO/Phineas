@@ -20,9 +20,11 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<ImageDocument> ImageDocuments => Set<ImageDocument>();
     public DbSet<VehicleStatusHistory> VehicleStatusHistory => Set<VehicleStatusHistory>();
     public DbSet<VehicleDefect> VehicleDefects => Set<VehicleDefect>();
+    public DbSet<Site> Sites => Set<Site>();
     public DbSet<VehicleMake> VehicleMakes => Set<VehicleMake>();
     public DbSet<VehicleModel> VehicleModels => Set<VehicleModel>();
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
+    public DbSet<VehicleLocationHistory> VehicleLocationHistory => Set<VehicleLocationHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +39,8 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureVehicleStatusHistory(modelBuilder);
         ConfigureVehicleDefects(modelBuilder);
         ConfigureVehicleReferenceData(modelBuilder);
+        ConfigureSites(modelBuilder);
+        ConfigureVehicleLocations(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
     }
 
@@ -333,6 +337,63 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         // Reference lookup by id: the search and the merge reassign on these keys.
         vehicle.HasIndex(entry => entry.MakeId).HasDatabaseName("ix_vehicles_make_id");
         vehicle.HasIndex(entry => entry.ModelId).HasDatabaseName("ix_vehicles_model_id");
+    }
+
+    private static void ConfigureSites(ModelBuilder modelBuilder)
+    {
+        var site = modelBuilder.Entity<Site>();
+        site.ToTable("sites");
+        site.HasKey(entry => entry.Id);
+        site.Property(entry => entry.Code).HasMaxLength(16).IsRequired();
+        site.Property(entry => entry.Name).HasMaxLength(200).IsRequired();
+        // The code appears in call numbers: it must be unique.
+        site.HasIndex(entry => entry.Code).IsUnique().HasDatabaseName("ix_sites_code");
+    }
+
+    private static void ConfigureVehicleLocations(ModelBuilder modelBuilder)
+    {
+        var vehicle = modelBuilder.Entity<Vehicle>();
+
+        vehicle.HasOne(entry => entry.SiteRef)
+            .WithMany()
+            .HasForeignKey(entry => entry.SiteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        vehicle.Property(entry => entry.Zone).HasConversion<string>().HasMaxLength(32);
+        vehicle.Property(entry => entry.Aisle).HasMaxLength(8);
+        vehicle.Property(entry => entry.CallNumber).HasMaxLength(32);
+        vehicle.HasIndex(entry => entry.CallNumber)
+            .IsUnique()
+            .HasFilter("call_number IS NOT NULL")
+            .HasDatabaseName("ix_vehicles_call_number");
+
+        // One occupied spot holds at most one vehicle: the filtered index only
+        // applies when the spot is fully described.
+        vehicle.HasIndex(entry => new { entry.SiteId, entry.Zone, entry.Aisle, entry.Row, entry.Position })
+            .IsUnique()
+            .HasFilter("site_id IS NOT NULL AND aisle IS NOT NULL AND \"row\" IS NOT NULL AND position IS NOT NULL")
+            .HasDatabaseName("ux_vehicles_spot");
+
+        vehicle.HasIndex(entry => new { entry.SiteId, entry.Zone })
+            .HasDatabaseName("ix_vehicles_site_zone");
+
+        var history = modelBuilder.Entity<VehicleLocationHistory>();
+        history.ToTable("vehicle_location_history");
+        history.HasKey(entry => entry.Id);
+        history.Property(entry => entry.NewZone).HasConversion<string>().HasMaxLength(32);
+        history.Property(entry => entry.PreviousZone).HasConversion<string>().HasMaxLength(32);
+        history.Property(entry => entry.NewCallNumber).HasMaxLength(32);
+        history.Property(entry => entry.PreviousCallNumber).HasMaxLength(32);
+        history.HasOne(entry => entry.Vehicle)
+            .WithMany(entry => entry.LocationHistory)
+            .HasForeignKey(entry => entry.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        history.HasOne(entry => entry.ChangedByUser)
+            .WithMany()
+            .HasForeignKey(entry => entry.ChangedById)
+            .OnDelete(DeleteBehavior.Restrict);
+        history.HasIndex(entry => new { entry.VehicleId, entry.ChangedAt })
+            .HasDatabaseName("ix_vehicle_location_history_vehicle_changed_at");
     }
 
     private static void ConfigureDocumentAccessLogs(ModelBuilder modelBuilder)

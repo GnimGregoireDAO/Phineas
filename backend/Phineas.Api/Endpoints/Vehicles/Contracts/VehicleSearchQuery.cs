@@ -34,4 +34,10 @@ public sealed record VehicleSearchQuery
 
     /// <summary>Restrict results to vehicles carrying an active defect of this severity.</summary>
     public DefectSeverity? DefectSeverity { get; init; }
+
+    /// <summary>Restrict results to this dealership.</summary>
+    public Guid? SiteId { get; init; }
+
+    /// <summary>Restrict results to this parking zone.</summary>
+    public ParkingZone? Zone { get; init; }
 }

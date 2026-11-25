@@ -143,6 +143,17 @@ paths:
           description: Restrict to vehicles carrying an active defect of this severity.
           schema:
             $ref: "#/components/schemas/DefectSeverity"
+        - name: siteId
+          in: query
+          description: Restrict to vehicles parked on this dealership.
+          schema:
+            type: string
+            format: uuid
+        - name: zone
+          in: query
+          description: Restrict to vehicles parked in this zone.
+          schema:
+            $ref: "#/components/schemas/ParkingZone"
       responses:
         "200":
           description: Vehicle page
@@ -455,6 +466,80 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /sites:
+    get:
+      tags: [Vehicles]
+      summary: Lister les concessions
+      responses:
+        "200":
+          description: Concessions actives
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /vehicles/{vehicleId}/location:
+    put:
+      tags: [Vehicles]
+      summary: Garer un véhicule
+      description: >
+        Écrit le déplacement dans l'historique et refuse un emplacement déjà
+        occupé. Le call number est généré.
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVehicleLocationRequest"
+      responses:
+        "200":
+          description: Véhicule garé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: L'emplacement est déjà occupé par un autre véhicule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/{vehicleId}/location-history:
+    get:
+      tags: [Vehicles]
+      summary: Historique des déplacements d'un véhicule
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Historique paginé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleLocationHistoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -1409,6 +1494,31 @@ components:
               description: Défauts non résolus du véhicule, triés par sévérité décroissante.
               items:
                 $ref: "#/components/schemas/VehicleDefect"
+            siteId:
+              type: string
+              format: uuid
+              nullable: true
+            zone:
+              allOf:
+                - $ref: "#/components/schemas/ParkingZone"
+              nullable: true
+            aisle:
+              type: string
+              nullable: true
+            row:
+              type: integer
+              nullable: true
+            position:
+              type: integer
+              nullable: true
+            callNumber:
+              type: string
+              description: Libellé lisible de l'emplacement, accepté par le scan manuel.
+              nullable: true
+            locatedAt:
+              type: string
+              format: date-time
+              nullable: true
     VehicleInput:
       type: object
       required: [make, model, year, mileage]
@@ -1503,6 +1613,76 @@ components:
           nullable: true
         isActive:
           type: boolean
+    ParkingZone:
+      type: string
+      enum: [Showroom, FrontLot, BackLot, Workshop, Wash, Delivery, Customer]
+    Site:
+      type: object
+      required: [id, code, name, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 16
+        name:
+          type: string
+        isActive:
+          type: boolean
+    UpdateVehicleLocationRequest:
+      type: object
+      required: [zone]
+      description: >
+        Aisle, row and position must be provided together; the call number is
+        generated from them (« MTL-WS-B03-12 »).
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        zone:
+          $ref: "#/components/schemas/ParkingZone"
+        aisle:
+          type: string
+          maxLength: 8
+        row:
+          type: integer
+          minimum: 1
+          maximum: 99
+        position:
+          type: integer
+          minimum: 1
+          maximum: 99
+    VehicleLocationHistory:
+      type: object
+      required: [id, vehicleId, newZone, changedAt, changedById]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        previousZone:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ParkingZone"
+        newZone:
+          $ref: "#/components/schemas/ParkingZone"
+        previousCallNumber:
+          type: string
+          nullable: true
+        newCallNumber:
+          type: string
+          nullable: true
+        changedById:
+          type: string
+          format: uuid
+        changedByName:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
     ReferenceSource:
       type: string
       enum: [System, User]
@@ -2145,6 +2325,16 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/VehicleStatusHistory"
+    VehicleLocationHistoryPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleLocationHistory"
     VehicleMakePage:
       allOf:
         - $ref: "#/components/schemas/PageMetadata"

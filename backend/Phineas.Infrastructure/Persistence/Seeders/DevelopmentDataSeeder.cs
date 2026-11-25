@@ -16,6 +16,9 @@ internal sealed class DevelopmentDataSeeder(
 {
     private const long SeedLockId = 784205319;
 
+    // Same fixed id as the migration that creates the default dealership.
+    private static readonly Guid DefaultSiteId = Guid.Parse("3f2b8a10-9c4d-4e6f-8a2b-1d5c7e9f0a11");
+
     private const int DevelopmentVehicleCount = 100;
 
     private static readonly Guid FirstVehicleId = Guid.Parse("cf835658-654c-4bfb-904b-22a2c4b85231");
@@ -86,6 +89,7 @@ internal sealed class DevelopmentDataSeeder(
         await SeedClientFixturesAsync(ownerUserId, cancellationToken);
         await SeedFleetAsync(ownerUserId, cancellationToken);
         await ReconcileReferenceDataAsync(cancellationToken);
+        await ReconcileSitesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
     }
@@ -160,6 +164,41 @@ internal sealed class DevelopmentDataSeeder(
         {
             model.UsedCount = await dbContext.Vehicles
                 .CountAsync(vehicle => vehicle.ModelId == model.Id, cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Guarantees the default dealership exists and that every vehicle belongs to a
+    /// site: the location workflow cannot start from an orphan row.
+    /// </summary>
+    private async Task ReconcileSitesAsync(CancellationToken cancellationToken)
+    {
+        var site = await dbContext.Sites.FirstOrDefaultAsync(
+            entry => entry.Id == DefaultSiteId,
+            cancellationToken);
+
+        if (site is null)
+        {
+            site = new Site
+            {
+                Id = DefaultSiteId,
+                Code = "MTL",
+                Name = "Montréal - Principal",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            dbContext.Add(site);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        foreach (var vehicle in await dbContext.Vehicles
+                     .Where(entry => entry.SiteId == null)
+                     .ToListAsync(cancellationToken))
+        {
+            vehicle.SiteId = site.Id;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

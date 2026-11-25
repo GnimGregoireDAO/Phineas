@@ -341,6 +341,43 @@ namespace Phineas.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.Site", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sites");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_sites_code");
+
+                    b.ToTable("sites", (string)null);
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -414,6 +451,16 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Aisle")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("aisle");
+
+                    b.Property<string>("CallNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("call_number");
+
                     b.Property<string>("Color")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -423,6 +470,10 @@ namespace Phineas.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
+
+                    b.Property<DateTime?>("LocatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("located_at");
 
                     b.Property<string>("Make")
                         .IsRequired()
@@ -448,11 +499,23 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("model_id");
 
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
                     b.Property<string>("QrCode")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("qr_code");
+
+                    b.Property<int?>("Row")
+                        .HasColumnType("integer")
+                        .HasColumnName("row");
+
+                    b.Property<Guid?>("SiteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("site_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -469,6 +532,11 @@ namespace Phineas.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("year");
 
+                    b.Property<string>("Zone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("zone");
+
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -477,6 +545,11 @@ namespace Phineas.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_vehicles");
+
+                    b.HasIndex("CallNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_vehicles_call_number")
+                        .HasFilter("call_number IS NOT NULL");
 
                     b.HasIndex("MakeId")
                         .HasDatabaseName("ix_vehicles_make_id");
@@ -495,6 +568,14 @@ namespace Phineas.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_vehicles_vin")
                         .HasFilter("vin IS NOT NULL");
+
+                    b.HasIndex("SiteId", "Zone")
+                        .HasDatabaseName("ix_vehicles_site_zone");
+
+                    b.HasIndex("SiteId", "Zone", "Aisle", "Row", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("ux_vehicles_spot")
+                        .HasFilter("site_id IS NOT NULL AND aisle IS NOT NULL AND \"row\" IS NOT NULL AND position IS NOT NULL");
 
                     b.ToTable("vehicles", null, t =>
                         {
@@ -567,6 +648,58 @@ namespace Phineas.Infrastructure.Migrations
                         .HasDatabaseName("ix_vehicle_defects_vehicle_resolved_at");
 
                     b.ToTable("vehicle_defects", (string)null);
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleLocationHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<Guid>("ChangedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by_id");
+
+                    b.Property<string>("NewCallNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("new_call_number");
+
+                    b.Property<string>("NewZone")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("new_zone");
+
+                    b.Property<string>("PreviousCallNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("previous_call_number");
+
+                    b.Property<string>("PreviousZone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("previous_zone");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_location_history");
+
+                    b.HasIndex("ChangedById")
+                        .HasDatabaseName("ix_vehicle_location_history_changed_by_id");
+
+                    b.HasIndex("VehicleId", "ChangedAt")
+                        .HasDatabaseName("ix_vehicle_location_history_vehicle_changed_at");
+
+                    b.ToTable("vehicle_location_history", (string)null);
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleMake", b =>
@@ -966,9 +1099,17 @@ namespace Phineas.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_vehicles_vehicle_models_model_id");
 
+                    b.HasOne("Phineas.Domain.Entities.Site", "SiteRef")
+                        .WithMany()
+                        .HasForeignKey("SiteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicles_sites_site_id");
+
                     b.Navigation("MakeRef");
 
                     b.Navigation("ModelRef");
+
+                    b.Navigation("SiteRef");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleDefect", b =>
@@ -996,6 +1137,27 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("ReportedByUser");
 
                     b.Navigation("ResolvedByUser");
+
+                    b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleLocationHistory", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_location_history_app_users_changed_by_id");
+
+                    b.HasOne("Phineas.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany("LocationHistory")
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_location_history_vehicles_vehicle_id");
+
+                    b.Navigation("ChangedByUser");
 
                     b.Navigation("Vehicle");
                 });
@@ -1127,6 +1289,8 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("Defects");
 
                     b.Navigation("Documents");
+
+                    b.Navigation("LocationHistory");
 
                     b.Navigation("StatusHistory");
 

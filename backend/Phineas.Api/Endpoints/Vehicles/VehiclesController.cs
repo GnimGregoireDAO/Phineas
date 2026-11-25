@@ -160,7 +160,9 @@ public sealed class VehiclesController : ControllerBase
             query.Descending,
             new PageRequest(query.Page, query.PageSize),
             query.DefectCategory,
-            query.DefectSeverity);
+            query.DefectSeverity,
+            query.SiteId,
+            query.Zone);
 
     private static SaveVehicleRequest ToApplication(VehicleInputRequest request) =>
         new(

@@ -14,6 +14,10 @@ public interface IVehicleRepository
         string qrCode,
         CancellationToken cancellationToken);
 
+    Task<Vehicle?> GetByCallNumberAsync(
+        string callNumber,
+        CancellationToken cancellationToken);
+
     Task<PagedResult<Vehicle>> SearchAsync(
         VehicleSearchCriteria criteria,
         CancellationToken cancellationToken);
