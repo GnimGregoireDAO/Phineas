@@ -38,6 +38,7 @@ public sealed class DevelopmentDataSeederTests : IAsyncLifetime
         await new DevelopmentDataSeeder(context, Environment()).SeedAsync(owner, CancellationToken.None);
 
         (await context.Vehicles.CountAsync()).Should().Be(102);
+        (await context.VehicleStatusHistory.CountAsync()).Should().Be(101);
     }
 
     [PostgresFact]
