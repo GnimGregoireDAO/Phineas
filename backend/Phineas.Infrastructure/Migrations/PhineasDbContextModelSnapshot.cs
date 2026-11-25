@@ -652,6 +652,49 @@ namespace Phineas.Infrastructure.Migrations
                     b.ToTable("vehicle_defects", (string)null);
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleDescriptionTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_hash");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_description_translations");
+
+                    b.HasIndex("VehicleId", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
+
+                    b.ToTable("vehicle_description_translations", (string)null);
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleLocationHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1150,6 +1193,18 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("ReportedByUser");
 
                     b.Navigation("ResolvedByUser");
+
+                    b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleDescriptionTranslation", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_description_translations_vehicles_vehicle_id");
 
                     b.Navigation("Vehicle");
                 });

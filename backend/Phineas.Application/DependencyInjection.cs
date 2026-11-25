@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<ITransactionDecisionService, TransactionDecisionService>();
+        services.AddScoped<Phineas.Application.Vehicles.Interfaces.IVehicleDescriptionService, Phineas.Application.Vehicles.Services.VehicleDescriptionService>();
         services.AddScoped<IValidator<RejectTransactionRequest>, RejectTransactionRequestValidator>();
         services.AddScoped<IValidator<CreateTransactionRequest>, CreateTransactionRequestValidator>();
         services.AddScoped<IListingService, ListingService>();

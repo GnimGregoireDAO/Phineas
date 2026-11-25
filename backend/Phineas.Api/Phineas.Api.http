@@ -344,3 +344,8 @@ Content-Type: application/json
 {
   "reason": "Dossier de financement incomplet"
 }
+
+###
+### Get the vehicle description in a language (translated once by the AI provider, then cached)
+GET {{Phineas.Api_HostAddress}}/api/v1/vehicles/{{VehicleId}}/description?language=en
+Authorization: Bearer {{ClerkSessionToken}}

@@ -39,6 +39,18 @@ public static class ListingGeneratorRegistration
             }
         });
 
+        services.AddHttpClient<Phineas.Application.Vehicles.Interfaces.IDescriptionTranslator, HttpDescriptionTranslator>((provider, client) =>
+        {
+            var options = provider.GetRequiredService<IOptions<ListingGeneratorOptions>>().Value;
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+
+            if (options.Enabled)
+            {
+                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+            }
+        });
+
         return services;
     }
 }
