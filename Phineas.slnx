@@ -1,1 +1,7 @@
-backend/Phineas.slnx
+<Solution>
+  <Project Path="Phineas.Api/Phineas.Api.csproj" />
+  <Project Path="Phineas.Application/Phineas.Application.csproj" />
+  <Project Path="Phineas.Domain/Phineas.Domain.csproj" />
+  <Project Path="Phineas.Infrastructure/Phineas.Infrastructure.csproj" />
+  <Project Path="Phineas.Tests/Phineas.Tests.csproj" />
+</Solution>
