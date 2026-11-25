@@ -14,7 +14,8 @@ namespace Phineas.Application.Vehicles.Services;
 internal sealed class VehicleService(
     IVehicleRepository repository,
     IValidator<SaveVehicleRequest> validator,
-    IVehicleDefectService defectService) : IVehicleService
+    IVehicleDefectService defectService,
+    IVehicleReferenceService referenceService) : IVehicleService
 {
     public async Task<PagedResult<VehicleResponse>> SearchAsync(
         VehicleSearchCriteria criteria,
@@ -67,6 +68,7 @@ internal sealed class VehicleService(
 
     public async Task<VehicleResponse> CreateAsync(
         SaveVehicleRequest request,
+        Guid actorUserId,
         CancellationToken cancellationToken)
     {
         await validator.ValidateOrThrowAsync(request, cancellationToken);
@@ -79,10 +81,20 @@ internal sealed class VehicleService(
             throw new DuplicateVinException("A vehicle with this VIN already exists.");
         }
 
+        // Free-text entry resolves onto the controlled vocabulary: « HONDA » becomes
+        // the existing « Honda » entry instead of a second row.
+        var reference = await referenceService.ResolveOrCreateAsync(
+            request.Make,
+            request.Model,
+            actorUserId,
+            cancellationToken);
+
         var vehicle = new Vehicle
         {
-            Make = NormalizeRequired(request.Make),
-            Model = NormalizeRequired(request.Model),
+            Make = reference.CanonicalMake,
+            Model = reference.CanonicalModel,
+            MakeId = reference.MakeId,
+            ModelId = reference.ModelId,
             Year = request.Year,
             Mileage = request.Mileage,
             Vin = vin,
@@ -100,6 +112,7 @@ internal sealed class VehicleService(
     public async Task<VehicleResponse> UpdateAsync(
         Guid vehicleId,
         SaveVehicleRequest request,
+        Guid actorUserId,
         CancellationToken cancellationToken)
     {
         var vehicle = await repository.GetByIdAsync(vehicleId, cancellationToken)
@@ -115,8 +128,19 @@ internal sealed class VehicleService(
             throw new DuplicateVinException("A vehicle with this VIN already exists.");
         }
 
-        vehicle.Make = NormalizeRequired(request.Make);
-        vehicle.Model = NormalizeRequired(request.Model);
+        var previousMakeId = vehicle.MakeId;
+        var previousModelId = vehicle.ModelId;
+
+        var reference = await referenceService.ResolveOrCreateAsync(
+            request.Make,
+            request.Model,
+            actorUserId,
+            cancellationToken);
+
+        vehicle.Make = reference.CanonicalMake;
+        vehicle.Model = reference.CanonicalModel;
+        vehicle.MakeId = reference.MakeId;
+        vehicle.ModelId = reference.ModelId;
         vehicle.Year = request.Year;
         vehicle.Mileage = request.Mileage;
         vehicle.Vin = vin;
@@ -124,6 +148,16 @@ internal sealed class VehicleService(
         vehicle.Description = NormalizeOptional(request.Description);
 
         await repository.UpdateAsync(vehicle, cancellationToken);
+
+        if (previousMakeId != reference.MakeId || previousModelId != reference.ModelId)
+        {
+            // The old reference loses a user; the new one already counted this
+            // vehicle during resolution.
+            await referenceService.MarkUnusedAsync(
+                previousMakeId,
+                previousModelId,
+                cancellationToken);
+        }
 
         return MapResponse(vehicle);
     }
@@ -144,8 +178,6 @@ internal sealed class VehicleService(
 
     private static string GenerateQrCode() =>
         Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-
-    private static string NormalizeRequired(string value) => value.Trim();
 
     private static string? NormalizeOptional(string? value)
     {
@@ -175,5 +207,7 @@ internal sealed class VehicleService(
             vehicle.Description,
             vehicle.Status,
             vehicle.QrCode,
+            vehicle.MakeId,
+            vehicle.ModelId,
             activeDefects);
 }

@@ -81,7 +81,15 @@ public sealed class VehiclesController : ControllerBase
         VehicleInputRequest request,
         CancellationToken cancellationToken)
     {
-        var created = await vehicleService.CreateAsync(ToApplication(request), cancellationToken);
+        if (!User.TryGetAppUserId(out var createActor))
+        {
+            return InvalidToken();
+        }
+
+        var created = await vehicleService.CreateAsync(
+            ToApplication(request),
+            createActor,
+            cancellationToken);
 
         return CreatedAtAction(
             nameof(GetVehicle),
@@ -104,9 +112,15 @@ public sealed class VehiclesController : ControllerBase
         VehicleInputRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetAppUserId(out var updateActor))
+        {
+            return InvalidToken();
+        }
+
         var updated = await vehicleService.UpdateAsync(
             vehicleId,
             ToApplication(request),
+            updateActor,
             cancellationToken);
 
         return Ok(updated);
@@ -129,6 +143,14 @@ public sealed class VehiclesController : ControllerBase
 
         return NoContent();
     }
+
+    private static UnauthorizedObjectResult InvalidToken() =>
+        new(new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Invalid authentication token",
+            Detail = "The token does not contain a valid local user identifier."
+        });
 
     private static VehicleSearchCriteria ToCriteria(VehicleSearchQuery query) =>
         new(

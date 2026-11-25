@@ -134,7 +134,7 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
         await dbContext.Database.ExecuteSqlRawAsync(
             "TRUNCATE app_user_roles, app_users, clients, transactions, documents, " +
             "announcements, installments, vehicle_status_history, vehicle_defects, " +
-            "vehicles, document_access_logs CASCADE;");
+            "vehicles, vehicle_models, vehicle_makes, document_access_logs CASCADE;");
     }
 
     public PhineasDbContext CreateDbContext() =>

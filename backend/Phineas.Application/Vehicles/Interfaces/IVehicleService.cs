@@ -19,11 +19,13 @@ public interface IVehicleService
 
     Task<VehicleResponse> CreateAsync(
         SaveVehicleRequest request,
+        Guid actorUserId,
         CancellationToken cancellationToken);
 
     Task<VehicleResponse> UpdateAsync(
         Guid vehicleId,
         SaveVehicleRequest request,
+        Guid actorUserId,
         CancellationToken cancellationToken);
 
     Task DeleteAsync(

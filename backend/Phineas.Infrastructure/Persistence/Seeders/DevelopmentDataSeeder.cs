@@ -6,6 +6,7 @@ using Npgsql;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Domain.Entities;
 using Phineas.Domain.Enums;
+using Phineas.Domain.Rules;
 
 namespace Phineas.Infrastructure.Persistence.Seeders;
 
@@ -84,8 +85,84 @@ internal sealed class DevelopmentDataSeeder(
         await SeedShowcaseVehiclesAsync(cancellationToken);
         await SeedClientFixturesAsync(ownerUserId, cancellationToken);
         await SeedFleetAsync(ownerUserId, cancellationToken);
+        await ReconcileReferenceDataAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Every seeded vehicle is attached to the reference vocabulary, and the usage
+    /// counters reflect reality. Runs last so a partial repair also gets fixed.
+    /// </summary>
+    private async Task ReconcileReferenceDataAsync(CancellationToken cancellationToken)
+    {
+        var unassigned = await dbContext.Vehicles
+            .Where(vehicle => vehicle.MakeId == null || vehicle.ModelId == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var vehicle in unassigned)
+        {
+            var makeKey = ReferenceNameRules.NormalizeKey(vehicle.Make);
+            var make = await dbContext.VehicleMakes.FirstOrDefaultAsync(
+                entry => entry.NormalizedName == makeKey,
+                cancellationToken);
+
+            if (make is null)
+            {
+                make = new VehicleMake
+                {
+                    Name = ReferenceNameRules.Normalize(vehicle.Make),
+                    NormalizedName = makeKey,
+                    Source = ReferenceSource.System,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                dbContext.Add(make);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            var modelKey = ReferenceNameRules.NormalizeKey(vehicle.Model);
+            var model = await dbContext.VehicleModels.FirstOrDefaultAsync(
+                entry => entry.MakeId == make.Id && entry.NormalizedName == modelKey,
+                cancellationToken);
+
+            if (model is null)
+            {
+                model = new VehicleModel
+                {
+                    MakeId = make.Id,
+                    Name = ReferenceNameRules.Normalize(vehicle.Model),
+                    NormalizedName = modelKey,
+                    Source = ReferenceSource.System,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                dbContext.Add(model);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            // The canonical label comes from the reference, not from the fixture.
+            vehicle.Make = make.Name;
+            vehicle.Model = model.Name;
+            vehicle.MakeId = make.Id;
+            vehicle.ModelId = model.Id;
+        }
+
+        var makes = await dbContext.VehicleMakes.ToListAsync(cancellationToken);
+        foreach (var make in makes)
+        {
+            make.UsedCount = await dbContext.Vehicles
+                .CountAsync(vehicle => vehicle.MakeId == make.Id, cancellationToken);
+        }
+
+        var models = await dbContext.VehicleModels.ToListAsync(cancellationToken);
+        foreach (var model in models)
+        {
+            model.UsedCount = await dbContext.Vehicles
+                .CountAsync(vehicle => vehicle.ModelId == model.Id, cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task SeedShowcaseVehiclesAsync(CancellationToken cancellationToken)

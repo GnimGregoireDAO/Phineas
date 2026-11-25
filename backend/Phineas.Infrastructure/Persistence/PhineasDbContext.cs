@@ -20,6 +20,8 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<ImageDocument> ImageDocuments => Set<ImageDocument>();
     public DbSet<VehicleStatusHistory> VehicleStatusHistory => Set<VehicleStatusHistory>();
     public DbSet<VehicleDefect> VehicleDefects => Set<VehicleDefect>();
+    public DbSet<VehicleMake> VehicleMakes => Set<VehicleMake>();
+    public DbSet<VehicleModel> VehicleModels => Set<VehicleModel>();
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -34,6 +36,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureDocuments(modelBuilder);
         ConfigureVehicleStatusHistory(modelBuilder);
         ConfigureVehicleDefects(modelBuilder);
+        ConfigureVehicleReferenceData(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
     }
 
@@ -288,6 +291,48 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .HasDatabaseName("ix_vehicle_defects_category");
         entity.HasIndex(defect => defect.Severity)
             .HasDatabaseName("ix_vehicle_defects_severity");
+    }
+
+    private static void ConfigureVehicleReferenceData(ModelBuilder modelBuilder)
+    {
+        var make = modelBuilder.Entity<VehicleMake>();
+        make.ToTable("vehicle_makes");
+        make.HasKey(entry => entry.Id);
+        make.Property(entry => entry.Name).HasMaxLength(100).IsRequired();
+        make.Property(entry => entry.NormalizedName).HasMaxLength(200).IsRequired();
+        make.Property(entry => entry.Source).HasConversion<string>().HasMaxLength(32);
+        // Uniqueness is on the comparison key, so « honda » and « HONDA » collide.
+        make.HasIndex(entry => entry.NormalizedName)
+            .IsUnique()
+            .HasDatabaseName("ix_vehicle_makes_normalized_name");
+        make.HasIndex(entry => entry.IsActive).HasDatabaseName("ix_vehicle_makes_is_active");
+
+        var model = modelBuilder.Entity<VehicleModel>();
+        model.ToTable("vehicle_models");
+        model.HasKey(entry => entry.Id);
+        model.Property(entry => entry.Name).HasMaxLength(100).IsRequired();
+        model.Property(entry => entry.NormalizedName).HasMaxLength(200).IsRequired();
+        model.Property(entry => entry.Source).HasConversion<string>().HasMaxLength(32);
+        model.HasIndex(entry => new { entry.MakeId, entry.NormalizedName })
+            .IsUnique()
+            .HasDatabaseName("ix_vehicle_models_make_normalized_name");
+        model.HasOne(entry => entry.Make)
+            .WithMany(entry => entry.Models)
+            .HasForeignKey(entry => entry.MakeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var vehicle = modelBuilder.Entity<Vehicle>();
+        vehicle.HasOne(entry => entry.MakeRef)
+            .WithMany()
+            .HasForeignKey(entry => entry.MakeId)
+            .OnDelete(DeleteBehavior.Restrict);
+        vehicle.HasOne(entry => entry.ModelRef)
+            .WithMany()
+            .HasForeignKey(entry => entry.ModelId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // Reference lookup by id: the search and the merge reassign on these keys.
+        vehicle.HasIndex(entry => entry.MakeId).HasDatabaseName("ix_vehicles_make_id");
+        vehicle.HasIndex(entry => entry.ModelId).HasDatabaseName("ix_vehicles_model_id");
     }
 
     private static void ConfigureDocumentAccessLogs(ModelBuilder modelBuilder)
