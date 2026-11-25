@@ -6,6 +6,7 @@
 @AnnouncementId = {{ANNOUNCEMENT_ID}}
 @DocumentId = {{DOCUMENT_ID}}
 @ClientId = {{CLIENT_ID}}
+@TransactionId = {{TRANSACTION_ID}}
 
 ### Get the authenticated local profile
 GET {{Phineas.Api_HostAddress}}/api/v1/auth/me
@@ -281,3 +282,65 @@ Authorization: Bearer {{ClerkSessionToken}}
 POST {{Phineas.Api_HostAddress}}/api/v1/announcements/{{AnnouncementId}}/archive
 Accept: application/json
 Authorization: Bearer {{ClerkSessionToken}}
+
+###
+### List transactions (Director, SalesAdvisor)
+GET {{Phineas.Api_HostAddress}}/api/v1/transactions?page=1&pageSize=20&status=Pending
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+### Get a transaction
+GET {{Phineas.Api_HostAddress}}/api/v1/transactions/{{TransactionId}}
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+### Create a direct sale (paid by card through Stripe)
+POST {{Phineas.Api_HostAddress}}/api/v1/transactions
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "clientId": "{{ClientId}}",
+  "vehicleId": "{{VehicleId}}",
+  "kind": "Direct",
+  "amount": 25000.00
+}
+
+###
+### Create a financing transaction
+POST {{Phineas.Api_HostAddress}}/api/v1/transactions
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "clientId": "{{ClientId}}",
+  "vehicleId": "{{VehicleId}}",
+  "kind": "Financing",
+  "amount": 30000.00,
+  "financing": {
+    "downPayment": 5000.00,
+    "termMonths": 60,
+    "interestRate": 6.99,
+    "lender": "Banque Exemple"
+  }
+}
+
+###
+### Start the Stripe card payment of a direct sale (503 while Stripe is disabled)
+POST {{Phineas.Api_HostAddress}}/api/v1/transactions/{{TransactionId}}/payment-session
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+### Approve a pending transaction (Director only)
+POST {{Phineas.Api_HostAddress}}/api/v1/transactions/{{TransactionId}}/approve
+Authorization: Bearer {{ClerkSessionToken}}
+
+###
+### Reject a pending transaction (Director only)
+POST {{Phineas.Api_HostAddress}}/api/v1/transactions/{{TransactionId}}/reject
+Authorization: Bearer {{ClerkSessionToken}}
+Content-Type: application/json
+
+{
+  "reason": "Dossier de financement incomplet"
+}
