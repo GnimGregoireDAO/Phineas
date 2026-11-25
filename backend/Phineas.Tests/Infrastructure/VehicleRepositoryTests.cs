@@ -46,7 +46,7 @@ public sealed class VehicleRepositoryTests(
         // on repart d'une base vide pour ne pas dependre de l'ordre des tests.
         await context.Database.ExecuteSqlRawAsync(
             "TRUNCATE transactions, documents, announcements, " +
-            "vehicle_status_history, vehicles CASCADE;");
+            "vehicle_status_history, vehicle_defects, vehicles CASCADE;");
 
         return context;
     }

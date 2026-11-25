@@ -136,7 +136,9 @@ public sealed class VehiclesController : ControllerBase
             query.Status,
             query.SortBy,
             query.Descending,
-            new PageRequest(query.Page, query.PageSize));
+            new PageRequest(query.Page, query.PageSize),
+            query.DefectCategory,
+            query.DefectSeverity);
 
     private static SaveVehicleRequest ToApplication(VehicleInputRequest request) =>
         new(

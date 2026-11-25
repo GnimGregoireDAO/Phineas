@@ -490,6 +490,71 @@ namespace Phineas.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleDefect", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
+                    b.Property<Guid>("ReportedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_by_id");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_id");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("severity");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("vehicle_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_defects");
+
+                    b.HasIndex("Category")
+                        .HasDatabaseName("ix_vehicle_defects_category");
+
+                    b.HasIndex("ReportedById")
+                        .HasDatabaseName("ix_vehicle_defects_reported_by_id");
+
+                    b.HasIndex("ResolvedById")
+                        .HasDatabaseName("ix_vehicle_defects_resolved_by_id");
+
+                    b.HasIndex("Severity")
+                        .HasDatabaseName("ix_vehicle_defects_severity");
+
+                    b.HasIndex("VehicleId", "ResolvedAt")
+                        .HasDatabaseName("ix_vehicle_defects_vehicle_resolved_at");
+
+                    b.ToTable("vehicle_defects", (string)null);
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleStatusHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -764,6 +829,35 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("Vehicle");
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleDefect", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "ReportedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_defects_app_users_reported_by_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "ResolvedByUser")
+                        .WithMany()
+                        .HasForeignKey("ResolvedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_vehicle_defects_app_users_resolved_by_id");
+
+                    b.HasOne("Phineas.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany("Defects")
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_defects_vehicles_vehicle_id");
+
+                    b.Navigation("ReportedByUser");
+
+                    b.Navigation("ResolvedByUser");
+
+                    b.Navigation("Vehicle");
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.VehicleStatusHistory", b =>
                 {
                     b.HasOne("Phineas.Domain.Entities.AppUser", "ChangedByUser")
@@ -875,6 +969,8 @@ namespace Phineas.Infrastructure.Migrations
             modelBuilder.Entity("Phineas.Domain.Entities.Vehicle", b =>
                 {
                     b.Navigation("Announcements");
+
+                    b.Navigation("Defects");
 
                     b.Navigation("Documents");
 

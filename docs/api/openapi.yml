@@ -131,6 +131,18 @@ paths:
           description: Sort descending when true.
           schema:
             type: boolean
+        - name: defectCategory
+          in: query
+          description: >
+            Restrict to vehicles carrying an ACTIVE defect of this category.
+            Combined with search, status and defectSeverity (logical AND).
+          schema:
+            $ref: "#/components/schemas/DefectCategory"
+        - name: defectSeverity
+          in: query
+          description: Restrict to vehicles carrying an active defect of this severity.
+          schema:
+            $ref: "#/components/schemas/DefectSeverity"
       responses:
         "200":
           description: Vehicle page
@@ -298,6 +310,137 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           description: Transition interdite, statut déjà en place ou véhicule modifié entre-temps.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/{vehicleId}/defects:
+    get:
+      tags: [Vehicles]
+      summary: Lister les défauts d'un véhicule
+      description: >
+        Les défauts actifs d'abord, puis les plus récents. Un défaut résolu reste
+        daté et lisible : il n'est jamais supprimé.
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/DefectCategory"
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/DefectSeverity"
+        - name: status
+          in: query
+          description: Active (défaut), Resolved ou All (défaut).
+          schema:
+            $ref: "#/components/schemas/DefectHistoryStatus"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Défauts paginés
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefectPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Vehicles]
+      summary: Signaler un défaut sur un véhicule
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDefectInput"
+      responses:
+        "201":
+          description: Défaut créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vehicles/{vehicleId}/defects/{defectId}:
+    put:
+      tags: [Vehicles]
+      summary: Modifier un défaut non résolu
+      description: "Un défaut résolu ne peut plus être modifié : son historique reste intact."
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/DefectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDefectInput"
+      responses:
+        "200":
+          description: Défaut mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Le défaut est déjà résolu.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/{vehicleId}/defects/{defectId}/resolve:
+    post:
+      tags: [Vehicles]
+      summary: Résoudre un défaut
+      description: Consigne qui a résolu le défaut et quand. Le défaut reste lisible dans l'historique.
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/DefectId"
+      responses:
+        "200":
+          description: Défaut résolu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Le défaut était déjà résolu.
           content:
             application/json:
               schema:
@@ -974,6 +1117,13 @@ components:
       schema:
         type: string
         format: uuid
+    DefectId:
+      name: defectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     ClientId:
       name: clientId
       in: path
@@ -1111,6 +1261,11 @@ components:
               $ref: "#/components/schemas/VehicleStatus"
             qrCode:
               type: string
+            activeDefects:
+              type: array
+              description: Défauts non résolus du véhicule, triés par sévérité décroissante.
+              items:
+                $ref: "#/components/schemas/VehicleDefect"
     VehicleInput:
       type: object
       required: [make, model, year, mileage]
@@ -1136,6 +1291,75 @@ components:
         description:
           type: string
           maxLength: 2000
+    DefectCategory:
+      type: string
+      enum:
+        - Engine
+        - Brakes
+        - Electrical
+        - Transmission
+        - Body
+        - Tires
+        - AirConditioning
+        - Safety
+        - Other
+    DefectSeverity:
+      type: string
+      enum: [Minor, Major, Critical]
+    DefectHistoryStatus:
+      type: string
+      enum: [Active, Resolved, All]
+      default: All
+    VehicleDefectInput:
+      type: object
+      required: [category, severity]
+      properties:
+        category:
+          $ref: "#/components/schemas/DefectCategory"
+        severity:
+          $ref: "#/components/schemas/DefectSeverity"
+        note:
+          type: string
+          maxLength: 2000
+    VehicleDefect:
+      type: object
+      required: [id, vehicleId, category, severity, reportedById, reportedAt, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/DefectCategory"
+        severity:
+          $ref: "#/components/schemas/DefectSeverity"
+        note:
+          type: string
+          maxLength: 2000
+          nullable: true
+        reportedById:
+          type: string
+          format: uuid
+        reportedByName:
+          type: string
+        reportedAt:
+          type: string
+          format: date-time
+        resolvedById:
+          type: string
+          format: uuid
+          nullable: true
+        resolvedByName:
+          type: string
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        isActive:
+          type: boolean
     ChangeVehicleStatusRequest:
       type: object
       required: [status]
@@ -1710,3 +1934,13 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/VehicleStatusHistory"
+    VehicleDefectPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleDefect"

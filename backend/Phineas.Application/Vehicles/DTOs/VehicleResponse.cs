@@ -13,4 +13,5 @@ public sealed record VehicleResponse(
     string? Color,
     string? Description,
     VehicleStatus Status,
-    string QrCode);
+    string QrCode,
+    IReadOnlyList<VehicleDefectResponse>? ActiveDefects = null);

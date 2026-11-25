@@ -23,7 +23,7 @@ public sealed class VehicleStatusRepositoryTests(PostgresDatabaseFixture fixture
         // no test depends on another one's data.
         await context.Database.ExecuteSqlRawAsync(
             "TRUNCATE transactions, documents, announcements, " +
-            "vehicle_status_history, vehicles, app_users CASCADE;");
+            "vehicle_status_history, vehicle_defects, vehicles, app_users CASCADE;");
 
         return context;
     }

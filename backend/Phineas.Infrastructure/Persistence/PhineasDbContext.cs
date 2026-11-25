@@ -19,6 +19,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<PdfDocument> PdfDocuments => Set<PdfDocument>();
     public DbSet<ImageDocument> ImageDocuments => Set<ImageDocument>();
     public DbSet<VehicleStatusHistory> VehicleStatusHistory => Set<VehicleStatusHistory>();
+    public DbSet<VehicleDefect> VehicleDefects => Set<VehicleDefect>();
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -32,6 +33,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureInstallments(modelBuilder);
         ConfigureDocuments(modelBuilder);
         ConfigureVehicleStatusHistory(modelBuilder);
+        ConfigureVehicleDefects(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
     }
 
@@ -256,6 +258,36 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .WithMany(user => user.VehicleStatusChanges)
             .HasForeignKey(history => history.ChangedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureVehicleDefects(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<VehicleDefect>();
+        entity.ToTable("vehicle_defects");
+        entity.HasKey(defect => defect.Id);
+        entity.Property(defect => defect.Category).HasConversion<string>().HasMaxLength(32);
+        entity.Property(defect => defect.Severity).HasConversion<string>().HasMaxLength(32);
+        entity.Property(defect => defect.Note).HasMaxLength(2000);
+        // A resolved defect keeps its actor and timestamp: the history is the point.
+        entity.HasOne(defect => defect.Vehicle)
+            .WithMany(vehicle => vehicle.Defects)
+            .HasForeignKey(defect => defect.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        entity.HasOne(defect => defect.ReportedByUser)
+            .WithMany()
+            .HasForeignKey(defect => defect.ReportedById)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(defect => defect.ResolvedByUser)
+            .WithMany()
+            .HasForeignKey(defect => defect.ResolvedById)
+            .OnDelete(DeleteBehavior.Restrict);
+        // Active-defect lookup per vehicle, then category/severity filtering.
+        entity.HasIndex(defect => new { defect.VehicleId, defect.ResolvedAt })
+            .HasDatabaseName("ix_vehicle_defects_vehicle_resolved_at");
+        entity.HasIndex(defect => defect.Category)
+            .HasDatabaseName("ix_vehicle_defects_category");
+        entity.HasIndex(defect => defect.Severity)
+            .HasDatabaseName("ix_vehicle_defects_severity");
     }
 
     private static void ConfigureDocumentAccessLogs(ModelBuilder modelBuilder)

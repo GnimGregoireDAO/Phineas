@@ -77,6 +77,8 @@ internal sealed class ApiExceptionHandler(
         InvalidStatusTransitionException => (StatusCodes.Status409Conflict, "vehicle.invalid_status_transition"),
         StatusChangeForbiddenException => (StatusCodes.Status403Forbidden, "vehicle.status_change_forbidden"),
         VehicleConcurrencyException => (StatusCodes.Status409Conflict, "vehicle.concurrency_conflict"),
+        VehicleDefectNotFoundException => (StatusCodes.Status404NotFound, "vehicle.defect_not_found"),
+        VehicleDefectConflictException => (StatusCodes.Status409Conflict, "vehicle.defect_conflict"),
         ClientNotFoundException => (StatusCodes.Status404NotFound, "client.not_found"),
         DuplicateClientEmailException => (StatusCodes.Status409Conflict, "client.duplicate_email"),
         DocumentNotFoundException => (StatusCodes.Status404NotFound, "document.not_found"),
