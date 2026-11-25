@@ -19,6 +19,7 @@ using Phineas.Domain.Constants;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Listings;
+using Phineas.Infrastructure.Payments;
 using Phineas.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -70,6 +71,7 @@ builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddPhineasListingGenerator(builder.Configuration);
+builder.Services.AddPhineasPayments(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

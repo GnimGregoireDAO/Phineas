@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Announcements.Interfaces;
 using Phineas.Application.Documents.Interfaces;
+using Phineas.Application.Transactions.Interfaces;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IVehicleLocationRepository, VehicleLocationRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 
         return services;
