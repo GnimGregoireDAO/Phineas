@@ -134,7 +134,12 @@ heroku_deploy:
     - heroku --version
     - heroku apps:info --app "$HEROKU_APP_NAME" || heroku create --region eu --app "$HEROKU_APP_NAME"
   script:
-    - heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
+    - |
+      if heroku buildpacks --app "$HEROKU_APP_NAME" | grep -qi "heroku-buildpack-dotnet"; then
+        echo "Buildpack heroku-buildpack-dotnet already set, skipping."
+      else
+        heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
+      fi
     - git push "https://heroku:$HEROKU_API_TOKEN@git.heroku.com/$HEROKU_APP_NAME.git" HEAD:main
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
