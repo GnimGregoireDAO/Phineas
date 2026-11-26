@@ -4,15 +4,16 @@
 
 The frontend is a standalone React single-page application under `/frontend`.
 It uses React, TypeScript, Vite, React Router, and Clerk's current React SDK.
-Only two user-facing routes are implemented:
+Implemented routes:
 
 - `/login`: Clerk sign-in
 - `/signup`: Clerk self-service sign-up for initial application onboarding
+- `/dashboard`: authenticated profile dashboard
+- `/pending-access`: shown while the local profile has no role yet
 
-The business screens are intentionally left for future work. After Clerk authenticates a user, the frontend synchronizes the session's
-signed claims and the selected account type with the API at
-`PUT /api/v1/auth/me`. The dashboard then shows the API profile and assigned
-role.
+Business screens are intentionally left for future work. After Clerk
+authenticates a user, the frontend synchronizes the signed claims with the API
+at `PUT /api/v1/auth/me`; the profile is then shown with its server-side role.
 
 ## 2. Authentication flow
 
@@ -21,24 +22,21 @@ role.
    and session lifecycle. The frontend does not collect or post passwords to
    the Phineas API.
 3. After sign-in, the frontend obtains a Clerk session JWT using `getToken()`.
-4. On sign-up, the selected account type is stored in Clerk `unsafeMetadata`.
+4. On sign-up, the profile is created without any role.
 5. The frontend sends `PUT /api/v1/auth/me` with the JWT in the
-   `Authorization: Bearer` header and the selected `accountType` in the body.
+   `Authorization: Bearer` header only; no role or account type is sent.
    Clerk `sub`, email, and name are read only from the verified token.
-6. The API validates the token and account type, creates or updates the local
-   profile, and persists its role relationship.
-7. The dashboard displays the synchronized profile and account role. A failed
+6. The API validates the token, creates or updates the local profile and
+   returns `201 Created` (new) or `200 OK` (existing). Roles are assigned
+   later by a Director through `PUT /api/v1/users/{userId}/role`.
+7. The dashboard displays the synchronized profile and role. A failed
    API request is shown as an error, not as a successful profile creation.
+   A profile without a role is redirected to `/pending-access`.
 
 Configure Clerk to allow public sign-up during the initial onboarding phase
 and verify email addresses. Configure its session token to include signed
-`email` and optional `name` claims. The backend derives the identity from these signed claims. The selected
-account type is user-controlled metadata and is accepted only from the explicit
-validated API request; it is not a signed Clerk authorization claim.
-
-Public sign-up currently lets anyone select any application role, including
-Director. Do not use that role to protect privileged features or deploy this
-policy to production; introduce invitations or administrator approval first.
+`email` and optional `name` claims. The backend derives identity from those
+signed claims; authorization stays in the local database.
 
 ## 3. Environment
 
@@ -83,8 +81,9 @@ implemented; the current frontend has no business screens or simulated data.
 | Frontend route | Identity provider | Phineas API |
 |---|---|---|
 | `/login` | Clerk sign-in | Synchronizes the profile after sign-in |
-| `/signup` | Clerk public sign-up with account type selection | Synchronizes the profile after sign-up |
+| `/signup` | Clerk public sign-up | Synchronizes the profile after sign-up |
 | `/dashboard` | Authenticated profile dashboard | Shows the user's name and role |
+| `/pending-access` | Authenticated profile without a role | Re-reads the profile once a role is granted |
 | `/` | Redirect to `/login` | None |
 
 The frontend uses `VITE_API_BASE_URL` as the API prefix. The current local
@@ -94,13 +93,11 @@ The backend allows only explicitly configured CORS origins.
 ## 6. Security
 
 - Clerk is the only owner of passwords and authentication sessions.
-- The frontend cannot choose the Clerk subject or email. It submits an
-  account-type choice during synchronization, which the API validates against
-  the known roles before persisting.
-- The selected account type is stored in Clerk `unsafeMetadata`; this value is
-  user-controlled. Public self-selection of Director is enabled for development
-  onboarding and must be replaced with an invitation or approval flow before
-  production authorization is built.
+- The frontend cannot choose the Clerk subject or email, and it never sends a
+  role: roles live in PostgreSQL and are attached to the principal on every
+  request by `RoleClaimsTransformation`.
+- Sign-up therefore grants no access: the profile starts with no role and lands
+  on `/pending-access` until a Director assigns one.
 - The API validates the JWT signature, issuer, and authorized-party (`azp`)
   origin. CORS is an additional browser boundary, not an authorization
   mechanism.

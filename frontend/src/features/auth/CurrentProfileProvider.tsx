@@ -1,15 +1,12 @@
 import { useAuth, useUser } from '@clerk/react'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiError, toApiError } from './ApiError'
+import { ApiError } from '../../shared/api/ApiError'
+import { useApiClient } from '../../shared/api/useApiClient'
 import {
   CurrentProfileContext,
   type AppUserProfile,
   type ProfileState,
 } from './currentProfile'
-
-const apiBaseUrl = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5131/api/v1'
-).replace(/\/+$/, '')
 
 function isAppUserProfile(value: unknown): value is AppUserProfile {
   if (typeof value !== 'object' || value === null) {
@@ -27,8 +24,9 @@ function isAppUserProfile(value: unknown): value is AppUserProfile {
 }
 
 export function CurrentProfileProvider({ children }: { children: ReactNode }) {
-  const { getToken, signOut } = useAuth()
+  const { signOut } = useAuth()
   const { isLoaded, user } = useUser()
+  const api = useApiClient()
   const [state, setState] = useState<ProfileState>({ status: 'syncing' })
   const [attempt, setAttempt] = useState(0)
   const userId = user?.id
@@ -46,30 +44,10 @@ export function CurrentProfileProvider({ children }: { children: ReactNode }) {
       setState({ status: 'syncing' })
 
       try {
-        const token = await getToken()
-        if (!token) {
-          throw new Error('La session Clerk ne fournit pas de jeton d’accès.')
-        }
-
         // No body: the API derives identity from the signed token only.
-        const response = await fetch(`${apiBaseUrl}/auth/me`, {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
+        const responseBody = await api.put<unknown>('/auth/me', {
           signal: controller.signal,
         })
-
-        if (response.status === 401) {
-          await signOut({ redirectUrl: '/login?expired=1' })
-          return
-        }
-        if (!response.ok) {
-          throw await toApiError(response)
-        }
-
-        const responseBody: unknown = await response.json()
         if (!isAppUserProfile(responseBody)) {
           throw new Error('L’API a retourné un profil utilisateur invalide.')
         }
@@ -77,6 +55,10 @@ export function CurrentProfileProvider({ children }: { children: ReactNode }) {
         setState({ status: 'ready', profile: responseBody })
       } catch (error) {
         if (controller.signal.aborted) {
+          return
+        }
+        if (error instanceof ApiError && error.status === 401) {
+          await signOut({ redirectUrl: '/login?expired=1' })
           return
         }
 
@@ -93,7 +75,7 @@ export function CurrentProfileProvider({ children }: { children: ReactNode }) {
     void synchronizeProfile()
 
     return () => controller.abort()
-  }, [attempt, getToken, isLoaded, signOut, userId])
+  }, [api, attempt, isLoaded, signOut, userId])
 
   const value = useMemo(() => ({ state, reload }), [state, reload])
 

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="validation.failed.title" xml:space="preserve"><value>Validation failed</value></data>
+  <data name="validation.failed.detail" xml:space="preserve"><value>One or more supplied values are invalid.</value></data>
+  <data name="request.invalid.title" xml:space="preserve"><value>Invalid request</value></data>
+  <data name="request.invalid.detail" xml:space="preserve"><value>The request is invalid.</value></data>
+  <data name="user.account_conflict.title" xml:space="preserve"><value>Account conflict</value></data>
+  <data name="user.account_conflict.detail" xml:space="preserve"><value>The identity provider account conflicts with an existing local profile.</value></data>
+  <data name="user.invalid_role.title" xml:space="preserve"><value>Invalid role</value></data>
+  <data name="user.invalid_role.detail" xml:space="preserve"><value>The requested role does not exist.</value></data>
+  <data name="user.last_director.title" xml:space="preserve"><value>Last Director</value></data>
+  <data name="user.last_director.detail" xml:space="preserve"><value>At least one Director must remain.</value></data>
+  <data name="user.not_found.title" xml:space="preserve"><value>User not found</value></data>
+  <data name="user.not_found.detail" xml:space="preserve"><value>The requested user does not exist.</value></data>
+  <data name="vehicle.not_found.title" xml:space="preserve"><value>Vehicle not found</value></data>
+  <data name="vehicle.not_found.detail" xml:space="preserve"><value>The requested vehicle does not exist.</value></data>
+  <data name="vehicle.duplicate_vin.title" xml:space="preserve"><value>Vehicle conflict</value></data>
+  <data name="vehicle.duplicate_vin.detail" xml:space="preserve"><value>A vehicle with this VIN already exists.</value></data>
+  <data name="vehicle.has_dependencies.title" xml:space="preserve"><value>Vehicle conflict</value></data>
+  <data name="vehicle.has_dependencies.detail" xml:space="preserve"><value>The vehicle still has related records and cannot be deleted.</value></data>
+  <data name="vehicle.invalid_status_transition.title" xml:space="preserve"><value>Invalid status transition</value></data>
+  <data name="vehicle.invalid_status_transition.detail" xml:space="preserve"><value>A vehicle cannot move between these two statuses.</value></data>
+  <data name="vehicle.status_change_forbidden.title" xml:space="preserve"><value>Status change forbidden</value></data>
+  <data name="vehicle.status_change_forbidden.detail" xml:space="preserve"><value>None of your roles is allowed to assign this status.</value></data>
+  <data name="vehicle.concurrency_conflict.title" xml:space="preserve"><value>Vehicle conflict</value></data>
+  <data name="vehicle.concurrency_conflict.detail" xml:space="preserve"><value>The vehicle was modified by another user while its status was being changed.</value></data>
+  <data name="vehicle.defect_not_found.title" xml:space="preserve"><value>Vehicle defect not found</value></data>
+  <data name="vehicle.defect_not_found.detail" xml:space="preserve"><value>The requested defect does not exist for this vehicle.</value></data>
+  <data name="vehicle.defect_conflict.title" xml:space="preserve"><value>Defect conflict</value></data>
+  <data name="vehicle.defect_conflict.detail" xml:space="preserve"><value>This defect cannot be changed because it is already resolved.</value></data>
+  <data name="reference.duplicate.title" xml:space="preserve"><value>Duplicate reference</value></data>
+  <data name="reference.duplicate.detail" xml:space="preserve"><value>An equivalent make or model already exists.</value></data>
+  <data name="reference.not_found.title" xml:space="preserve"><value>Reference entry not found</value></data>
+  <data name="reference.not_found.detail" xml:space="preserve"><value>The requested make or model does not exist.</value></data>
+  <data name="client.not_found.title" xml:space="preserve"><value>Client not found</value></data>
+  <data name="client.not_found.detail" xml:space="preserve"><value>The requested client does not exist.</value></data>
+  <data name="client.duplicate_email.title" xml:space="preserve"><value>Client conflict</value></data>
+  <data name="client.duplicate_email.detail" xml:space="preserve"><value>A client with this e-mail address already exists.</value></data>
+  <data name="document.not_found.title" xml:space="preserve"><value>Document not found</value></data>
+  <data name="document.not_found.detail" xml:space="preserve"><value>The requested document does not exist.</value></data>
+  <data name="document.parent_required.title" xml:space="preserve"><value>Invalid request</value></data>
+  <data name="document.parent_required.detail" xml:space="preserve"><value>A client, vehicle or transaction must be supplied.</value></data>
+  <data name="document.parent_not_found.title" xml:space="preserve"><value>Parent not found</value></data>
+  <data name="document.parent_not_found.detail" xml:space="preserve"><value>The referenced client, vehicle or transaction does not exist.</value></data>
+  <data name="document.unsupported.title" xml:space="preserve"><value>Unsupported document</value></data>
+  <data name="document.unsupported.detail" xml:space="preserve"><value>Only non-empty PDF, JPEG or PNG files whose content matches their declared type are accepted.</value></data>
+  <data name="document.too_large.title" xml:space="preserve"><value>Document too large</value></data>
+  <data name="document.too_large.detail" xml:space="preserve"><value>The document exceeds the maximum allowed size.</value></data>
+  <data name="document.access_denied.title" xml:space="preserve"><value>Access denied</value></data>
+  <data name="document.access_denied.detail" xml:space="preserve"><value>Your role does not allow access to this document.</value></data>
+  <data name="document.storage_unavailable.title" xml:space="preserve"><value>Storage unavailable</value></data>
+  <data name="document.storage_unavailable.detail" xml:space="preserve"><value>The document storage is temporarily unavailable. Try again later.</value></data>
+  <data name="announcement.not_found.title" xml:space="preserve"><value>Announcement not found</value></data>
+  <data name="announcement.not_found.detail" xml:space="preserve"><value>The requested announcement does not exist.</value></data>
+  <data name="announcement.vehicle_not_found.title" xml:space="preserve"><value>Vehicle not found</value></data>
+  <data name="announcement.vehicle_not_found.detail" xml:space="preserve"><value>The vehicle of the announcement does not exist.</value></data>
+  <data name="announcement.invalid_state.title" xml:space="preserve"><value>Invalid announcement state</value></data>
+  <data name="announcement.invalid_state.detail" xml:space="preserve"><value>The announcement status does not allow this operation.</value></data>
+  <data name="listing.vehicle_not_found.title" xml:space="preserve"><value>Vehicle not found</value></data>
+  <data name="listing.vehicle_not_found.detail" xml:space="preserve"><value>The vehicle to describe does not exist.</value></data>
+  <data name="listing.rate_limited.title" xml:space="preserve"><value>Too many requests</value></data>
+  <data name="listing.rate_limited.detail" xml:space="preserve"><value>The listing generation service is busy. Try again in a moment.</value></data>
+  <data name="listing.invalid_response.title" xml:space="preserve"><value>Invalid provider response</value></data>
+  <data name="listing.invalid_response.detail" xml:space="preserve"><value>The listing generation service returned an unusable answer. You can write the listing manually.</value></data>
+  <data name="listing.unavailable.title" xml:space="preserve"><value>Listing generation unavailable</value></data>
+  <data name="listing.unavailable.detail" xml:space="preserve"><value>The listing generation service is unavailable. You can write the listing manually.</value></data>
+  <data name="data.conflict.title" xml:space="preserve"><value>Data conflict</value></data>
+  <data name="data.conflict.detail" xml:space="preserve"><value>The request conflicts with an existing database record.</value></data>
+  <data name="transaction.not_found.title" xml:space="preserve"><value>Transaction not found</value></data>
+  <data name="transaction.not_found.detail" xml:space="preserve"><value>The requested transaction does not exist.</value></data>
+  <data name="transaction.reference_not_found.title" xml:space="preserve"><value>Reference not found</value></data>
+  <data name="transaction.reference_not_found.detail" xml:space="preserve"><value>The client or vehicle of the transaction does not exist.</value></data>
+  <data name="transaction.vehicle_already_in_transaction.title" xml:space="preserve"><value>Vehicle already in a transaction</value></data>
+  <data name="transaction.vehicle_already_in_transaction.detail" xml:space="preserve"><value>This vehicle already has a pending transaction.</value></data>
+  <data name="transaction.vehicle_not_sellable.title" xml:space="preserve"><value>Vehicle not for sale</value></data>
+  <data name="transaction.vehicle_not_sellable.detail" xml:space="preserve"><value>The vehicle must be ready for sale or reserved.</value></data>
+  <data name="payment.not_allowed.title" xml:space="preserve"><value>Payment not allowed</value></data>
+  <data name="payment.not_allowed.detail" xml:space="preserve"><value>Only an unpaid pending direct sale can be paid.</value></data>
+  <data name="payment.unavailable.title" xml:space="preserve"><value>Payment unavailable</value></data>
+  <data name="payment.unavailable.detail" xml:space="preserve"><value>The payment service is unavailable. Try again later.</value></data>
+  <data name="payment.invalid_webhook.title" xml:space="preserve"><value>Invalid payment notification</value></data>
+  <data name="payment.invalid_webhook.detail" xml:space="preserve"><value>The payment notification could not be verified.</value></data>
+  <data name="transaction.not_pending.title" xml:space="preserve"><value>Transaction already decided</value></data>
+  <data name="transaction.not_pending.detail" xml:space="preserve"><value>Only a pending transaction can be approved or rejected.</value></data>
+  <data name="payment.required.title" xml:space="preserve"><value>Payment required</value></data>
+  <data name="payment.required.detail" xml:space="preserve"><value>A direct sale must be paid before it is approved.</value></data>
+</root>

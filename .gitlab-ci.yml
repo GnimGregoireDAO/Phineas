@@ -4,6 +4,7 @@ stages:
   - test
   - security
   - docker
+  - deploy
 
 include:
   - template: Security/SAST.gitlab-ci.yml
@@ -12,6 +13,11 @@ include:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
+  # VSTest avant la bande corrigée vérifie les permissions du répertoire de
+  # session avec des flags open() x86_64 : sur arm64, 0x30000 = O_DIRECT,
+  # donc errno 22, et `dotnet test` sort en code 1 après des tests tous verts.
+  # Contournement officiel (vstest#16657) jusqu'au SDK 10.0.1xx de janvier 2027.
+  VSTEST_DISABLE_ARTIFACTS_DIRECTORY_VERIFICATION: "1"
   NUGET_PACKAGES: "$CI_PROJECT_DIR/.nuget/packages"
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/frontend/.npm"
   SECRET_DETECTION_ENABLED: "true"
@@ -25,7 +31,7 @@ cache:
 .backend:
   image: mcr.microsoft.com/dotnet/sdk:10.0
   before_script:
-    - dotnet restore backend/Phineas.slnx
+    - dotnet restore Phineas.slnx
 
 .frontend:
   image: node:24-bookworm-slim
@@ -36,7 +42,7 @@ build_backend:
   extends: .backend
   stage: build
   script:
-    - dotnet build backend/Phineas.slnx --configuration Release --no-restore
+    - dotnet build Phineas.slnx --configuration Release --no-restore
 
 build_frontend:
   extends: .frontend
@@ -48,7 +54,7 @@ lint_backend:
   extends: .backend
   stage: lint
   script:
-    - dotnet format backend/Phineas.slnx --verify-no-changes --no-restore
+    - dotnet format Phineas.slnx --verify-no-changes --no-restore
 
 lint_frontend:
   extends: .frontend
@@ -68,13 +74,42 @@ test_backend:
     POSTGRES_PASSWORD: postgres
     PHINEAS_TEST_CONNECTION: "Host=postgres;Port=5432;Database=phineas_test;Username=postgres;Password=postgres;SSL Mode=Disable"
   script:
-    - dotnet test backend/Phineas.slnx --configuration Release --no-restore
+    - dotnet test Phineas.slnx --configuration Release --no-restore
 
 test_frontend:
   extends: .frontend
   stage: test
   script:
-    - npm test --prefix frontend
+    - npm run test:ci --prefix frontend
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+
+coverage_backend:
+  extends: .backend
+  # The SDK image has no Python: install it for the coverage summary script.
+  before_script:
+    - dotnet restore Phineas.slnx
+    - |
+      if ! command -v python3 >/dev/null 2>&1; then
+        apt-get update && apt-get install -y --no-install-recommends python3
+      fi
+  stage: test
+  services:
+    - name: postgres:17
+      alias: postgres
+  variables:
+    POSTGRES_DB: phineas_test
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+    # The coverage job provisions its own ephemeral service: accept local trust
+    # auth so a stale cached PGDATA volume cannot break the run.
+    POSTGRES_HOST_AUTH_METHOD: "trust"
+    PHINEAS_TEST_CONNECTION: "Host=postgres;Port=5432;Database=phineas_test;Username=postgres;SSL Mode=Disable"
+  script:
+    - dotnet test Phineas.slnx --configuration Release --no-restore --collect:"XPlat Code Coverage" --results-directory "$CI_PROJECT_DIR/TestResults"
+    # The percentage is the deliverable: this GitLab version rejects
+    # artifacts:reports:cobertura and artifact uploads hit TLS timeouts.
+    - python3 scripts/coverage_summary.py "$CI_PROJECT_DIR/TestResults" Phineas.Application Phineas.Domain --fail-under 70
+  coverage: '/combined: (\d+\.\d+)%/'
 
 sast:
   stage: security
@@ -95,7 +130,7 @@ docker_backend:
     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   script:
     - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
-    - docker build --pull --file backend/Phineas.Api/Dockerfile --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker build --pull --file Dockerfile --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
@@ -108,3 +143,15 @@ docker_backend:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
     - if: '$CI_COMMIT_TAG'
+
+heroku_deploy:
+  stage: deploy
+  image: heroku/heroku:24
+  before_script:
+    - heroku auth:login -i <<< "$HEROKU_API_TOKEN"
+    - heroku apps:info --app "$HEROKU_APP_NAME" || heroku create --region eu --app "$HEROKU_APP_NAME"
+  script:
+    - heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
+    - git push "https://heroku:$HEROKU_API_TOKEN@git.heroku.com/$HEROKU_APP_NAME.git" HEAD:main
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

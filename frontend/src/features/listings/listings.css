@@ -1,0 +1,49 @@
+.listing-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.listing-editor h2 {
+  margin: 0;
+}
+
+.listing-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.listing-options .form-field {
+  min-width: 10rem;
+}
+
+.listing-suggestion {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c9d1dc;
+  border-radius: 0.75rem;
+}
+
+.listing-suggestion p {
+  margin: 0;
+}
+
+.listing-counter {
+  justify-self: end;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.listing-review {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.listing-saved {
+  margin: 0;
+  font-weight: 600;
+}

@@ -1,0 +1,180 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using Phineas.Api.Authorization;
+using Phineas.Api.Endpoints.Listings;
+using Phineas.Api.Hubs;
+using Phineas.Api.Middleware;
+using Phineas.Application;
+using Phineas.Application.Users.Options;
+using Phineas.Application.Vehicles.Interfaces;
+using Phineas.Domain.Constants;
+using Phineas.Infrastructure;
+using Phineas.Infrastructure.Persistence;
+using Phineas.Infrastructure.Listings;
+using Phineas.Infrastructure.Payments;
+using Phineas.Infrastructure.Storage;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Configure ConnectionStrings:DefaultConnection in appsettings.Development.json for local development.");
+var clerkAuthority = builder.Configuration["Clerk:Authority"];
+var authorizedParties = builder.Configuration
+    .GetSection("Clerk:AuthorizedParties")
+    .Get<string[]>() ?? [];
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        var components = document.Components ??= new OpenApiComponents();
+        var securitySchemes = components.SecuritySchemes
+            ?? new Dictionary<string, IOpenApiSecurityScheme>();
+        securitySchemes["bearerAuth"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        };
+        components.SecuritySchemes = securitySchemes;
+        document.Security ??= [];
+        document.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("bearerAuth", document)] = []
+        });
+
+        return Task.CompletedTask;
+    });
+});
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+builder.Services.AddLocalization();
+builder.Services.AddHealthChecks()
+    .AddNpgSql(connectionString, name: "postgres", tags: ["ready"]);
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton(new BootstrapDirectorSettings(
+    builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
+builder.Services.AddPhineasApplication();
+builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
+builder.Services.AddPhineasInfrastructure(connectionString);
+builder.Services.AddPhineasDocumentStorage(builder.Configuration);
+builder.Services.AddPhineasListingGenerator(builder.Configuration);
+builder.Services.AddPhineasPayments(builder.Configuration);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(ListingsController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst("app_user_id")?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        // SignalR (WebSocket) cannot send an Authorization header: browsers pass the
+        // same Clerk JWT through the access_token query string on /hubs only.
+        policy.WithOrigins(origins).AllowCredentials().AllowAnyHeader().AllowAnyMethod();
+    });
+});
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = string.IsNullOrWhiteSpace(clerkAuthority)
+            ? "https://clerk-authority-not-configured.invalid"
+            : clerkAuthority;
+        options.RequireHttpsMetadata = true;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = options.Authority,
+            // Clerk session tokens carry no `aud` claim; the application is checked through `azp` below.
+            ValidateAudience = false,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = context =>
+            {
+                var authorizedParty = context.Principal?.FindFirst("azp")?.Value;
+                if (authorizedParty is null
+                    || !authorizedParties.Contains(authorizedParty, StringComparer.OrdinalIgnoreCase))
+                {
+                    context.Fail("The token was issued for an unauthorized application.");
+                }
+
+                return Task.CompletedTask;
+            },
+            OnMessageReceived = HubAccessToken.UseOnMessageReceived
+        };
+    });
+builder.Services.AddScoped<IClaimsTransformation, RoleClaimsTransformation>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.DirectorOnly, policy => policy.RequireRole(UserRoleNames.Director));
+    options.AddPolicy(AuthorizationPolicies.DirectorOrSalesAdvisor, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor));
+    options.AddPolicy(AuthorizationPolicies.Any, policy => policy.RequireRole(UserRoleNames.Director, UserRoleNames.SalesAdvisor, UserRoleNames.MechanicPreparer));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    if (string.IsNullOrWhiteSpace(clerkAuthority))
+    {
+        app.Logger.LogWarning(
+            "Clerk:Authority is not configured. " +
+            "Authenticated API requests will be rejected");
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<PhineasDbContext>();
+    await dbContext.Database.MigrateAsync();
+    // Idempotent: the search query relies on this extension being present.
+    await DatabaseInitializer.EnsureExtensionsAsync(dbContext);
+}
+
+var supportedCultures = new[] { "fr", "en", "es" };
+app.UseRequestLocalization(new RequestLocalizationOptions()
+    .SetDefaultCulture(supportedCultures[0])
+    .AddSupportedCultures(supportedCultures)
+    .AddSupportedUICultures(supportedCultures));
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseHttpsRedirection();
+app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapHub<VehicleStatusHub>("/hubs/vehicle-status");
+app.MapControllers();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+
+await app.RunAsync();
+#pragma warning disable CS1591
+public partial class Program;
+#pragma warning restore CS1591

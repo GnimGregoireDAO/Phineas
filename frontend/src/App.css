@@ -106,6 +106,36 @@
 
 .auth-kicker,
 .auth-eyebrow,
+/* Live update status: the dashboard keeps its data, it only warns that the
+   realtime channel is interrupted. */
+.dashboard-connection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-amber);
+  border-radius: 6px;
+  background: rgb(245 179 1 / 12%);
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.dashboard-connection p {
+  margin: 0;
+}
+
+.dashboard-connection button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-navy);
+  border-radius: 6px;
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
 .dashboard-date {
   color: var(--color-amber);
   font-size: 12px;
@@ -540,6 +570,434 @@
   min-height: 100vh;
   place-items: center;
   background: var(--color-sand);
+}
+
+.app-shell {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  grid-template-columns: 260px minmax(0, 1fr);
+  background: var(--color-sand);
+}
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100svh;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 16px;
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-white);
+  text-decoration: none;
+}
+
+.app-brand-name {
+  display: block;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-brand-caption {
+  display: block;
+  color: #c5cdd8;
+  font-size: 13px;
+}
+
+.app-nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-nav-group {
+  margin: 8px 12px;
+  color: #c5cdd8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.app-nav-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--color-white);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.app-nav-link:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.app-nav-link.active {
+  background: var(--color-amber);
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+/* Pending-access count on the Utilisateurs link. */
+.app-nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-brick);
+  color: var(--color-white);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.app-menu-toggle {
+  display: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #c5cdd8;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.app-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #1c314b;
+}
+
+.app-user-avatar,
+.recent-change-avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-sand);
+  color: var(--color-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-user-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-user-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-user-role {
+  color: #c5cdd8;
+  font-size: 12px;
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.dashboard-content {
+  display: grid;
+  gap: 24px;
+  padding: clamp(24px, 4vw, 44px);
+}
+
+.dashboard-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-heading h1 {
+  margin: 4px 0 0;
+  color: var(--color-navy);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 800;
+}
+
+.dashboard-date {
+  margin: 0;
+  color: var(--color-slate);
+  font-size: 15px;
+}
+
+.dashboard-role-line {
+  margin: 4px 0 0;
+  color: var(--color-slate);
+  font-size: 14px;
+}
+
+.dashboard-content .dashboard-loading {
+  min-height: 160px;
+  background: transparent;
+}
+
+.dashboard-section-title {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.quick-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 20px;
+  border: 2px solid var(--color-navy);
+  border-radius: 10px;
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quick-action:hover {
+  background: var(--color-sand);
+}
+
+.quick-action-primary {
+  border-color: var(--color-brick);
+  background: var(--color-brick);
+  color: var(--color-white);
+}
+
+.quick-action-primary:hover {
+  border-color: #9a3412;
+  background: #9a3412;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #e5e7eb;
+  color: var(--color-slate);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-badge-InInspection {
+  background: #e3e8fa;
+  color: #1e3a8a;
+}
+
+.status-badge-Cleaning {
+  background: #fbefc7;
+  color: #7a4b00;
+}
+
+.status-badge-Available {
+  background: #dcf1e3;
+  color: var(--color-success);
+}
+
+.status-badge-Reserved {
+  background: #ebe1fd;
+  color: #5b21b6;
+}
+
+.status-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-card {
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #e2dccd;
+  border-radius: 16px;
+  background: var(--color-white);
+  color: var(--color-navy);
+  text-decoration: none;
+}
+
+.status-card:hover {
+  border-color: var(--color-navy);
+}
+
+.status-card-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.status-card-count {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.status-card-unit {
+  color: var(--color-slate);
+  font-size: 14px;
+}
+
+.panel {
+  padding: 20px;
+  border: 1px solid #e2dccd;
+  border-radius: 16px;
+  background: var(--color-white);
+}
+
+.panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.panel-caption {
+  color: var(--color-slate);
+  font-size: 14px;
+}
+
+.recent-changes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-change {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #e2dccd;
+  border-radius: 12px;
+  background: var(--color-white);
+  color: var(--color-navy);
+}
+
+.recent-change-avatar {
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.recent-change-body p {
+  margin: 0;
+}
+
+.recent-change-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px !important;
+  color: var(--color-slate);
+  font-size: 13px;
+}
+
+.empty-state {
+  padding: 24px;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  background: var(--color-white);
+  color: var(--color-slate);
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+  color: var(--color-navy);
+}
+
+@media (max-width: 800px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-sidebar {
+    position: static;
+    height: auto;
+    gap: 12px;
+  }
+
+  .app-sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .app-menu-toggle {
+    display: inline-block;
+  }
+
+  .app-nav {
+    display: none;
+  }
+
+  .app-nav-open {
+    display: flex;
+  }
+
+  .quick-actions {
+    width: 100%;
+  }
+
+  .quick-action {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 800px) {

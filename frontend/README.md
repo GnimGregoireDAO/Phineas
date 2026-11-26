@@ -55,7 +55,36 @@ assigns a role, the user is sent to `/dashboard`. Business routes are wrapped in
 `ProtectedRoute`, so a user without a role never sees them. If `PUT /auth/me`
 fails (409, 5xx...) the API's `detail` message is shown with a retry button.
 
+## Director user management
+
+A Director assigns roles from **Utilisateurs** (`/users`), reachable from the
+sidebar link that only a Director sees:
+
+- `features/users/api.ts`: `GET /users` and `PUT /users/{userId}/role`.
+- `features/users/UsersPage.tsx`: one row per profile with e-mail, current role
+  label, and an `<select>` offering the three roles.
+- A profile with `roles: []` shows "En attente d’accès".
+- The sidebar badge counts those profiles: `AppShell` reads `GET /users` and
+  filters client-side. It is hidden when the request fails, so a count error
+  never breaks navigation.
+- Assigning a role refetches the list; the API remains the source of truth for
+  roles.
+- Failures keep the previous role visible and surface the API `detail`
+  (e.g. the 409 "At least one Director must remain.").
+
+The screen adds its copy to `features/users/messages.ts` in French only;
+localization is owned separately. Reuse `shared/roles.ts` for role names and
+labels rather than duplicating them.
+
 Run the unit tests with `npm test` (Vitest + Testing Library).
+
+### Shared foundation (`src/shared/`)
+
+- `api/useApiClient`: authenticated `get/post/put/del` returning parsed JSON, throwing `ApiError` (Problem Details) on non-2xx or a missing token.
+- `api/useApiResource`: loading/error/ready state with abort and `reload` for a data fetch.
+- `routing/ProtectedRoute`: layout route (`<Route element={<ProtectedRoute roles={[...]} />}>`); `roles` is UX only, the API enforces authorization.
+- `ui/`: `LoadingState`, `ErrorState`, `EmptyState`. `roles.ts`: `RoleName` and labels.
+- `useCurrentProfile()` exposes `state`, `reload` and `hasRole(...roles)`.
 
 If the API answers 401 (expired or revoked session) the dashboard signs the user
 out and redirects to `/login?expired=1`, which shows "Votre session a expiré".
@@ -78,3 +107,15 @@ npm run build
 
 See [`docs/frontend-architecture.md`](docs/frontend-architecture.md) for the
 authentication flow and security boundaries.
+
+## Business dashboard
+
+- `shared/layout/AppShell.tsx` : header, role-based navigation (collapsible under 800 px) wrapping protected routes.
+- `features/dashboard` : `GET /dashboard` via `useDashboard`, status cards linking to `/vehicles?status=<Status>`, recent changes, role-aware quick actions.
+- Hidden actions are UX only; the API enforces authorization.
+
+## Tests and coverage
+
+- `npm test`: runs every Vitest suite once (add `-- --no-file-parallelism` on a machine with little memory).
+- `npm run test:ci`: same run with V8 coverage (`coverage/` text and Cobertura) and a JUnit report (`junit.xml`); the `test_frontend` CI job uses it and GitLab reads the total from the job log.
+- `src/test/utils.tsx`: `renderWithProviders(ui, { route, roles })` wraps a screen in a `MemoryRouter` and a fake current profile; `createFakeApiClient()` returns mocked `get/post/put/del/postForm/getBlob` for `vi.mock('.../useApiClient')`; `problem(status)` builds an `ApiError`. Tests never call a real API.

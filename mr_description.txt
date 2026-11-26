@@ -1,0 +1,20 @@
+## Description
+
+Implémentation de l'issue #69 : configuration d'hébergement de production (Cloudflare + Heroku).
+
+## Changements
+
+- `backend/Procfile` : processus web (`dotnet Phineas.Api.dll`). Heroku buildpack .NET.
+- `docs/deployment/production.md` : topologie, variables, checklist adaptés à Heroku.
+- `docs/deployment/migrations.md` : commande mise à jour pour Heroku (migrer avant de déployer).
+- `.gitlab-ci.yml` : ajout du job `heroku_deploy` (déploiement via Heroku buildpack + CLI).
+- `backend/fly.toml` : supprimé (configuration précédente Heroku).
+
+## Validation
+
+1. `dotnet build backend/Phineas.slnx` -> OK
+2. `dotnet test backend/Phineas.slnx` -> OK
+3. `dotnet format backend/Phineas.slnx --verify-no-changes` -> OK
+4. Valider dans un environnement Heroku non-prod (Staging) avant production.
+
+Closes #69

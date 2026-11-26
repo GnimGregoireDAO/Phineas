@@ -81,25 +81,82 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /dashboard:
+    get:
+      tags: [Dashboard]
+      summary: Get the role-aware dashboard summary
+      description: |
+        Returns vehicle counts by status and the 10 latest status changes.
+        Director and SalesAdvisor see every status; MechanicPreparer only sees
+        InInspection and Cleaning. Statuses with no vehicle are returned with a
+        count of 0.
+      responses:
+        "200":
+          description: The dashboard summary visible to the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /vehicles:
     get:
       tags: [Vehicles]
-      summary: Rechercher et lister les véhicules
+      summary: Search and list vehicles
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - name: search
           in: query
-          description: Recherche par marque, modèle, NIV ou code QR.
+          description: >
+            Free-text search. The query is split into terms and every term must
+            match (logical AND) against make, model, description, VIN or QR code;
+            numeric terms match the year or the mileage. Case- and
+            accent-insensitive.
           schema:
             type: string
         - name: status
           in: query
           schema:
             $ref: "#/components/schemas/VehicleStatus"
+        - name: sortBy
+          in: query
+          description: Sort field. Allowed values are make, model, year, mileage and status.
+          schema:
+            type: string
+        - name: descending
+          in: query
+          description: Sort descending when true.
+          schema:
+            type: boolean
+        - name: defectCategory
+          in: query
+          description: >
+            Restrict to vehicles carrying an ACTIVE defect of this category.
+            Combined with search, status and defectSeverity (logical AND).
+          schema:
+            $ref: "#/components/schemas/DefectCategory"
+        - name: defectSeverity
+          in: query
+          description: Restrict to vehicles carrying an active defect of this severity.
+          schema:
+            $ref: "#/components/schemas/DefectSeverity"
+        - name: siteId
+          in: query
+          description: Restrict to vehicles parked on this dealership.
+          schema:
+            type: string
+            format: uuid
+        - name: zone
+          in: query
+          description: Restrict to vehicles parked in this zone.
+          schema:
+            $ref: "#/components/schemas/ParkingZone"
       responses:
         "200":
-          description: Page de véhicules
+          description: Vehicle page
           content:
             application/json:
               schema:
@@ -108,8 +165,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       tags: [Vehicles]
-      summary: Ajouter un véhicule
-      description: Génère un code QR unique lors de la création.
+      summary: Add a vehicle
+      description: Generates an opaque QR code on creation.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -119,30 +176,38 @@ paths:
               $ref: "#/components/schemas/VehicleInput"
       responses:
         "201":
-          description: Véhicule créé
+          description: Vehicle created
           headers:
             Location:
               schema:
                 type: string
-              description: URL de la nouvelle ressource.
+              description: URL of the new resource.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Another vehicle already uses this VIN.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /vehicles/{vehicleId}:
     parameters:
       - $ref: "#/components/parameters/VehicleId"
     get:
       tags: [Vehicles]
-      summary: Consulter un véhicule
+      summary: Get a vehicle
       responses:
         "200":
-          description: Détails du véhicule
+          description: Vehicle details
           content:
             application/json:
               schema:
@@ -151,7 +216,7 @@ paths:
           $ref: "#/components/responses/NotFound"
     put:
       tags: [Vehicles]
-      summary: Modifier un véhicule
+      summary: Update a vehicle
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -161,22 +226,32 @@ paths:
               $ref: "#/components/schemas/VehicleInput"
       responses:
         "200":
-          description: Véhicule modifié
+          description: Updated vehicle
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Another vehicle already uses this VIN.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     delete:
       tags: [Vehicles]
-      summary: Supprimer un véhicule
+      summary: Delete a vehicle
       x-roles: [Director]
       responses:
         "204":
-          description: Véhicule supprimé
+          description: Vehicle deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -191,7 +266,7 @@ paths:
   /vehicles/by-qr/{qrCode}:
     get:
       tags: [Vehicles]
-      summary: Retrouver un véhicule à partir de son code QR
+      summary: Find a vehicle by QR code
       parameters:
         - name: qrCode
           in: path
@@ -200,7 +275,7 @@ paths:
             type: string
       responses:
         "200":
-          description: Véhicule identifié
+          description: Matching vehicle
           content:
             application/json:
               schema:
@@ -233,15 +308,371 @@ paths:
               schema:
                 $ref: "#/components/schemas/Vehicle"
         "400":
-          description: Transition d'état invalide.
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Aucun des rôles de l'utilisateur ne peut attribuer ce statut.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Transition interdite, statut déjà en place ou véhicule modifié entre-temps.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /reference/makes:
+    get:
+      tags: [Reference]
+      summary: Lister les marques
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: includeInactive
+          in: query
+          description: Inclure les marques fusionnées (désactivées).
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Marques paginées
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleMakePage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Reference]
+      summary: Ajouter une marque
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleMakeRequest"
+      responses:
+        "201":
+          description: Marque créée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleMake"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Une marque équivalente existe déjà (casse ou espaces différents).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /reference/models:
+    get:
+      tags: [Reference]
+      summary: Lister les modèles, filtrables par marque
+      parameters:
+        - name: makeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: includeInactive
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Modèles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehicleModel"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Reference]
+      summary: Ajouter un modèle pour une marque
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleModelRequest"
+      responses:
+        "201":
+          description: Modèle créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleModel"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: Un modèle équivalent existe déjà pour cette marque.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /reference/merge:
+    post:
+      tags: [Reference]
+      summary: Fusionner un doublon dans l'entrée qui survit
+      description: >
+        Réassigne les véhicules à la cible, déplace les modèles de la marque
+        source, désactive la source et recalcule les compteurs. Les véhicules ne
+        sont jamais perdus.
+      x-roles: [Director, SalesAdvisor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeVehicleReferenceRequest"
+      responses:
+        "204":
+          description: Fusion effectuée
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /sites:
+    get:
+      tags: [Vehicles]
+      summary: Lister les concessions
+      responses:
+        "200":
+          description: Concessions actives
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /vehicles/{vehicleId}/location:
+    put:
+      tags: [Vehicles]
+      summary: Garer un véhicule
+      description: >
+        Écrit le déplacement dans l'historique et refuse un emplacement déjà
+        occupé. Le call number est généré.
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVehicleLocationRequest"
+      responses:
+        "200":
+          description: Véhicule garé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: L'emplacement est déjà occupé par un autre véhicule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/{vehicleId}/location-history:
+    get:
+      tags: [Vehicles]
+      summary: Historique des déplacements d'un véhicule
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Historique paginé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleLocationHistoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vehicles/{vehicleId}/defects:
+    get:
+      tags: [Vehicles]
+      summary: Lister les défauts d'un véhicule
+      description: >
+        Les défauts actifs d'abord, puis les plus récents. Un défaut résolu reste
+        daté et lisible : il n'est jamais supprimé.
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/DefectCategory"
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/DefectSeverity"
+        - name: status
+          in: query
+          description: Active (défaut), Resolved ou All (défaut).
+          schema:
+            $ref: "#/components/schemas/DefectHistoryStatus"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Défauts paginés
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefectPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Vehicles]
+      summary: Signaler un défaut sur un véhicule
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDefectInput"
+      responses:
+        "201":
+          description: Défaut créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vehicles/{vehicleId}/defects/{defectId}:
+    put:
+      tags: [Vehicles]
+      summary: Modifier un défaut non résolu
+      description: "Un défaut résolu ne peut plus être modifié : son historique reste intact."
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/DefectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleDefectInput"
+      responses:
+        "200":
+          description: Défaut mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Le défaut est déjà résolu.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /vehicles/{vehicleId}/defects/{defectId}/resolve:
+    post:
+      tags: [Vehicles]
+      summary: Résoudre un défaut
+      description: Consigne qui a résolu le défaut et quand. Le défaut reste lisible dans l'historique.
+      x-roles: [Director, SalesAdvisor, MechanicPreparer]
+      parameters:
+        - $ref: "#/components/parameters/VehicleId"
+        - $ref: "#/components/parameters/DefectId"
+      responses:
+        "200":
+          description: Défaut résolu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleDefect"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Le défaut était déjà résolu.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /vehicles/{vehicleId}/status-history:
     get:
@@ -258,34 +689,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VehicleStatusHistoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: "#/components/responses/NotFound"
+          description: Véhicule introuvable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /clients:
     get:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Rechercher et lister les clients
-      x-roles: [Director, SalesAdvisor]
+      description: >
+        Retourne des résumés (id, nom, courriel) seulement; le téléphone et
+        l'adresse ne sont exposés que par la consultation d'un client (Loi 25).
+      x-roles: [ Director, SalesAdvisor ]
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - name: search
           in: query
+          description: Texte recherché dans le nom ou le courriel.
           schema:
             type: string
       responses:
         "200":
-          description: Page de clients
+          description: Page de résumés de clients
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ClientPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Créer un profil client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       requestBody:
         required: true
         content:
@@ -301,16 +744,20 @@ paths:
                 $ref: "#/components/schemas/Client"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /clients/{clientId}:
     parameters:
       - $ref: "#/components/parameters/ClientId"
     get:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Consulter un client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       responses:
         "200":
           description: Profil client
@@ -318,14 +765,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Client"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     put:
-      tags: [Clients]
+      tags: [ Clients ]
       summary: Modifier un client
-      x-roles: [Director, SalesAdvisor]
+      x-roles: [ Director, SalesAdvisor ]
       requestBody:
         required: true
         content:
@@ -341,10 +790,19 @@ paths:
                 $ref: "#/components/schemas/Client"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+
+
+
+
 
   /transactions:
     get:
@@ -488,7 +946,7 @@ paths:
     get:
       tags: [Documents]
       summary: Lister les documents d'un dossier
-      description: Au moins un identifiant de dossier doit être fourni. L'accès à un document sensible est soumis au RBAC et audité.
+      description: Exactement un identifiant de dossier (clientId, vehicleId ou transactionId) doit être fourni. Les documents sensibles sont exclus pour le rôle MechanicPreparer. L'accès à un document sensible est soumis au RBAC et audité.
       parameters:
         - name: clientId
           in: query
@@ -525,7 +983,7 @@ paths:
     post:
       tags: [Documents]
       summary: Téléverser un document
-      description: Fichiers PDF, JPG ou PNG seulement. La taille maximale doit être configurée par le projet.
+      description: Fichiers PDF, JPEG ou PNG seulement (10 Mo maximum par défaut). Le type réel est vérifié par signature binaire; un contenu qui ne correspond pas au type déclaré renvoie 400.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -550,8 +1008,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
-        "415":
-          description: Type de fichier non pris en charge.
+        "503":
+          description: Stockage des documents indisponible.
           content:
             application/json:
               schema:
@@ -591,7 +1049,7 @@ paths:
     get:
       tags: [Documents]
       summary: Télécharger ou afficher le contenu du document
-      description: Chaque accès est inscrit au journal d'audit avant de retourner le fichier.
+      description: Chaque accès est inscrit au journal d'audit avant de retourner le fichier. Un document sensible renvoie 403 au rôle MechanicPreparer, sans entrée de journal.
       parameters:
         - $ref: "#/components/parameters/DocumentId"
       responses:
@@ -682,6 +1140,7 @@ paths:
     put:
       tags: [Announcements]
       summary: Modifier un brouillon d'annonce
+      description: Seul un brouillon (Draft) peut être modifié; une annonce publiée ou archivée renvoie 409.
       x-roles: [Director, SalesAdvisor]
       requestBody:
         required: true
@@ -737,6 +1196,7 @@ paths:
     post:
       tags: [Announcements]
       summary: Archiver une annonce
+      description: Transitions permises Draft → Archived et Published → Archived; sinon 409.
       x-roles: [Director, SalesAdvisor]
       parameters:
         - $ref: "#/components/parameters/AnnouncementId"
@@ -830,6 +1290,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GeneratedListing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          description: Génération désactivée ou service d'IA indisponible; la rédaction manuelle reste possible.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "400":
           $ref: "#/components/responses/BadRequest"
         "502":
@@ -866,6 +1340,13 @@ components:
         default: 20
     VehicleId:
       name: vehicleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DefectId:
+      name: defectId
       in: path
       required: true
       schema:
@@ -925,6 +1406,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: La requête entre en conflit avec une donnée existante.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     TooManyRequests:
       description: Trop de tentatives; réessayer plus tard.
       content:
@@ -949,6 +1436,9 @@ components:
         instance:
           type: string
           format: uri-reference
+        code:
+          type: string
+          description: Code d'erreur stable, identique quelle que soit la langue (voir docs/api/localization.md).
         errors:
           type: object
           additionalProperties:
@@ -999,6 +1489,36 @@ components:
               $ref: "#/components/schemas/VehicleStatus"
             qrCode:
               type: string
+            activeDefects:
+              type: array
+              description: Défauts non résolus du véhicule, triés par sévérité décroissante.
+              items:
+                $ref: "#/components/schemas/VehicleDefect"
+            siteId:
+              type: string
+              format: uuid
+              nullable: true
+            zone:
+              allOf:
+                - $ref: "#/components/schemas/ParkingZone"
+              nullable: true
+            aisle:
+              type: string
+              nullable: true
+            row:
+              type: integer
+              nullable: true
+            position:
+              type: integer
+              nullable: true
+            callNumber:
+              type: string
+              description: Libellé lisible de l'emplacement, accepté par le scan manuel.
+              nullable: true
+            locatedAt:
+              type: string
+              format: date-time
+              nullable: true
     VehicleInput:
       type: object
       required: [make, model, year, mileage]
@@ -1020,8 +1540,217 @@ components:
           maxLength: 17
         color:
           type: string
+          maxLength: 50
         description:
           type: string
+          maxLength: 2000
+    DefectCategory:
+      type: string
+      enum:
+        - Engine
+        - Brakes
+        - Electrical
+        - Transmission
+        - Body
+        - Tires
+        - AirConditioning
+        - Safety
+        - Other
+    DefectSeverity:
+      type: string
+      enum: [Minor, Major, Critical]
+    DefectHistoryStatus:
+      type: string
+      enum: [Active, Resolved, All]
+      default: All
+    VehicleDefectInput:
+      type: object
+      required: [category, severity]
+      properties:
+        category:
+          $ref: "#/components/schemas/DefectCategory"
+        severity:
+          $ref: "#/components/schemas/DefectSeverity"
+        note:
+          type: string
+          maxLength: 2000
+    VehicleDefect:
+      type: object
+      required: [id, vehicleId, category, severity, reportedById, reportedAt, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/DefectCategory"
+        severity:
+          $ref: "#/components/schemas/DefectSeverity"
+        note:
+          type: string
+          maxLength: 2000
+          nullable: true
+        reportedById:
+          type: string
+          format: uuid
+        reportedByName:
+          type: string
+        reportedAt:
+          type: string
+          format: date-time
+        resolvedById:
+          type: string
+          format: uuid
+          nullable: true
+        resolvedByName:
+          type: string
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+        isActive:
+          type: boolean
+    ParkingZone:
+      type: string
+      enum: [Showroom, FrontLot, BackLot, Workshop, Wash, Delivery, Customer]
+    Site:
+      type: object
+      required: [id, code, name, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 16
+        name:
+          type: string
+        isActive:
+          type: boolean
+    UpdateVehicleLocationRequest:
+      type: object
+      required: [zone]
+      description: >
+        Aisle, row and position must be provided together; the call number is
+        generated from them (« MTL-WS-B03-12 »).
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        zone:
+          $ref: "#/components/schemas/ParkingZone"
+        aisle:
+          type: string
+          maxLength: 8
+        row:
+          type: integer
+          minimum: 1
+          maximum: 99
+        position:
+          type: integer
+          minimum: 1
+          maximum: 99
+    VehicleLocationHistory:
+      type: object
+      required: [id, vehicleId, newZone, changedAt, changedById]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicleId:
+          type: string
+          format: uuid
+        previousZone:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ParkingZone"
+        newZone:
+          $ref: "#/components/schemas/ParkingZone"
+        previousCallNumber:
+          type: string
+          nullable: true
+        newCallNumber:
+          type: string
+          nullable: true
+        changedById:
+          type: string
+          format: uuid
+        changedByName:
+          type: string
+        changedAt:
+          type: string
+          format: date-time
+    ReferenceSource:
+      type: string
+      enum: [System, User]
+    VehicleMake:
+      type: object
+      required: [id, name, source, usedCount, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        source:
+          $ref: "#/components/schemas/ReferenceSource"
+        usedCount:
+          type: integer
+        isActive:
+          type: boolean
+    VehicleModel:
+      type: object
+      required: [id, makeId, makeName, name, source, usedCount, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        makeId:
+          type: string
+          format: uuid
+        makeName:
+          type: string
+        name:
+          type: string
+        source:
+          $ref: "#/components/schemas/ReferenceSource"
+        usedCount:
+          type: integer
+        isActive:
+          type: boolean
+    CreateVehicleMakeRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+    CreateVehicleModelRequest:
+      type: object
+      required: [makeId, name]
+      properties:
+        makeId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 100
+    MergeVehicleReferenceRequest:
+      type: object
+      required: [kind, sourceId, targetId]
+      properties:
+        kind:
+          type: string
+          enum: [Make, Model]
+        sourceId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
     ChangeVehicleStatusRequest:
       type: object
       required: [status]
@@ -1030,7 +1759,7 @@ components:
           $ref: "#/components/schemas/VehicleStatus"
         note:
           type: string
-          maxLength: 1000
+          maxLength: 500
     VehicleStatusHistory:
       type: object
       required: [id, vehicleId, newStatus, changedAt, changedByUserId]
@@ -1042,7 +1771,9 @@ components:
           type: string
           format: uuid
         previousStatus:
-          $ref: "#/components/schemas/VehicleStatus"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/VehicleStatus"
         newStatus:
           $ref: "#/components/schemas/VehicleStatus"
         changedAt:
@@ -1051,9 +1782,55 @@ components:
         changedByUserId:
           type: string
           format: uuid
+        changedByName:
+          type: string
         note:
           type: string
+          nullable: true
 
+    DashboardSummary:
+      type: object
+      required: [vehiclesByStatus, totalVehicles, recentStatusChanges]
+      properties:
+        vehiclesByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        totalVehicles:
+          type: integer
+          minimum: 0
+        recentStatusChanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentStatusChange"
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          $ref: "#/components/schemas/VehicleStatus"
+        count:
+          type: integer
+          minimum: 0
+    RecentStatusChange:
+      type: object
+      required: [vehicleId, vehicleLabel, previousStatus, newStatus, changedAt, changedByName]
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        vehicleLabel:
+          type: string
+          example: 2021 Toyota Corolla
+        previousStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        newStatus:
+          $ref: "#/components/schemas/VehicleStatus"
+        changedAt:
+          type: string
+          format: date-time
+        changedByName:
+          type: string
     Client:
       allOf:
         - $ref: "#/components/schemas/ClientInput"
@@ -1065,7 +1842,7 @@ components:
               format: uuid
     ClientInput:
       type: object
-      required: [name, email]
+      required: [ name, email ]
       properties:
         name:
           type: string
@@ -1073,12 +1850,29 @@ components:
         email:
           type: string
           format: email
+          maxLength: 254
+          description: Unique; stocké sans espaces et en minuscules.
         phone:
           type: string
+          nullable: true
           maxLength: 30
+          pattern: "^[0-9+\\-(). ]+$"
         address:
           type: string
+          nullable: true
           maxLength: 500
+    ClientSummary:
+      type: object
+      required: [ id, name, email ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
 
     TransactionType:
       type: string
@@ -1359,6 +2153,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        updatedAt:
+          type: string
+          format: date-time
         reviewedByUserId:
           type: string
           format: uuid
@@ -1422,6 +2219,10 @@ components:
         vehicleId:
           type: string
           format: uuid
+        tone:
+          type: string
+          maxLength: 50
+          description: Ton souhaité (ex. « dynamique », « sobre »).
         additionalNotes:
           type: string
           maxLength: 2000
@@ -1473,7 +2274,7 @@ components:
             items:
               type: array
               items:
-                $ref: "#/components/schemas/Client"
+                $ref: "#/components/schemas/ClientSummary"
     TransactionPage:
       allOf:
         - $ref: "#/components/schemas/PageMetadata"
@@ -1524,3 +2325,33 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/VehicleStatusHistory"
+    VehicleLocationHistoryPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleLocationHistory"
+    VehicleMakePage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleMake"
+    VehicleDefectPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleDefect"

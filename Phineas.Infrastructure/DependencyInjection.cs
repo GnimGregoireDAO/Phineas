@@ -1,0 +1,40 @@
+using Microsoft.EntityFrameworkCore;
+using Phineas.Application.Clients.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Phineas.Application.Dashboard.Interfaces;
+using Phineas.Application.Announcements.Interfaces;
+using Phineas.Application.Documents.Interfaces;
+using Phineas.Application.Transactions.Interfaces;
+using Phineas.Application.Users.Interfaces;
+using Phineas.Infrastructure.Persistence;
+using Phineas.Infrastructure.Persistence.Repositories;
+using Phineas.Infrastructure.Persistence.Seeders;
+using Phineas.Application.Vehicles.Interfaces;
+namespace Phineas.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddPhineasInfrastructure(
+        this IServiceCollection services,
+        string connectionString)
+    {
+        services.AddDbContext<PhineasDbContext>(options =>
+            options.UseNpgsql(connectionString)
+                .UseSnakeCaseNamingConvention());
+        services.AddScoped<IAppUserRepository, AppUserRepository>();
+        services.AddScoped<IDashboardReadRepository, DashboardReadRepository>();
+        services.AddScoped<IDevelopmentDataSeeder, DevelopmentDataSeeder>();
+        services.AddScoped<IVehicleRepository, VehicleRepository>();
+        services.AddScoped<IVehicleStatusRepository, VehicleStatusRepository>();
+        services.AddScoped<IVehicleDefectRepository, VehicleDefectRepository>();
+        services.AddScoped<IVehicleReferenceRepository, VehicleReferenceRepository>();
+        services.AddScoped<IVehicleLocationRepository, VehicleLocationRepository>();
+        services.AddScoped<IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+
+        return services;
+    }
+}
