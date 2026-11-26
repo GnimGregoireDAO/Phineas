@@ -9,9 +9,9 @@ Business screens and API routes are being developed incrementally.
 
 - `backend/Phineas.Domain` contains the domain entities and rules.
 - `backend/Phineas.Application` contains use cases and application contracts.
-- `backend/Phineas.Infrastructure` contains EF Core persistence and PostgreSQL
+- `Phineas.Infrastructure` contains EF Core persistence and PostgreSQL
   integration.
-- `backend/Phineas.Api` composes the layers and exposes the versioned API.
+- `Phineas.Api` composes the layers and exposes the versioned API.
 - `frontend` contains the React, TypeScript, and Vite application.
 - Clerk owns credentials and sessions. The API validates Clerk JWTs and stores
   local application profiles in PostgreSQL. A new profile has no role until a
@@ -29,7 +29,7 @@ application configured for local development.
    ```
 
 2. Local API settings are in
-   `backend/Phineas.Api/appsettings.Development.json`: it is configured for the
+   `Phineas.Api/appsettings.Development.json`: it is configured for the
    local Supabase database and the current Clerk development issuer. Do not put
    production secrets in this file.
 
@@ -44,7 +44,7 @@ application configured for local development.
 
    Set `VITE_CLERK_PUBLISHABLE_KEY` in `.env.local`.
 
-4. Start the API from `backend/Phineas.Api`:
+4. Start the API from `Phineas.Api`:
 
    ```powershell
    dotnet run
@@ -73,16 +73,16 @@ Run all three checks before opening a merge request (CI runs the same ones):
 
 ```bash
 # Backend
-dotnet build backend/Phineas.slnx
-dotnet format backend/Phineas.slnx --verify-no-changes
-dotnet test backend/Phineas.slnx
+dotnet build Phineas.slnx
+dotnet format Phineas.slnx --verify-no-changes
+dotnet test Phineas.slnx
 
 # Backend tests that need PostgreSQL (unit tests run without any setup)
 PHINEAS_TEST_CONNECTION="Host=localhost;Port=54322;Database=postgres;Username=postgres;Password=postgres;SSL Mode=Disable" \
-  dotnet test backend/Phineas.slnx
+  dotnet test Phineas.slnx
 
 # Line coverage (Cobertura) and the Application/Domain summary used by CI
-dotnet test backend/Phineas.slnx --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet test Phineas.slnx --collect:"XPlat Code Coverage" --results-directory TestResults
 python3 scripts/coverage_summary.py TestResults Phineas.Application Phineas.Domain
 
 # Frontend

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Phineas.Application.Listings.Interfaces;
+using Phineas.Application.Vehicles.Interfaces;
 
 namespace Phineas.Infrastructure.Listings;
 
@@ -27,17 +28,8 @@ public static class ListingGeneratorRegistration
                 "ListingGenerator:TimeoutSeconds must be between 1 and 120.")
             .ValidateOnStart();
 
-        services.AddHttpClient<IListingGenerator, HttpListingGenerator>((provider, client) =>
-        {
-            var options = provider.GetRequiredService<IOptions<ListingGeneratorOptions>>().Value;
-            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-
-            if (options.Enabled)
-            {
-                client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-            }
-        });
+        services.AddHttpClient<IListingGenerator, HttpListingGenerator>(ConfigureClient);
+        services.AddHttpClient<IDescriptionTranslator, HttpDescriptionTranslator>(ConfigureClient);
 
         services.AddHttpClient<Phineas.Application.Vehicles.Interfaces.IDescriptionTranslator, HttpDescriptionTranslator>((provider, client) =>
         {
@@ -52,5 +44,17 @@ public static class ListingGeneratorRegistration
         });
 
         return services;
+    }
+
+    private static void ConfigureClient(IServiceProvider provider, HttpClient client)
+    {
+        var options = provider.GetRequiredService<IOptions<ListingGeneratorOptions>>().Value;
+        client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+
+        if (options.Enabled)
+        {
+            client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+        }
     }
 }

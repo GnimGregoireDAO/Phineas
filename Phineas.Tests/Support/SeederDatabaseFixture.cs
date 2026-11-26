@@ -52,6 +52,9 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
+        // Seeder tests delete hundreds of related rows; the default 30s is too
+        // tight on a shared CI runner.
+        command.CommandTimeout = 120;
         await command.ExecuteNonQueryAsync();
     }
 
@@ -72,6 +75,9 @@ public sealed class SeederDatabaseFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
+        // DROP DATABASE ... WITH (FORCE) waits for active connections to close.
+        // On a loaded CI runner this exceeds Npgsql's default 30s CommandTimeout.
+        command.CommandTimeout = 120;
         await command.ExecuteNonQueryAsync();
     }
 }

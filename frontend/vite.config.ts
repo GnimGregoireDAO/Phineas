@@ -7,6 +7,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     globals: false,
+    // CI runners are ~4x slower than a dev machine (53s vs 14s for the full suite
+    // with coverage). The 5s default times out text-entry tests mid userEvent,
+    // which then leaks pending events into the next test. Give each test room.
+    testTimeout: 30000,
+    hookTimeout: 30000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'cobertura'],

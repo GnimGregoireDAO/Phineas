@@ -1,0 +1,1 @@
+web: dotnet Phineas.Api/bin/publish/Phineas.Api.dll --urls http://*:$PORT

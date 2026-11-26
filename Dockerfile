@@ -1,9 +1,14 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY backend/ ./backend/
-RUN dotnet restore backend/Phineas.Api/Phineas.Api.csproj
-RUN dotnet publish backend/Phineas.Api/Phineas.Api.csproj \
+COPY Phineas.Api/ Phineas.Api/
+COPY Phineas.Application/ Phineas.Application/
+COPY Phineas.Domain/ Phineas.Domain/
+COPY Phineas.Infrastructure/ Phineas.Infrastructure/
+COPY Phineas.slnx ./
+
+RUN dotnet restore Phineas.slnx
+RUN dotnet publish Phineas.Api/Phineas.Api.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish

@@ -25,6 +25,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<VehicleModel> VehicleModels => Set<VehicleModel>();
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
     public DbSet<VehicleLocationHistory> VehicleLocationHistory => Set<VehicleLocationHistory>();
+    public DbSet<VehicleDescriptionTranslation> VehicleDescriptionTranslations => Set<VehicleDescriptionTranslation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +43,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureSites(modelBuilder);
         ConfigureVehicleLocations(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
+        ConfigureVehicleDescriptionTranslations(modelBuilder);
     }
 
     private static void ConfigureUsers(ModelBuilder modelBuilder)
@@ -435,5 +437,24 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .WithMany(user => user.DocumentAccessLogs)
             .HasForeignKey(log => log.AccessedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureVehicleDescriptionTranslations(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<VehicleDescriptionTranslation>();
+        entity.ToTable("vehicle_description_translations");
+        entity.HasKey(translation => translation.Id);
+        entity.HasOne(translation => translation.Vehicle)
+            .WithMany()
+            .HasForeignKey(translation => translation.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        entity.Property(translation => translation.VehicleId).IsRequired();
+        entity.Property(translation => translation.Language).HasMaxLength(2).IsRequired();
+        entity.Property(translation => translation.SourceHash).HasMaxLength(64).IsRequired();
+        entity.Property(translation => translation.Text).HasMaxLength(4000).IsRequired();
+        entity.Property(translation => translation.CreatedAt).IsRequired();
+        entity.HasIndex(translation => new { translation.VehicleId, translation.Language })
+            .IsUnique()
+            .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
     }
 }

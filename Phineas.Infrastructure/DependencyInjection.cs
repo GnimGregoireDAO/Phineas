@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IVehicleDefectRepository, VehicleDefectRepository>();
         services.AddScoped<IVehicleReferenceRepository, VehicleReferenceRepository>();
         services.AddScoped<IVehicleLocationRepository, VehicleLocationRepository>();
+        services.AddScoped<IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
