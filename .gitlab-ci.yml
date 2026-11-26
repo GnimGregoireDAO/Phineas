@@ -118,13 +118,20 @@ secret_detection:
 
 heroku_deploy:
   stage: deploy
-  image: heroku/heroku:24
+  # heroku/heroku:24 does not expose the CLI on PATH (job failed with
+  # "heroku: command not found", exit 127). The Node image ships git and npm,
+  # so we install the CLI explicitly.
+  image: node:20-bookworm
   # Manual: requires HEROKU_API_TOKEN and HEROKU_APP_NAME as protected CI/CD
   # variables. Trigger it from the pipeline view once those are configured.
   when: manual
   allow_failure: true
+  variables:
+    # The Heroku CLI reads HEROKU_API_KEY natively; no interactive login needed.
+    HEROKU_API_KEY: "$HEROKU_API_TOKEN"
   before_script:
-    - heroku auth:login -i <<< "$HEROKU_API_TOKEN"
+    - npm install -g heroku
+    - heroku --version
     - heroku apps:info --app "$HEROKU_APP_NAME" || heroku create --region eu --app "$HEROKU_APP_NAME"
   script:
     - heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
