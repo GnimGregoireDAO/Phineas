@@ -1316,10 +1316,54 @@ namespace Phineas.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.FinancingTransaction", b =>
-                {
-                    b.Navigation("Installments");
-                });
-#pragma warning restore 612, 618
+            {
+                b.Navigation("Installments");
+            });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.VehicleDescriptionTranslation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("VehicleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("vehicle_id");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(2)
+                    .HasColumnType("character varying(2)")
+                    .HasColumnName("language");
+
+                b.Property<string>("SourceHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("source_hash");
+
+                b.Property<string>("Text")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("text");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_vehicle_description_translations");
+
+                b.HasIndex(new[] { "VehicleId", "Language" })
+                    .IsUnique()
+                    .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
+
+                b.HasOne("Phineas.Domain.Entities.Vehicle", "Vehicle")
+                    .WithMany()
+                    .HasForeignKey("VehicleId")
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                b.ToTable("vehicle_description_translations", (string)null);
+            });
         }
     }
 }
