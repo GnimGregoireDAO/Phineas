@@ -10,9 +10,10 @@ your machine; no API key and no paid service are required.
 # Linux:
 curl -fsSL https://ollama.com/install.sh | sh
 
-# Start the server and pull a small model
+# Start the server and pull the recommended model.
+# qwen2.5:7b is preferred: it follows structured JSON reliably and fits in 8 GB RAM.
 ollama serve
-ollama pull llama3.2
+ollama pull qwen2.5:7b
 ```
 
 Verify the server answers:
@@ -30,7 +31,7 @@ In `Phineas.Api/appsettings.Development.json` (never commit a real secret):
   "Provider": "Ollama",
   "Enabled": true,
   "BaseUrl": "http://localhost:11434",
-  "Model": "llama3.2",
+  "Model": "qwen2.5:7b",
   "TimeoutSeconds": 60
 }
 ```
@@ -65,5 +66,15 @@ reviews it.
 | Symptom | Cause |
 |---|---|
 | `ListingProviderUnavailableException` | Ollama not running or `BaseUrl` wrong |
-| Invalid response error | Model too small for JSON mode — try `llama3.2` |
+| Invalid response error | Model too small for JSON mode — use `qwen2.5:7b` |
 | Timeout on first request | Model download still in progress; raise `TimeoutSeconds` |
+
+## Why no Hermes orchestration (issue #84)
+
+Hermes was evaluated as an orchestrator above Ollama for this task. It was
+dropped after real tests on the VPS: its thick system prompt destabilises small
+local models, which then invent facts or ignore the JSON-only instruction; the
+64K-context variant needed by Hermes also timed out on CPU. Hermes remains
+installed and useful for other work, but listing generation is a pure
+structured-data transform: `OllamaListingGenerator` with Ollama's `format: json`
+constraint produces valid JSON deterministically, without an agent layer.
