@@ -153,8 +153,12 @@ deploy_api:
     - build_frontend
     - lint_frontend
     - test_frontend
-    - sast
-    - secret_detection
+    # Security template jobs are skipped on tag pipelines: optional so a
+    # tagged release does not fail configuration validation.
+    - job: sast
+      optional: true
+    - job: secret_detection
+      optional: true
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
@@ -177,8 +181,12 @@ deploy_frontend:
     - build_frontend
     - lint_frontend
     - test_frontend
-    - sast
-    - secret_detection
+    # Security template jobs are skipped on tag pipelines: optional so a
+    # tagged release does not fail configuration validation.
+    - job: sast
+      optional: true
+    - job: secret_detection
+      optional: true
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
