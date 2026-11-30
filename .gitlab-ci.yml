@@ -116,30 +116,99 @@ sast:
 secret_detection:
   stage: security
 
-heroku_deploy:
+
+# Deploy jobs are gated on SemVer tags (automatic) and can be triggered
+# manually from the default branch pipeline for a rehearsal. They require the
+# protected variables HEROKU_API_TOKEN, HEROKU_APP_NAME, CLOUDFLARE_API_TOKEN,
+# CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_PAGES_PROJECT. Secrets are never echoed.
+deploy_api:
   stage: deploy
-  # heroku/heroku:24 does not expose the CLI on PATH (job failed with
-  # "heroku: command not found", exit 127). The Node image ships git and npm,
-  # so we install the CLI explicitly.
   image: node:20-bookworm
-  # Manual: requires HEROKU_API_TOKEN and HEROKU_APP_NAME as protected CI/CD
-  # variables. Trigger it from the pipeline view once those are configured.
-  when: manual
-  allow_failure: true
+  environment:
+    name: production
+    url: https://frozen-meadow-32305-b3b562367506.herokuapp.com
+  # The Heroku runtime image has no CLI on PATH: install it explicitly.
+  # HEROKU_API_KEY is read natively by the CLI (no interactive auth:login).
   variables:
-    # The Heroku CLI reads HEROKU_API_KEY natively; no interactive login needed.
     HEROKU_API_KEY: "$HEROKU_API_TOKEN"
   before_script:
+    - set +x
     - npm install -g heroku
     - heroku --version
-    - heroku apps:info --app "$HEROKU_APP_NAME" || heroku create --region eu --app "$HEROKU_APP_NAME"
+    - heroku apps:info --app "$HEROKU_APP_NAME"
   script:
+    # buildpacks:set is not idempotent: guard it so a redeploy does not abort.
     - |
       if heroku buildpacks --app "$HEROKU_APP_NAME" | grep -qi "heroku-buildpack-dotnet"; then
         echo "Buildpack heroku-buildpack-dotnet already set, skipping."
       else
         heroku buildpacks:set "https://github.com/heroku/heroku-buildpack-dotnet.git" --app "$HEROKU_APP_NAME"
       fi
-    - git push "https://heroku:$HEROKU_API_TOKEN@git.heroku.com/$HEROKU_APP_NAME.git" HEAD:main
+    - git push "https://heroku:$HEROKU_API_TOKEN@git.heroku.com/$HEROKU_APP_NAME.git" HEAD:refs/heads/main
+  needs:
+    - build_backend
+    - lint_backend
+    - test_backend
+    - coverage_backend
+    - build_frontend
+    - lint_frontend
+    - test_frontend
+    - sast
+    - secret_detection
   rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+deploy_frontend:
+  stage: deploy
+  image: node:20-bookworm
+  environment:
+    name: production
+    url: https://phineas-83e.pages.dev
+  before_script:
+    - set +x
+    - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
+  script:
+    - npm run build --prefix frontend
+    - npx --yes wrangler@4 pages deploy frontend/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
+  needs:
+    - build_frontend
+    - lint_frontend
+    - test_frontend
+    - sast
+    - secret_detection
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+
+# Smoke checks fail the release on unhealthy services, a broken contract or a
+# missing frontend. They run only after both deploys succeeded.
+smoke_test:
+  stage: deploy
+  image: curlimages/curl:8.10.1
+  variables:
+    API_HEALTH_URL: "https://frozen-meadow-32305-b3b562367506.herokuapp.com/health/ready"
+    API_CONTRACT_URL: "https://frozen-meadow-32305-b3b562367506.herokuapp.com/api/v1/auth/me"
+    FRONTEND_URL: "https://phineas-83e.pages.dev"
+  needs:
+    - deploy_api
+    - deploy_frontend
+  script:
+    - echo "Checking API health at $API_HEALTH_URL"
+    - curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-connrefused "$API_HEALTH_URL" | grep -qx Healthy
+    - echo "Checking unauthenticated contract (must be 401 Problem Details)"
+    - |
+      status=$(curl --silent --show-error --output /tmp/auth-me.json --write-out '%{http_code}' "$API_CONTRACT_URL")
+      test "$status" = "401"
+      grep -q '"status":401' /tmp/auth-me.json
+    - echo "Checking frontend at $FRONTEND_URL"
+    - curl --fail --silent --show-error --retry 5 --retry-delay 5 --output /dev/null "$FRONTEND_URL"
+    - echo "Smoke checks passed."
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
