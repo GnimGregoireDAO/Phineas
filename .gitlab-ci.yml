@@ -172,10 +172,11 @@ deploy_frontend:
     name: production
     url: https://phineas-83e.pages.dev
   variables:
-    # Vite inlines VITE_* values at build time. They come from protected CI
-    # variables so the deployed bundle always has the Clerk key and API URL.
-    VITE_CLERK_PUBLISHABLE_KEY: "$VITE_CLERK_PUBLISHABLE_KEY"
-    VITE_API_BASE_URL: "$VITE_API_BASE_URL"
+    # Vite inlines VITE_* values at build time. The project-level CI variables
+    # are prefixed PROD_ so they are not injected into test jobs (where they
+    # would override .env.development). Map them here, in the deploy job only.
+    VITE_CLERK_PUBLISHABLE_KEY: "$PROD_VITE_CLERK_PUBLISHABLE_KEY"
+    VITE_API_BASE_URL: "$PROD_VITE_API_BASE_URL"
   before_script:
     - set +x
     - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
