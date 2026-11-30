@@ -7,10 +7,17 @@ import { currentLanguage } from './index'
 const clerkLocalizations = { fr: frFR, en: enUS, es: esES }
 
 function LocalizedClerk({ clerkKey }: { clerkKey: string }) {
-  useTranslation()
+  // Subscribe to i18n.language so the provider is remounted with the new
+  // localization when the user switches language.
+  const { i18n } = useTranslation()
+  const language = currentLanguage()
 
   return (
-    <ClerkProvider localization={clerkLocalizations[currentLanguage()]} publishableKey={clerkKey}>
+    <ClerkProvider
+      key={`${clerkKey}-${i18n.language}`}
+      localization={clerkLocalizations[language]}
+      publishableKey={clerkKey}
+    >
       <App />
     </ClerkProvider>
   )

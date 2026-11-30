@@ -232,15 +232,19 @@
   font-size: 11px;
 }
 
-.auth-languages span {
+.auth-languages button {
   display: grid;
   min-width: 36px;
   min-height: 34px;
   place-items: center;
+  border: 1px solid transparent;
   border-radius: 3px;
+  background: transparent;
+  color: inherit;
 }
 
-.auth-languages [aria-current='true'] {
+.auth-languages button[aria-pressed='true'] {
+  border-color: var(--color-navy);
   background: var(--color-navy);
   color: var(--color-white);
   font-weight: 700;
