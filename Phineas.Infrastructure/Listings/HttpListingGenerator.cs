@@ -1,10 +1,7 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using Phineas.Application.Listings;
 using Phineas.Application.Listings.DTOs;
 using Phineas.Application.Listings.Exceptions;
 using Phineas.Application.Listings.Interfaces;
@@ -76,16 +73,10 @@ internal sealed class HttpListingGenerator(
                 .GetProperty("content")
                 .GetString();
 
-            using var draft = JsonDocument.Parse(StripCodeFence(content ?? string.Empty));
-            var title = draft.RootElement.GetProperty("title").GetString()?.Trim();
-            var description = draft.RootElement.GetProperty("description").GetString()?.Trim();
-
-            if (string.IsNullOrEmpty(title) || string.IsNullOrEmpty(description))
-            {
-                throw new ListingProviderInvalidResponseException();
-            }
-
-            return new ListingDraft(Truncate(title, TitleMaxLength), Truncate(description, DescriptionMaxLength));
+            return ListingGenerationSupport.ParseDraft(
+                content ?? string.Empty,
+                TitleMaxLength,
+                DescriptionMaxLength);
         }
         catch (Exception exception) when (exception is JsonException
             or KeyNotFoundException
@@ -104,61 +95,10 @@ internal sealed class HttpListingGenerator(
         response_format = new { type = "json_object" },
         messages = new object[]
         {
-            new { role = "system", content = SystemPrompt(prompt) },
-            new { role = "user", content = UserPrompt(prompt) }
+            new { role = "system", content = ListingGenerationSupport.SystemPrompt(prompt) },
+            new { role = "user", content = ListingGenerationSupport.UserPrompt(prompt) }
         }
     };
-
-    private static string SystemPrompt(ListingPrompt prompt) =>
-        "You write vehicle sale listings for a car dealership in Quebec. " +
-        $"Write in {ListingLanguages.DisplayName(prompt.Language)}. " +
-        "Use only the facts provided; never invent equipment, history, warranty or price. " +
-        "Answer only with a JSON object {\"title\": string, \"description\": string}. " +
-        "The title has at most 120 characters and the description at most 1500 characters.";
-
-    private static string UserPrompt(ListingPrompt prompt)
-    {
-        var builder = new StringBuilder()
-            .AppendLine(CultureInfo.InvariantCulture, $"Make: {prompt.Make}")
-            .AppendLine(CultureInfo.InvariantCulture, $"Model: {prompt.Model}")
-            .AppendLine(CultureInfo.InvariantCulture, $"Year: {prompt.Year}")
-            .AppendLine(CultureInfo.InvariantCulture, $"Mileage: {prompt.Mileage} km");
-
-        if (!string.IsNullOrWhiteSpace(prompt.Color))
-        {
-            builder.AppendLine(CultureInfo.InvariantCulture, $"Color: {prompt.Color}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(prompt.ExistingDescription))
-        {
-            builder.AppendLine(CultureInfo.InvariantCulture, $"Staff notes: {prompt.ExistingDescription}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(prompt.Tone))
-        {
-            builder.AppendLine(CultureInfo.InvariantCulture, $"Desired tone: {prompt.Tone}");
-        }
-
-        return builder.ToString();
-    }
-
-    private static string StripCodeFence(string content)
-    {
-        var text = content.Trim();
-
-        if (text.StartsWith("```", StringComparison.Ordinal))
-        {
-            var firstNewLine = text.IndexOf('\n');
-            var lastFence = text.LastIndexOf("```", StringComparison.Ordinal);
-
-            if (firstNewLine >= 0 && lastFence > firstNewLine)
-            {
-                text = text[(firstNewLine + 1)..lastFence];
-            }
-        }
-
-        return text.Trim();
-    }
 
     private static TimeSpan? RetryAfterOf(HttpResponseMessage response)
     {
@@ -177,7 +117,4 @@ internal sealed class HttpListingGenerator(
 
         return null;
     }
-
-    private static string Truncate(string value, int maxLength) =>
-        value.Length > maxLength ? value[..maxLength] : value;
 }
