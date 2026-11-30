@@ -171,10 +171,17 @@ deploy_frontend:
   environment:
     name: production
     url: https://phineas-83e.pages.dev
+  variables:
+    # Vite inlines VITE_* values at build time. They come from protected CI
+    # variables so the deployed bundle always has the Clerk key and API URL.
+    VITE_CLERK_PUBLISHABLE_KEY: "$VITE_CLERK_PUBLISHABLE_KEY"
+    VITE_API_BASE_URL: "$VITE_API_BASE_URL"
   before_script:
     - set +x
     - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
   script:
+    - test -n "$VITE_CLERK_PUBLISHABLE_KEY"
+    - test -n "$VITE_API_BASE_URL"
     - npm run build --prefix frontend
     - npx --yes wrangler@4 pages deploy frontend/dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
   needs:
@@ -214,7 +221,15 @@ smoke_test:
       test "$status" = "401"
       grep -q '"status":401' /tmp/auth-me.json
     - echo "Checking frontend at $FRONTEND_URL"
-    - curl --fail --silent --show-error --retry 5 --retry-delay 5 --output /dev/null "$FRONTEND_URL"
+    - curl --fail --silent --show-error --retry 5 --retry-delay 5 --output /tmp/frontend.html "$FRONTEND_URL"
+    - |
+      asset=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' /tmp/frontend.html | head -1)
+      test -n "$asset"
+      curl --fail --silent --show-error "$FRONTEND_URL$asset" --output /tmp/frontend.js
+      if grep -q "Clerk configuration required" /tmp/frontend.js; then
+        echo "Frontend bundle is missing VITE_CLERK_PUBLISHABLE_KEY"
+        exit 1
+      fi
     - echo "Smoke checks passed."
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
