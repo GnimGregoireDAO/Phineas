@@ -1,34 +1,36 @@
 import { Show, SignIn } from '@clerk/react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from './AuthLayout'
 import { clerkAppearance } from './clerkAppearance'
 
 function LoginPage() {
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const sessionExpired = searchParams.get('expired') === '1'
 
   return (
     <AuthLayout>
       <Show when="signed-out">
-        <div className="auth-progress" aria-label="Étape 1 sur 2">
+        <div className="auth-progress" aria-label={t('auth.step')}>
           <span className="auth-progress-step auth-progress-step-active">
             <span className="auth-step-number">1</span>
-            Identifiants
+            {t('auth.login.credentials')}
           </span>
           <span className="auth-progress-rule" aria-hidden="true" />
           <span className="auth-progress-step">
             <span className="auth-step-number">2</span>
-            Vérification
+            {t('auth.verification')}
           </span>
         </div>
         <div className="auth-card-heading">
-          <span className="auth-eyebrow">Espace membre</span>
-          <h2 id="auth-form-title">Connexion</h2>
-          <p>Utilisez le compte fourni par votre concession.</p>
+          <span className="auth-eyebrow">{t('auth.login.eyebrow')}</span>
+          <h2 id="auth-form-title">{t('auth.login.title')}</h2>
+          <p>{t('auth.login.intro')}</p>
         </div>
         {sessionExpired && (
           <p className="dashboard-error" role="alert">
-            Votre session a expiré. Reconnectez-vous pour continuer.
+            {t('auth.login.expired')}
           </p>
         )}
         <SignIn
@@ -38,9 +40,7 @@ function LoginPage() {
           signUpUrl="/signup"
           appearance={clerkAppearance}
         />
-        <p className="auth-support">
-          Besoin d’aide? Contactez votre directeur ou le soutien technique au poste 204.
-        </p>
+        <p className="auth-support">{t('auth.help')}</p>
       </Show>
       <Show when="signed-in">
         <Navigate to="/dashboard" replace />

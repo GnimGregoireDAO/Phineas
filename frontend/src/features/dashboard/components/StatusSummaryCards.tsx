@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { statusLabels } from '../messages'
+import { messages, statusLabels } from '../messages'
 import type { StatusCount } from '../types'
 import StatusBadge from './StatusBadge'
 
@@ -16,7 +16,7 @@ export default function StatusSummaryCards({ counts }: { counts: StatusCount[] }
             <StatusBadge status={status} />
             <span aria-hidden="true" className="status-card-figure">
               <span className="status-card-count">{count}</span>
-              <span className="status-card-unit">{count > 1 ? 'véhicules' : 'véhicule'}</span>
+              <span className="status-card-unit">{messages.vehicleUnit(count)}</span>
             </span>
           </Link>
         </li>

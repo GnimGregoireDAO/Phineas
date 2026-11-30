@@ -1,0 +1,27 @@
+.language-selector,
+.auth-languages {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.language-selector {
+  margin: 0.75rem 1rem;
+}
+
+.language-selector button,
+.auth-languages button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+}
+
+.language-selector button[aria-pressed='true'],
+.auth-languages button[aria-pressed='true'] {
+  border-color: currentColor;
+}

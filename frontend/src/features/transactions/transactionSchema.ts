@@ -1,3 +1,4 @@
+import { localized } from '../../i18n'
 import type { TransactionInput, TransactionKind } from './types'
 
 export const transactionLimits = {
@@ -31,20 +32,50 @@ export function emptyTransactionFormValues(prefill: { clientId?: string; vehicle
   }
 }
 
-const messages = {
-  clientRequired: 'Choisissez un client.',
-  vehicleRequired: 'Choisissez un véhicule.',
-  amountInvalid: 'Entrez un montant valide.',
-  amountPositive: 'Le montant doit être supérieur à 0.',
-  amountTooHigh: 'Le montant ne peut pas dépasser 10 000 000 $.',
-  amountCents: 'Le montant ne peut pas avoir plus de deux décimales.',
-  downPaymentInvalid: 'Entrez une mise de fonds valide (0 ou plus).',
-  downPaymentTooHigh: 'La mise de fonds doit être inférieure au montant total.',
-  termInvalid: `La durée doit être un nombre entier entre 1 et ${transactionLimits.maxTermMonths} mois.`,
-  rateInvalid: 'Le taux doit être entre 0 et 100 %.',
-  lenderRequired: 'Le prêteur est obligatoire.',
-  lenderTooLong: `Le prêteur ne peut pas dépasser ${transactionLimits.maxLenderLength} caractères.`,
-}
+const messages = localized({
+  fr: {
+    clientRequired: 'Choisissez un client.',
+    vehicleRequired: 'Choisissez un véhicule.',
+    amountInvalid: 'Entrez un montant valide.',
+    amountPositive: 'Le montant doit être supérieur à 0.',
+    amountTooHigh: 'Le montant ne peut pas dépasser 10 000 000 $.',
+    amountCents: 'Le montant ne peut pas avoir plus de deux décimales.',
+    downPaymentInvalid: 'Entrez une mise de fonds valide (0 ou plus).',
+    downPaymentTooHigh: 'La mise de fonds doit être inférieure au montant total.',
+    termInvalid: `La durée doit être un nombre entier entre 1 et ${transactionLimits.maxTermMonths} mois.`,
+    rateInvalid: 'Le taux doit être entre 0 et 100 %.',
+    lenderRequired: 'Le prêteur est obligatoire.',
+    lenderTooLong: `Le prêteur ne peut pas dépasser ${transactionLimits.maxLenderLength} caractères.`,
+  },
+  en: {
+    clientRequired: 'Choose a client.',
+    vehicleRequired: 'Choose a vehicle.',
+    amountInvalid: 'Enter a valid amount.',
+    amountPositive: 'The amount must be greater than 0.',
+    amountTooHigh: 'The amount cannot exceed $10,000,000.',
+    amountCents: 'The amount cannot have more than two decimals.',
+    downPaymentInvalid: 'Enter a valid down payment (0 or more).',
+    downPaymentTooHigh: 'The down payment must be lower than the total amount.',
+    termInvalid: `The term must be a whole number between 1 and ${transactionLimits.maxTermMonths} months.`,
+    rateInvalid: 'The rate must be between 0 and 100%.',
+    lenderRequired: 'The lender is required.',
+    lenderTooLong: `The lender cannot exceed ${transactionLimits.maxLenderLength} characters.`,
+  },
+  es: {
+    clientRequired: 'Elija un cliente.',
+    vehicleRequired: 'Elija un vehículo.',
+    amountInvalid: 'Ingrese un monto válido.',
+    amountPositive: 'El monto debe ser mayor que 0.',
+    amountTooHigh: 'El monto no puede superar 10 000 000 $.',
+    amountCents: 'El monto no puede tener más de dos decimales.',
+    downPaymentInvalid: 'Ingrese un enganche válido (0 o más).',
+    downPaymentTooHigh: 'El enganche debe ser inferior al monto total.',
+    termInvalid: `El plazo debe ser un número entero entre 1 y ${transactionLimits.maxTermMonths} meses.`,
+    rateInvalid: 'La tasa debe estar entre 0 y 100 %.',
+    lenderRequired: 'El prestamista es obligatorio.',
+    lenderTooLong: `El prestamista no puede superar los ${transactionLimits.maxLenderLength} caracteres.`,
+  },
+})
 
 const normalize = (value: string) => value.trim().replace(/\s/g, '').replace(',', '.')
 

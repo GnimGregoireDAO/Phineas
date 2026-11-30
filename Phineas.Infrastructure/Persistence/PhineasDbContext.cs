@@ -175,6 +175,20 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .HasForeignKey(transaction => transaction.DecidedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        var descriptionTranslation = modelBuilder.Entity<VehicleDescriptionTranslation>();
+        descriptionTranslation.ToTable("vehicle_description_translations");
+        descriptionTranslation.HasKey(translation => translation.Id);
+        descriptionTranslation.Property(translation => translation.Language).HasMaxLength(2).IsRequired();
+        descriptionTranslation.Property(translation => translation.SourceHash).HasMaxLength(64).IsRequired();
+        descriptionTranslation.Property(translation => translation.Text).HasMaxLength(4000).IsRequired();
+        descriptionTranslation.HasIndex(translation => new { translation.VehicleId, translation.Language })
+            .IsUnique()
+            .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
+        descriptionTranslation.HasOne(translation => translation.Vehicle)
+            .WithMany()
+            .HasForeignKey(translation => translation.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         var direct = modelBuilder.Entity<DirectTransaction>();
         direct.ToTable("direct_transactions");
         direct.Property(transaction => transaction.PaymentMethod).HasMaxLength(32).IsRequired();

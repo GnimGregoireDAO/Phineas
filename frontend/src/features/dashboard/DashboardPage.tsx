@@ -1,3 +1,4 @@
+import { currentLocale } from '../../i18n'
 import { useCallback, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ErrorState from '../../shared/ui/ErrorState'
@@ -16,12 +17,12 @@ import { useVehicleStatusHub } from './useVehicleStatusHub'
 // Several vehicles can change status in the same second: one refetch is enough.
 const MinimumRefetchIntervalMs = 1000
 
-const dateFormat = new Intl.DateTimeFormat('fr-CA', {
+const dateOptions: Intl.DateTimeFormatOptions = {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-})
+}
 
 function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -59,7 +60,7 @@ function DashboardPage() {
   const roleText = profile.roles.map((role) => roleLabels[role] ?? role).join(', ')
   const tracked =
     dashboard.status === 'ready'
-      ? ` · ${dashboard.data.totalVehicles} véhicule${dashboard.data.totalVehicles > 1 ? 's' : ''} suivi${dashboard.data.totalVehicles > 1 ? 's' : ''}`
+      ? ` · ${messages.tracked(dashboard.data.totalVehicles)}`
       : ''
 
   return (
@@ -67,7 +68,7 @@ function DashboardPage() {
       <header className="dashboard-heading">
         <div>
           <p className="dashboard-date">
-            {capitalize(dateFormat.format(today))}
+            {capitalize(new Intl.DateTimeFormat(currentLocale(), dateOptions).format(today))}
             {tracked}
           </p>
           <h1 id="dashboard-title">{messages.greeting(profile.displayName)}</h1>

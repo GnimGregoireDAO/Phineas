@@ -4,16 +4,15 @@ import { useCurrentProfile } from '../../auth/currentProfile'
 import { messages } from '../messages'
 
 interface QuickAction {
-  label: string
+  label: () => string
   to: string
   roles: RoleName[]
   primary?: boolean
 }
 
-// Hiding an action is UX only: the API enforces who may create vehicles.
 const quickActions: QuickAction[] = [
-  { label: messages.scanQr, to: '/scan', roles: ['Director', 'SalesAdvisor', 'MechanicPreparer'] },
-  { label: messages.addVehicle, to: '/vehicles/new', roles: ['Director', 'SalesAdvisor'], primary: true },
+  { label: () => messages.scanQr, to: '/scan', roles: ['Director', 'SalesAdvisor', 'MechanicPreparer'] },
+  { label: () => messages.addVehicle, to: '/vehicles/new', roles: ['Director', 'SalesAdvisor'], primary: true },
 ]
 
 export default function QuickActions() {
@@ -29,7 +28,7 @@ export default function QuickActions() {
             key={action.to}
             to={action.to}
           >
-            {action.label}
+            {action.label()}
           </Link>
         ))}
     </div>

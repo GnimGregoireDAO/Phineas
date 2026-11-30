@@ -1,3 +1,4 @@
+import i18n from '../../../i18n'
 import { messages } from '../messages'
 
 interface PaginationProps {
@@ -13,7 +14,7 @@ function Pagination({ page, pageSize, totalCount, onPageChange }: PaginationProp
   const last = Math.min(totalCount, page * pageSize)
 
   return (
-    <nav aria-label="Pagination" className="vehicle-pagination">
+    <nav aria-label={i18n.t('pagination')} className="vehicle-pagination">
       <p className="vehicle-pagination-summary">
         {messages.showing(first, last, totalCount)} · {messages.pageOf(page, totalPages)}
       </p>

@@ -16,9 +16,8 @@ interface PaymentPanelProps {
 
 type Phase = 'idle' | 'starting' | 'ready' | 'unavailable' | 'submitted'
 
-const m = transactionMessages.payment
-
 function CheckoutForm({ amount, onSubmitted }: { amount: number; onSubmitted: () => void }) {
+  const m = transactionMessages.payment
   const stripe = useStripe()
   const elements = useElements()
   const [submitting, setSubmitting] = useState(false)
@@ -68,6 +67,7 @@ function CheckoutForm({ amount, onSubmitted }: { amount: number; onSubmitted: ()
 }
 
 function PaymentPanel({ transactionId, amount, onRefresh }: PaymentPanelProps) {
+  const m = transactionMessages.payment
   const api = useApiClient()
   const [phase, setPhase] = useState<Phase>('idle')
   const [session, setSession] = useState<PaymentSession>()

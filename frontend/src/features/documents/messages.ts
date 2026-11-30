@@ -1,4 +1,6 @@
-export const documentMessages = {
+import { localized } from '../../i18n'
+
+const fr = {
   title: 'Documents',
   fileLabel: 'Fichier (PDF, JPEG ou PNG, 10 Mo maximum)',
   sensitiveLabel: 'Document sensible (financier ou personnel)',
@@ -23,3 +25,57 @@ export const documentMessages = {
   unexpected: 'Une erreur inattendue est survenue.',
   formats: { Pdf: 'PDF', Image: 'Image' } as Record<string, string>,
 }
+
+const en: typeof fr = {
+  title: 'Documents',
+  fileLabel: 'File (PDF, JPEG or PNG, 10 MB max)',
+  sensitiveLabel: 'Sensitive document (financial or personal)',
+  sensitiveHint: 'Mechanics and preparers cannot see sensitive documents.',
+  upload: 'Upload',
+  uploading: 'Uploading…',
+  loading: 'Loading documents…',
+  errorTitle: 'Unable to load documents',
+  empty: 'No documents yet.',
+  sensitiveBadge: 'Sensitive',
+  download: (fileName: string) => `Download ${fileName}`,
+  downloadShort: 'Download',
+  remove: (fileName: string) => `Delete ${fileName}`,
+  removeShort: 'Delete',
+  confirmRemove: 'Confirm deletion',
+  cancel: 'Cancel',
+  unsupported: 'Unsupported format: PDF, JPEG or PNG only.',
+  tooLarge: 'File too large (10 MB max).',
+  emptyFile: 'The file is empty.',
+  denied: 'Your role does not allow this action on this document.',
+  storageUnavailable: 'Storage unavailable, try again.',
+  unexpected: 'An unexpected error occurred.',
+  formats: { Pdf: 'PDF', Image: 'Image' },
+}
+
+const es: typeof fr = {
+  title: 'Documentos',
+  fileLabel: 'Archivo (PDF, JPEG o PNG, 10 MB máximo)',
+  sensitiveLabel: 'Documento sensible (financiero o personal)',
+  sensitiveHint: 'Los mecánicos y preparadores no ven los documentos sensibles.',
+  upload: 'Subir',
+  uploading: 'Subiendo…',
+  loading: 'Cargando documentos…',
+  errorTitle: 'No se pueden cargar los documentos',
+  empty: 'Ningún documento por ahora.',
+  sensitiveBadge: 'Sensible',
+  download: (fileName: string) => `Descargar ${fileName}`,
+  downloadShort: 'Descargar',
+  remove: (fileName: string) => `Eliminar ${fileName}`,
+  removeShort: 'Eliminar',
+  confirmRemove: 'Confirmar la eliminación',
+  cancel: 'Cancelar',
+  unsupported: 'Formato no admitido: solo PDF, JPEG o PNG.',
+  tooLarge: 'Archivo demasiado grande (10 MB máximo).',
+  emptyFile: 'El archivo está vacío.',
+  denied: 'Su rol no permite esta acción en este documento.',
+  storageUnavailable: 'Almacenamiento no disponible, inténtelo de nuevo.',
+  unexpected: 'Se produjo un error inesperado.',
+  formats: { Pdf: 'PDF', Image: 'Imagen' },
+}
+
+export const documentMessages = localized({ fr, en, es })

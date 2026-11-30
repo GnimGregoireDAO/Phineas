@@ -1,3 +1,4 @@
+import { localized } from '../../i18n'
 import type { VehicleInput } from './api'
 
 export const vehicleLimits = {
@@ -31,21 +32,44 @@ export const emptyVehicleFormValues: VehicleFormValues = {
   description: '',
 }
 
-const messages = {
-  makeRequired: 'Le champ Marque est obligatoire.',
-  makeTooLong: `La marque ne peut pas dépasser ${vehicleLimits.maxMakeLength} caractères.`,
-  modelRequired: 'Le champ Modèle est obligatoire.',
-  modelTooLong: `Le modèle ne peut pas dépasser ${vehicleLimits.maxModelLength} caractères.`,
-  yearInvalid: (max: number) =>
-    `L’année doit être un entier compris entre ${vehicleLimits.minYear} et ${max}.`,
-  mileageInvalid: 'Le kilométrage doit être un nombre entier positif.',
-  vinLength: (length: number) =>
-    `Le VIN doit contenir ${vehicleLimits.vinLength} caractères (${length} saisis).`,
-  vinCharset:
-    'Le VIN ne peut contenir que des lettres (sauf I, O et Q) et des chiffres.',
-  colorTooLong: `La couleur ne peut pas dépasser ${vehicleLimits.maxColorLength} caractères.`,
-  descriptionTooLong: `La description ne peut pas dépasser ${vehicleLimits.maxDescriptionLength} caractères.`,
-}
+const messages = localized({
+  fr: {
+    makeRequired: 'Le champ Marque est obligatoire.',
+    makeTooLong: `La marque ne peut pas dépasser ${vehicleLimits.maxMakeLength} caractères.`,
+    modelRequired: 'Le champ Modèle est obligatoire.',
+    modelTooLong: `Le modèle ne peut pas dépasser ${vehicleLimits.maxModelLength} caractères.`,
+    yearInvalid: (max: number) => `L’année doit être un entier compris entre ${vehicleLimits.minYear} et ${max}.`,
+    mileageInvalid: 'Le kilométrage doit être un nombre entier positif.',
+    vinLength: (length: number) => `Le VIN doit contenir ${vehicleLimits.vinLength} caractères (${length} saisis).`,
+    vinCharset: 'Le VIN ne peut contenir que des lettres (sauf I, O et Q) et des chiffres.',
+    colorTooLong: `La couleur ne peut pas dépasser ${vehicleLimits.maxColorLength} caractères.`,
+    descriptionTooLong: `La description ne peut pas dépasser ${vehicleLimits.maxDescriptionLength} caractères.`,
+  },
+  en: {
+    makeRequired: 'The Make field is required.',
+    makeTooLong: `The make cannot exceed ${vehicleLimits.maxMakeLength} characters.`,
+    modelRequired: 'The Model field is required.',
+    modelTooLong: `The model cannot exceed ${vehicleLimits.maxModelLength} characters.`,
+    yearInvalid: (max: number) => `The year must be a whole number between ${vehicleLimits.minYear} and ${max}.`,
+    mileageInvalid: 'The mileage must be a positive whole number.',
+    vinLength: (length: number) => `The VIN must contain ${vehicleLimits.vinLength} characters (${length} entered).`,
+    vinCharset: 'The VIN can only contain letters (except I, O and Q) and digits.',
+    colorTooLong: `The color cannot exceed ${vehicleLimits.maxColorLength} characters.`,
+    descriptionTooLong: `The description cannot exceed ${vehicleLimits.maxDescriptionLength} characters.`,
+  },
+  es: {
+    makeRequired: 'El campo Marca es obligatorio.',
+    makeTooLong: `La marca no puede superar los ${vehicleLimits.maxMakeLength} caracteres.`,
+    modelRequired: 'El campo Modelo es obligatorio.',
+    modelTooLong: `El modelo no puede superar los ${vehicleLimits.maxModelLength} caracteres.`,
+    yearInvalid: (max: number) => `El año debe ser un número entero entre ${vehicleLimits.minYear} y ${max}.`,
+    mileageInvalid: 'El kilometraje debe ser un número entero positivo.',
+    vinLength: (length: number) => `El VIN debe contener ${vehicleLimits.vinLength} caracteres (${length} ingresados).`,
+    vinCharset: 'El VIN solo puede contener letras (excepto I, O y Q) y dígitos.',
+    colorTooLong: `El color no puede superar los ${vehicleLimits.maxColorLength} caracteres.`,
+    descriptionTooLong: `La descripción no puede superar los ${vehicleLimits.maxDescriptionLength} caracteres.`,
+  },
+})
 
 function isInteger(value: string) {
   return /^-?\d+$/.test(value.trim())

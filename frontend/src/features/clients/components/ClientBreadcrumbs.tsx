@@ -1,3 +1,4 @@
+import i18n from '../../../i18n'
 import { Link } from 'react-router-dom'
 import { clientMessages } from '../messages'
 
@@ -8,7 +9,7 @@ interface TrailItem {
 
 function ClientBreadcrumbs({ trail }: { trail: TrailItem[] }) {
     return (
-        <nav aria-label="Fil d’Ariane" className="breadcrumb">
+        <nav aria-label={i18n.t('breadcrumb')} className="breadcrumb">
             <Link to="/dashboard">{clientMessages.breadcrumbHome}</Link>
             {trail.map((item) => (
                 <span key={item.label}>

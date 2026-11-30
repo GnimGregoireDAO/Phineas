@@ -1,3 +1,4 @@
+import { currentLocale } from '../../../i18n'
 import { useState, type FormEvent } from 'react'
 import StatusBadge from '../../dashboard/components/StatusBadge'
 import { statusLabels } from '../../dashboard/messages'
@@ -80,7 +81,7 @@ export default function ScanResult({
         <div>
           <dt>{messages.fieldMileage}</dt>
           <dd>
-            {vehicle.mileage.toLocaleString('fr-CA')} {messages.mileageUnit}
+            {vehicle.mileage.toLocaleString(currentLocale())} {messages.mileageUnit}
           </dd>
         </div>
         <div>

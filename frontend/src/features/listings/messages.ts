@@ -1,3 +1,4 @@
+import { localized } from '../../i18n'
 import type { ListingLanguage } from './types'
 
 export const languageLabels: Record<ListingLanguage, string> = {
@@ -6,7 +7,7 @@ export const languageLabels: Record<ListingLanguage, string> = {
   es: 'Español',
 }
 
-export const listingMessages = {
+const fr = {
   title: 'Annonce de vente',
   intro: 'Générez une proposition avec l’IA ou rédigez le texte vous-même. Rien n’est enregistré sans votre relecture.',
   languageLabel: 'Langue',
@@ -33,3 +34,61 @@ export const listingMessages = {
   denied: 'Votre rôle ne permet pas cette action.',
   unexpected: 'Une erreur inattendue est survenue.',
 }
+
+const en: typeof fr = {
+  title: 'Sale listing',
+  intro: 'Generate a proposal with AI or write the text yourself. Nothing is saved without your review.',
+  languageLabel: 'Language',
+  toneLabel: 'Tone (optional)',
+  tonePlaceholder: 'E.g. energetic, understated',
+  generate: 'Generate with AI',
+  regenerate: 'Regenerate',
+  generating: 'Generating…',
+  retry: 'Try again',
+  suggestionReady: 'New suggestion available: your current text is kept.',
+  replace: 'Replace with the new suggestion',
+  titleLabel: 'Listing title',
+  descriptionLabel: 'Listing text',
+  counter: (length: number, max: number) => `${length} / ${max}`,
+  reviewedLabel: 'I have reviewed and approved this text',
+  save: 'Save the approved text',
+  saving: 'Saving…',
+  saved: 'Listing draft saved.',
+  titleTooLong: 'The title cannot exceed 200 characters.',
+  descriptionTooLong: 'The text cannot exceed 5000 characters.',
+  tooManyRequests: 'Too many requests, try again in a moment.',
+  unavailable: 'Generation service unavailable — you can write the text manually.',
+  vehicleGone: 'This vehicle no longer exists.',
+  denied: 'Your role does not allow this action.',
+  unexpected: 'An unexpected error occurred.',
+}
+
+const es: typeof fr = {
+  title: 'Anuncio de venta',
+  intro: 'Genere una propuesta con la IA o redacte el texto usted mismo. Nada se guarda sin su revisión.',
+  languageLabel: 'Idioma',
+  toneLabel: 'Tono (opcional)',
+  tonePlaceholder: 'Ej.: dinámico, sobrio',
+  generate: 'Generar con la IA',
+  regenerate: 'Regenerar',
+  generating: 'Generando…',
+  retry: 'Reintentar',
+  suggestionReady: 'Nueva sugerencia disponible: se conserva su texto actual.',
+  replace: 'Reemplazar por la nueva sugerencia',
+  titleLabel: 'Título del anuncio',
+  descriptionLabel: 'Texto del anuncio',
+  counter: (length: number, max: number) => `${length} / ${max}`,
+  reviewedLabel: 'He revisado y aprobado este texto',
+  save: 'Guardar el texto aprobado',
+  saving: 'Guardando…',
+  saved: 'Borrador de anuncio guardado.',
+  titleTooLong: 'El título no puede superar los 200 caracteres.',
+  descriptionTooLong: 'El texto no puede superar los 5000 caracteres.',
+  tooManyRequests: 'Demasiadas solicitudes, inténtelo de nuevo en un momento.',
+  unavailable: 'Servicio de generación no disponible — puede redactar manualmente.',
+  vehicleGone: 'Este vehículo ya no existe.',
+  denied: 'Su rol no permite esta acción.',
+  unexpected: 'Se produjo un error inesperado.',
+}
+
+export const listingMessages = localized({ fr, en, es })

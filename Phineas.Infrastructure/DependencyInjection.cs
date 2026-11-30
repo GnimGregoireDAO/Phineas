@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<Phineas.Application.Vehicles.Interfaces.IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
 
         return services;

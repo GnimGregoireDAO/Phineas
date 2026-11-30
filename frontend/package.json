@@ -12,14 +12,18 @@
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=junit.xml"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.27.0",
     "@clerk/react": "^6.17.8",
     "@microsoft/signalr": "^11.0.0",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
     "@yudiel/react-qr-scanner": "^2.6.0",
+    "i18next": "^27.2.9",
+    "i18next-browser-languagedetector": "^8.3.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {

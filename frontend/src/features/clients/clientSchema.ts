@@ -1,3 +1,4 @@
+import { localized } from '../../i18n'
 import type { ClientInput } from './types'
 
 export const clientLimits = {
@@ -24,16 +25,38 @@ export const emptyClientFormValues: ClientFormValues = {
     address: '',
 }
 
-const messages = {
-    nameRequired: 'Le nom est obligatoire.',
-    nameTooLong: `Le nom ne peut pas dépasser ${clientLimits.maxNameLength} caractères.`,
-    emailRequired: 'Le courriel est obligatoire.',
-    emailInvalid: 'Le courriel n’est pas valide.',
-    emailTooLong: `Le courriel ne peut pas dépasser ${clientLimits.maxEmailLength} caractères.`,
-    phoneInvalid: 'Le téléphone ne peut contenir que des chiffres, des espaces et + - ( ) .',
-    phoneTooLong: `Le téléphone ne peut pas dépasser ${clientLimits.maxPhoneLength} caractères.`,
-    addressTooLong: `L’adresse ne peut pas dépasser ${clientLimits.maxAddressLength} caractères.`,
-}
+const messages = localized({
+    fr: {
+        nameRequired: 'Le nom est obligatoire.',
+        nameTooLong: `Le nom ne peut pas dépasser ${clientLimits.maxNameLength} caractères.`,
+        emailRequired: 'Le courriel est obligatoire.',
+        emailInvalid: 'Le courriel n’est pas valide.',
+        emailTooLong: `Le courriel ne peut pas dépasser ${clientLimits.maxEmailLength} caractères.`,
+        phoneInvalid: 'Le téléphone ne peut contenir que des chiffres, des espaces et + - ( ) .',
+        phoneTooLong: `Le téléphone ne peut pas dépasser ${clientLimits.maxPhoneLength} caractères.`,
+        addressTooLong: `L’adresse ne peut pas dépasser ${clientLimits.maxAddressLength} caractères.`,
+    },
+    en: {
+        nameRequired: 'The name is required.',
+        nameTooLong: `The name cannot exceed ${clientLimits.maxNameLength} characters.`,
+        emailRequired: 'The email is required.',
+        emailInvalid: 'The email is not valid.',
+        emailTooLong: `The email cannot exceed ${clientLimits.maxEmailLength} characters.`,
+        phoneInvalid: 'The phone can only contain digits, spaces and + - ( ) .',
+        phoneTooLong: `The phone cannot exceed ${clientLimits.maxPhoneLength} characters.`,
+        addressTooLong: `The address cannot exceed ${clientLimits.maxAddressLength} characters.`,
+    },
+    es: {
+        nameRequired: 'El nombre es obligatorio.',
+        nameTooLong: `El nombre no puede superar los ${clientLimits.maxNameLength} caracteres.`,
+        emailRequired: 'El correo es obligatorio.',
+        emailInvalid: 'El correo no es válido.',
+        emailTooLong: `El correo no puede superar los ${clientLimits.maxEmailLength} caracteres.`,
+        phoneInvalid: 'El teléfono solo puede contener dígitos, espacios y + - ( ) .',
+        phoneTooLong: `El teléfono no puede superar los ${clientLimits.maxPhoneLength} caracteres.`,
+        addressTooLong: `La dirección no puede superar los ${clientLimits.maxAddressLength} caracteres.`,
+    },
+})
 
 export function validateClientInput(values: ClientFormValues): Record<string, string> {
     const errors: Record<string, string> = {}

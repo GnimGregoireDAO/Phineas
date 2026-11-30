@@ -1,3 +1,4 @@
+import { currentLanguage } from '../../i18n'
 import { useAuth } from '@clerk/react'
 import { useCallback, useMemo } from 'react'
 import { apiBaseUrl } from './apiConfig'
@@ -39,6 +40,7 @@ export function useApiClient(): ApiClient {
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,
         Accept: responseKind === 'json' ? 'application/json' : '*/*',
+        'Accept-Language': currentLanguage(),
       }
       if (hasBody && !isForm) {
         headers['Content-Type'] = 'application/json'

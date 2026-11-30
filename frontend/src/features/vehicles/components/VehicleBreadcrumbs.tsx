@@ -1,3 +1,4 @@
+import i18n from '../../../i18n'
 import { Link } from 'react-router-dom'
 import { messages } from '../messages'
 
@@ -9,7 +10,7 @@ interface TrailItem {
 // Breadcrumb shown at the top of every inventory screen.
 function VehicleBreadcrumbs({ trail }: { trail: TrailItem[] }) {
   return (
-    <nav aria-label="Fil d’Ariane" className="breadcrumb">
+    <nav aria-label={i18n.t('breadcrumb')} className="breadcrumb">
       <Link to="/dashboard">{messages.breadcrumbHome}</Link>
       {trail.map((item) => (
         <span key={item.label}>

@@ -27,10 +27,11 @@
 | `Clerk__AuthorizedParties__0` | Heroku config var | No |
 | `Cors__AllowedOrigins__0` | Heroku config var (`https://<frontend-host>`) | No |
 | `Bootstrap__DirectorEmails__0` | Heroku config var | Yes (personal data) |
+| `ListingGenerator__Provider` | Heroku config var (`Http` default, or `Ollama` for a local free model) | No |
 | `ListingGenerator__Enabled` | Heroku config var | No |
 | `ListingGenerator__BaseUrl` | Heroku config var | No |
 | `ListingGenerator__Model` | Heroku config var | No |
-| `ListingGenerator__ApiKey` | Heroku config var | Yes |
+| `ListingGenerator__ApiKey` | Heroku config var (required only when `Provider=Http`) | Yes |
 | `DocumentStorage__Provider`, `DocumentStorage__LocalRootPath` | `backend/Procfile` (override `Provider` with a Heroku config var to switch to `S3`) | No |
 | `DocumentStorage__S3__ServiceUrl`, `DocumentStorage__S3__Region`, `DocumentStorage__S3__Bucket` | Heroku config var | No |
 | `DocumentStorage__S3__AccessKeyId`, `DocumentStorage__S3__SecretAccessKey` | Heroku config var | Yes |

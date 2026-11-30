@@ -1,3 +1,4 @@
+import { currentLanguage } from '../../../i18n'
 import { useId, useState } from 'react'
 import { languageLabels, listingMessages } from '../messages'
 import type { ListingLanguage } from '../types'
@@ -13,7 +14,7 @@ interface ListingDraftEditorProps {
 
 function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
   const draft = useListingDraft(vehicleId)
-  const [language, setLanguage] = useState<ListingLanguage>('fr')
+  const [language, setLanguage] = useState<ListingLanguage>(() => currentLanguage())
   const [tone, setTone] = useState('')
   const headingId = useId()
   const languageId = useId()
