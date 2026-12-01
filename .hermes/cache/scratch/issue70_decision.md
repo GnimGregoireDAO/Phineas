@@ -1,0 +1,3 @@
+Décision sur l'hypothèse Fly.io du plan initial : l'issue est adaptée à la stack réelle, qui est **Heroku (API) + Cloudflare Pages (frontend) + Supabase PostgreSQL**, conformément à l'issue #69 (dépendance, fermée) et à la topologie déjà en production. Les commandes `flyctl deploy --remote-only --image ...` sont donc remplacées par `git push https://heroku:***@git.heroku.com/$HEROKU_APP_NAME.git HEAD:main`, et `wrangler pages deploy frontend/dist` reste pour le frontend. Les secrets restent exclusivement dans les variables CI/CD protégées.
+
+Le job `heroku_deploy` existe déjà sur `main` (manuel, déclenché depuis la pipeline de la branche par défaut). Cette issue ajoute les jobs de release taguée, les smoke tests bloquants et la documentation de rollback.
