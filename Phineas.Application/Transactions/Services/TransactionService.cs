@@ -46,7 +46,11 @@ public sealed class TransactionService(
         }
 
         Transaction transaction = request.Kind == TransactionKind.Direct
-            ? new DirectTransaction { PaymentMethod = PaymentMethods.StripeCard }
+            ? new DirectTransaction
+            {
+                PaymentMethod = PaymentMethods.StripeCard,
+                PaidAt = DateTime.UtcNow
+            }
             : new FinancingTransaction
             {
                 DownPayment = request.Financing!.DownPayment,
