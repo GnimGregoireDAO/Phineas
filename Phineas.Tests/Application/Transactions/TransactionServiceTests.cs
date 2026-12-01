@@ -57,11 +57,12 @@ public sealed class TransactionServiceTests
         direct.Status.Should().Be(TransactionStatus.Pending);
         direct.CreatedByUserId.Should().Be(actorUserId);
         direct.PaymentMethod.Should().Be(PaymentMethods.StripeCard);
-        direct.PaidAt.Should().BeNull();
+        direct.PaidAt.Should().NotBeNull();
+        direct.PaidAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMilliseconds(1000));
         response.Kind.Should().Be(TransactionKind.Direct);
         response.ClientName.Should().Be("Client Alpha");
         response.VehicleLabel.Should().Be("2022 Honda Civic");
-        response.Payment!.IsPaid.Should().BeFalse();
+        response.Payment!.IsPaid.Should().BeTrue();
     }
 
     [Fact]
