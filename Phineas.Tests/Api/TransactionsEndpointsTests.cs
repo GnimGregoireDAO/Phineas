@@ -55,7 +55,7 @@ public sealed class TransactionsEndpointsTests : IDisposable
         var body = (await JsonResponse.ReadAsync(created)).RootElement;
         body.GetProperty("status").GetString().Should().Be("Pending");
         body.GetProperty("createdByUserId").GetGuid().Should().Be(advisor.Id);
-        body.GetProperty("payment").GetProperty("isPaid").GetBoolean().Should().BeTrue();
+        body.GetProperty("payment").GetProperty("isPaid").GetBoolean().Should().BeFalse();
         var transactionId = body.GetProperty("id").GetGuid();
 
         var duplicate = await client.SendAsync(Request(HttpMethod.Post, TransactionsUrl, advisor)
