@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { languageLabels, listingMessages } from '../messages'
 import type { ListingLanguage } from '../types'
 import { useListingDraft } from '../useListingDraft'
+import AnnouncementList from './AnnouncementList'
 import { listingLimits, validateListingText } from '../validation'
 import '../listings.css'
 
@@ -13,7 +14,11 @@ interface ListingDraftEditorProps {
 }
 
 function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
-  const draft = useListingDraft(vehicleId)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+
+  const draft = useListingDraft(vehicleId, () => {
+  setRefreshVersion((current) => current + 1)
+   })
   const [language, setLanguage] = useState<ListingLanguage>(() => currentLanguage())
   const [tone, setTone] = useState('')
   const headingId = useId()
@@ -146,6 +151,12 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
           {listingMessages.saved}
         </p>
       ) : null}
+
+   <AnnouncementList
+  key={vehicleId}
+  vehicleId={vehicleId}
+  refreshVersion={refreshVersion}
+/>
     </section>
   )
 }
