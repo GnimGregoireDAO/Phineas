@@ -57,7 +57,6 @@ public sealed class TransactionServiceTests
         direct.Status.Should().Be(TransactionStatus.Pending);
         direct.CreatedByUserId.Should().Be(actorUserId);
         direct.PaymentMethod.Should().Be(PaymentMethods.StripeCard);
-        direct.PaidAt.Should().BeNull();
         response.Kind.Should().Be(TransactionKind.Direct);
         response.ClientName.Should().Be("Client Alpha");
         response.VehicleLabel.Should().Be("2022 Honda Civic");

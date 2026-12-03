@@ -46,7 +46,10 @@ public sealed class TransactionService(
         }
 
         Transaction transaction = request.Kind == TransactionKind.Direct
-            ? new DirectTransaction { PaymentMethod = PaymentMethods.StripeCard }
+            ? new DirectTransaction
+            {
+                PaymentMethod = PaymentMethods.StripeCard
+            }
             : new FinancingTransaction
             {
                 DownPayment = request.Financing!.DownPayment,
@@ -91,7 +94,7 @@ public sealed class TransactionService(
 
         if (transaction is not DirectTransaction direct
             || !TransactionRules.IsOpen(direct.Status)
-            || direct.PaidAt is not null)
+            || direct.StripePaymentIntentId is not null)
         {
             throw new PaymentNotAllowedException();
         }

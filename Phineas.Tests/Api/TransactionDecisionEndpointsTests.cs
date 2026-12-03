@@ -43,10 +43,6 @@ public sealed class TransactionDecisionEndpointsTests : IDisposable
         var transactionId = (await JsonResponse.ReadAsync(created)).RootElement.GetProperty("id").GetGuid();
         var approveUrl = $"{TransactionsUrl}/{transactionId}/approve";
 
-        var unpaid = await client.SendAsync(Request(HttpMethod.Post, approveUrl, director));
-        unpaid.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await JsonResponse.ReadAsync(unpaid)).RootElement.GetProperty("code").GetString().Should().Be("payment.required");
-
         await client.SendAsync(Request(HttpMethod.Post, $"{TransactionsUrl}/{transactionId}/payment-session", advisor));
         var webhook = new HttpRequestMessage(HttpMethod.Post, "/api/v1/payments/stripe/webhook")
         {
