@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Options;
@@ -25,7 +26,7 @@ public sealed class OllamaAssistantIntentProviderTests
         var provider = new OllamaAssistantIntentProvider(client, Options.Create(new AssistantSearchOptions
         {
             Endpoint = "http://127.0.0.1:11434/api/generate",
-            Model = "qwen2.5:7b"
+            Model = "qwen2.5:3b"
         }));
 
         var intent = await provider.InterpretAsync("Find Hondas from 2020", CancellationToken.None);
@@ -36,7 +37,11 @@ public sealed class OllamaAssistantIntentProviderTests
         handler.RequestUri.Should().Be("http://127.0.0.1:11434/api/generate");
         using var requestBody = JsonDocument.Parse(handler.RequestBody!);
         requestBody.RootElement.GetProperty("format").GetProperty("additionalProperties").GetBoolean().Should().BeFalse();
-        requestBody.RootElement.GetProperty("prompt").GetString().Should().Contain("Find Hondas from 2020");
+        requestBody.RootElement.GetProperty("prompt").GetString()
+            .Should().Contain("Never guess status, sort field, or sort direction")
+            .And.Contain("Find Hondas from 2020");
+        requestBody.RootElement.GetProperty("options").GetProperty("num_predict").GetInt32().Should().Be(256);
+        requestBody.RootElement.GetProperty("options").GetProperty("num_ctx").GetInt32().Should().Be(2048);
     }
 
     [Fact]
@@ -88,6 +93,45 @@ public sealed class OllamaAssistantIntentProviderTests
         handler.RequestUri.Should().BeNull();
     }
 
+    [Fact]
+    public async Task InterpretAsync_RejectsRemoteHttpsEndpointWithoutBasicAuth()
+    {
+        var handler = new OllamaResponseHandler(HttpStatusCode.OK, WrapIntent("{}"));
+        using var client = new HttpClient(handler);
+        var provider = new OllamaAssistantIntentProvider(client, Options.Create(new AssistantSearchOptions
+        {
+            Endpoint = "https://ollama.example.test/api/generate"
+        }));
+
+        var action = () => provider.InterpretAsync("Find a Honda", CancellationToken.None);
+
+        await action.Should().ThrowAsync<AssistantProviderException>();
+        handler.RequestUri.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task InterpretAsync_SendsBasicAuthToRemoteHttpsEndpoint()
+    {
+        var handler = new OllamaResponseHandler(HttpStatusCode.OK, WrapIntent("""
+            {"outcome":"Search","clarification":null,"make":"Honda","model":null,
+             "yearFrom":null,"yearTo":null,"mileageFrom":null,"mileageTo":null,
+             "color":null,"status":null,"sortBy":null,"descending":false,
+             "page":1,"pageSize":20}
+            """));
+        using var client = new HttpClient(handler);
+        var provider = new OllamaAssistantIntentProvider(client, Options.Create(new AssistantSearchOptions
+        {
+            Endpoint = "https://ollama.example.test/api/generate",
+            BasicAuthUsername = "test-user",
+            BasicAuthPassword = "test-only-password"
+        }));
+
+        await provider.InterpretAsync("Find a Honda", CancellationToken.None);
+
+        var expected = Convert.ToBase64String(Encoding.UTF8.GetBytes("test-user:test-only-password"));
+        handler.RequestAuthorization.Should().Be($"Basic {expected}");
+    }
+
     private static string WrapIntent(string intent) =>
         JsonSerializer.Serialize(new { response = intent });
 
@@ -95,6 +139,7 @@ public sealed class OllamaAssistantIntentProviderTests
     {
         public string? RequestUri { get; private set; }
         public string? RequestBody { get; private set; }
+        public string? RequestAuthorization { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
@@ -102,6 +147,7 @@ public sealed class OllamaAssistantIntentProviderTests
         {
             RequestUri = request.RequestUri?.ToString();
             RequestBody = await request.Content!.ReadAsStringAsync(cancellationToken);
+            RequestAuthorization = request.Headers.Authorization?.ToString();
             using var responseDocument = JsonDocument.Parse(body);
             return new HttpResponseMessage(statusCode)
             {

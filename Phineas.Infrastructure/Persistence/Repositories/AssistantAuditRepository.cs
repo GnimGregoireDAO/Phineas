@@ -75,4 +75,11 @@ internal sealed class AssistantAuditRepository(PhineasDbContext dbContext) : IAs
 
         return new AssistantAuditPage(entries, page, pageSize, totalCount);
     }
+
+    public Task<int> DeleteExpiredAsync(
+        DateTimeOffset createdBefore,
+        CancellationToken cancellationToken) =>
+        dbContext.AssistantAuditEvents
+            .Where(item => item.CreatedAt < createdBefore)
+            .ExecuteDeleteAsync(cancellationToken);
 }

@@ -26,4 +26,8 @@ public interface IAssistantAuditRepository
         int page,
         int pageSize,
         CancellationToken cancellationToken);
+
+    Task<int> DeleteExpiredAsync(
+        DateTimeOffset createdBefore,
+        CancellationToken cancellationToken);
 }
