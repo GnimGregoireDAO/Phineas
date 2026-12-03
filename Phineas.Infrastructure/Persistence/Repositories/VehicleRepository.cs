@@ -87,6 +87,44 @@ internal sealed class VehicleRepository(
             query = query.Where(v => v.Status == criteria.Status.Value);
         }
 
+        if (!string.IsNullOrWhiteSpace(criteria.Make))
+        {
+            var pattern = EscapeLikePattern(criteria.Make.Trim());
+            query = query.Where(v => EF.Functions.ILike(v.Make, pattern, "\\"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.Model))
+        {
+            var pattern = EscapeLikePattern(criteria.Model.Trim());
+            query = query.Where(v => EF.Functions.ILike(v.Model, pattern, "\\"));
+        }
+
+        if (criteria.YearFrom.HasValue)
+        {
+            query = query.Where(v => v.Year >= criteria.YearFrom.Value);
+        }
+
+        if (criteria.YearTo.HasValue)
+        {
+            query = query.Where(v => v.Year <= criteria.YearTo.Value);
+        }
+
+        if (criteria.MileageFrom.HasValue)
+        {
+            query = query.Where(v => v.Mileage >= criteria.MileageFrom.Value);
+        }
+
+        if (criteria.MileageTo.HasValue)
+        {
+            query = query.Where(v => v.Mileage <= criteria.MileageTo.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(criteria.Color))
+        {
+            var pattern = EscapeLikePattern(criteria.Color.Trim());
+            query = query.Where(v => EF.Functions.ILike(v.Color ?? string.Empty, pattern, "\\"));
+        }
+
         // Recherche textuelle : chaque terme doit correspondre (ET logique).
         // Les termes numériques visent l'année et le kilométrage.
         // `unaccent` replie les accents des deux côtés de la comparaison :
