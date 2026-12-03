@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Npgsql;
 using Phineas.Api.Resources;
 using Phineas.Application.Announcements.Exceptions;
+using Phineas.Application.Assistant.Exceptions;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Documents.Exceptions;
@@ -99,6 +100,10 @@ internal sealed class ApiExceptionHandler(
         ListingProviderRateLimitedException => (StatusCodes.Status429TooManyRequests, "listing.rate_limited"),
         ListingProviderInvalidResponseException => (StatusCodes.Status502BadGateway, "listing.invalid_response"),
         ListingProviderUnavailableException => (StatusCodes.Status503ServiceUnavailable, "listing.unavailable"),
+        AssistantUnavailableException => (StatusCodes.Status503ServiceUnavailable, "assistant.unavailable"),
+        AssistantAuditUnavailableException => (StatusCodes.Status503ServiceUnavailable, "assistant.audit_unavailable"),
+        AssistantProviderException => (StatusCodes.Status502BadGateway, "assistant.provider_failed"),
+        AssistantRoleDeniedException => (StatusCodes.Status403Forbidden, "assistant.role_denied"),
         TransactionNotFoundException => (StatusCodes.Status404NotFound, "transaction.not_found"),
         TransactionNotPendingException => (StatusCodes.Status409Conflict, "transaction.not_pending"),
         TransactionPaymentRequiredException => (StatusCodes.Status409Conflict, "payment.required"),

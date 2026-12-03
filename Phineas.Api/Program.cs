@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
 using Phineas.Api.Endpoints.Listings;
+using Phineas.Api.Endpoints.Assistant;
 using Phineas.Api.Hubs;
 using Phineas.Api.Middleware;
 using Phineas.Application;
@@ -21,6 +22,7 @@ using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Listings;
 using Phineas.Infrastructure.Payments;
 using Phineas.Infrastructure.Storage;
+using Phineas.Infrastructure.Assistant;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -72,6 +74,7 @@ builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddPhineasListingGenerator(builder.Configuration);
 builder.Services.AddPhineasPayments(builder.Configuration);
+builder.Services.AddPhineasAssistantSearch(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -81,6 +84,15 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.AddPolicy(AssistantSearchController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst("app_user_id")?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

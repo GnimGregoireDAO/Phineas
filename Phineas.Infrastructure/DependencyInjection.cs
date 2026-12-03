@@ -10,6 +10,7 @@ using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Infrastructure.Persistence.Seeders;
 using Phineas.Application.Vehicles.Interfaces;
+using Phineas.Application.Assistant.Interfaces;
 namespace Phineas.Infrastructure;
 
 public static class DependencyInjection
@@ -35,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<Phineas.Application.Vehicles.Interfaces.IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
+        services.AddScoped<IAssistantAuditRepository, AssistantAuditRepository>();
 
         return services;
     }
