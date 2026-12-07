@@ -3,6 +3,9 @@ const fr = {
   menu: 'Menu',
   operations: 'OPÉRATIONS',
   mainNavigation: 'Navigation principale',
+  hideMenu: 'Masquer le menu (Ctrl + B)',
+  showMenu: 'Afficher le menu',
+  closeMenu: 'Fermer le menu',
   brandCaption: 'Concession Rive-Nord',
   nav: {
     dashboard: 'Tableau de bord',
@@ -114,6 +117,9 @@ const en: typeof fr = {
   menu: 'Menu',
   operations: 'OPERATIONS',
   mainNavigation: 'Main navigation',
+  hideMenu: 'Hide the menu (Ctrl + B)',
+  showMenu: 'Show the menu',
+  closeMenu: 'Close the menu',
   brandCaption: 'Concession Rive-Nord',
   nav: {
     dashboard: 'Dashboard',
@@ -225,6 +231,9 @@ const es: typeof fr = {
   menu: 'Menú',
   operations: 'OPERACIONES',
   mainNavigation: 'Navegación principal',
+  hideMenu: 'Ocultar el menú (Ctrl + B)',
+  showMenu: 'Mostrar el menú',
+  closeMenu: 'Cerrar el menú',
   brandCaption: 'Concession Rive-Nord',
   nav: {
     dashboard: 'Tablero',

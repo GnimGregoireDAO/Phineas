@@ -15,6 +15,8 @@ interface NavItem {
   featureEnabled?: boolean
 }
 
+export const SIDEBAR_COLLAPSED_KEY = 'phineas.sidebarCollapsed'
+
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
 
 const icon = (path: ReactNode) => (
@@ -32,6 +34,8 @@ const icon = (path: ReactNode) => (
     {path}
   </svg>
 )
+
+const burgerIcon = icon(<path d="M4 6h16M4 12h16M4 18h16" />)
 
 const navItems: NavItem[] = [
   {
@@ -94,15 +98,53 @@ function initials(name: string) {
     .join('')
 }
 
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function storeCollapsed(collapsed: boolean) {
+  try {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0')
+  } catch {
+    return
+  }
+}
+
 function AppShell() {
   const { t } = useTranslation()
   const { state, hasRole } = useCurrentProfile()
   const client = useApiClient()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const isDirector = hasRole('Director')
   const profile = state.status === 'ready' ? state.profile : null
   const roleText = profile?.roles.map((role) => roleLabels[role] ?? role).join(', ') ?? ''
+
+  useEffect(() => {
+    storeCollapsed(collapsed)
+  }, [collapsed])
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        setCollapsed((current) => !current)
+      }
+
+      if (event.key === 'Escape') {
+        setDrawerOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!isDirector) {
@@ -130,14 +172,42 @@ function AppShell() {
   const pendingBadge = (to: string) =>
     to === '/users' && isDirector && pendingCount !== null && pendingCount > 0 ? pendingCount : undefined
 
+  const shellClassName = [
+    'app-shell',
+    collapsed ? 'app-shell-collapsed' : '',
+    drawerOpen ? 'app-shell-drawer-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className="app-shell">
+    <div className={shellClassName}>
       <a className="skip-link" href="#main-content">
         {t('skipToContent')}
       </a>
-      <aside className="app-sidebar">
+      <div className="app-rail">
+        <button
+          aria-controls="app-sidebar"
+          aria-expanded={drawerOpen}
+          aria-label={t('showMenu')}
+          className="app-rail-button"
+          onClick={() => setDrawerOpen(true)}
+          type="button"
+        >
+          {burgerIcon}
+        </button>
+        <span aria-hidden="true" className="app-rail-name">Phineas</span>
+      </div>
+      <button
+        aria-label={t('closeMenu')}
+        className="app-drawer-backdrop"
+        onClick={() => setDrawerOpen(false)}
+        tabIndex={-1}
+        type="button"
+      />
+      <aside className="app-sidebar" id="app-sidebar">
         <div className="app-sidebar-top">
-          <Link className="app-brand" to="/dashboard">
+          <Link className="app-brand" onClick={() => setDrawerOpen(false)} to="/dashboard">
             <span className="auth-brand-mark" aria-hidden="true">P</span>
             <span>
               <span className="app-brand-name">Phineas</span>
@@ -145,20 +215,18 @@ function AppShell() {
             </span>
           </Link>
           <button
-            aria-controls="app-nav"
-            aria-expanded={menuOpen}
-            className="app-menu-toggle"
-            onClick={() => setMenuOpen((open) => !open)}
+            aria-controls="app-sidebar"
+            aria-expanded={!collapsed}
+            aria-label={t('hideMenu')}
+            className="app-sidebar-hide"
+            onClick={() => setCollapsed(true)}
+            title={t('hideMenu')}
             type="button"
           >
-            {t('menu')}
+            {icon(<path d="M15 18l-6-6 6-6M20 18l-6-6 6-6" />)}
           </button>
         </div>
-        <nav
-          aria-label={t('mainNavigation')}
-          className={menuOpen ? 'app-nav app-nav-open' : 'app-nav'}
-          id="app-nav"
-        >
+        <nav aria-label={t('mainNavigation')} className="app-nav" id="app-nav">
           <p className="app-nav-group">{t('operations')}</p>
           {navItems
             .filter((item) => item.featureEnabled !== false && hasRole(...item.roles))
@@ -166,7 +234,7 @@ function AppShell() {
               <NavLink
                 className="app-nav-link"
                 key={item.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => setDrawerOpen(false)}
                 to={item.to}
               >
                 {item.icon}
@@ -191,6 +259,17 @@ function AppShell() {
           </div>
         ) : null}
       </aside>
+      <button
+        aria-controls="app-sidebar"
+        aria-expanded={false}
+        className="app-sidebar-show"
+        onClick={() => setCollapsed(false)}
+        title={t('showMenu')}
+        type="button"
+      >
+        {burgerIcon}
+        {t('menu')}
+      </button>
       <main className="app-main" id="main-content">
         <Outlet />
       </main>
