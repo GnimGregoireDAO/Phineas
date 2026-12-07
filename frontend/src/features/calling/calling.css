@@ -1,0 +1,38 @@
+.calling-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1000;
+  width: min(420px, calc(100vw - 2rem));
+  border: 1px solid #13233a;
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 16px 40px rgba(19,35,58,.25);
+  overflow: hidden;
+}
+
+.calling-float.is-minimized {
+  width: min(300px, calc(100vw - 2rem));
+}
+
+.calling-header,
+.calling-controls,
+.calling-incoming-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .75rem;
+}
+
+.calling-header strong { color: #13233a; }
+.calling-header span { color: #4a5568; font-size: .85rem; }
+.calling-video { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .5rem; }
+.calling-video video { width: 100%; max-height: 240px; background: #13233a; border-radius: 8px; }
+.calling-controls button,
+.calling-incoming-actions button {
+  flex: 1;
+  min-height: 38px;
+}
+.calling-incoming { position: fixed; z-index: 1001; left: 50%; top: 1rem; transform: translateX(-50%); width: min(420px, calc(100vw - 2rem)); border: 1px solid #f5b301; border-radius: 12px; background: #fffdf8; box-shadow: 0 16px 40px rgba(19,35,58,.25); }
+.calling-incoming p { margin: .75rem; color: #13233a; }

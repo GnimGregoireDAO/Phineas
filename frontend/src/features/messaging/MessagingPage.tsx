@@ -14,6 +14,7 @@ import { ConversationList } from './components/ConversationList'
 import { MessageList } from './components/MessageList'
 import { MessageComposer } from './components/MessageComposer'
 import { NewConversationDialog } from './components/NewConversationDialog'
+import { useCalling } from '../calling/callingContext'
 
 import './messaging.css'
 
@@ -27,6 +28,7 @@ function ConversationPanel({
   onBack: () => void
 }) {
   const client = useApiClient()
+  const { initiate } = useCalling()
 
   const {
     messageRevision,
@@ -205,6 +207,23 @@ function ConversationPanel({
             <p>
               {messagingMessages.privateConversation}
             </p>
+          </div>
+        )}
+
+        {conversation.status === 'ready' && (
+          <div className="messaging-call-actions">
+            <button
+              type="button"
+              onClick={() => void initiate(conversationId, 'Audio')}
+            >
+              Audio
+            </button>
+            <button
+              type="button"
+              onClick={() => void initiate(conversationId, 'Video')}
+            >
+              Video
+            </button>
           </div>
         )}
       </header>
