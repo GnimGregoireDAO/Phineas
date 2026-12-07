@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CurrentProfileProvider } from './features/auth/CurrentProfileProvider'
 import DashboardPage from './features/dashboard/DashboardPage'
-import { CallingProvider } from './features/calling/CallingProvider'
 import MessagingPage from './features/messaging/MessagingPage'
+import { CallingProvider } from './features/calling/CallingProvider'
 import { MessagingProvider } from './features/messaging/MessagingProvider'
 import LoginPage from './features/auth/LoginPage'
 import PendingAccessPage from './features/auth/PendingAccessPage'
@@ -40,11 +40,11 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route
               element={
-                <MessagingProvider>
-                  <CallingProvider>
+                <CallingProvider>
+                  <MessagingProvider>
                     <AppShell />
-                  </CallingProvider>
-                </MessagingProvider>
+                  </MessagingProvider>
+                </CallingProvider>
               }
             >
               <Route path="/dashboard" element={<DashboardPage />} />
