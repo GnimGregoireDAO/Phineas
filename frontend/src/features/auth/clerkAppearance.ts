@@ -18,6 +18,7 @@ export const clerkAppearance: NonNullable<
   },
   elements: {
     rootBox: 'clerk-root',
+    cardBox: 'clerk-card-box',
     card: 'clerk-card',
     header: 'clerk-header',
     formFieldLabel: 'clerk-field-label',

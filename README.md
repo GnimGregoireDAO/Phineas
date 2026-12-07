@@ -106,6 +106,7 @@ need no Clerk credentials and no Internet access. Each run creates and drops its
 - [Requirements](docs/analysis/requirements.md)
 - [Use cases](docs/analysis/use-cases.md)
 - [Architecture diagram](docs/diagrams/architecture-diagram.md)
+- [AI assistant architecture and delivery plan](docs/ai-assistant-architecture.md) ([PDF](docs/ai-assistant-architecture.pdf); [editable flow](docs/ai-assistant-flow.mmd))
 - [Class diagram](docs/diagrams/class-diagram.md)
 - [Entity-relationship diagram](docs/diagrams/ERD-diagram.md)
 - [Backend Clean Architecture Playbook](docs/architecture/backend-playbook.md)

@@ -27,6 +27,7 @@ using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Listings;
 using Phineas.Infrastructure.Payments;
 using Phineas.Infrastructure.Storage;
+using Phineas.Infrastructure.Assistant;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -97,6 +98,7 @@ builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddPhineasListingGenerator(builder.Configuration);
 builder.Services.AddPhineasPayments(builder.Configuration);
+builder.Services.AddPhineasAssistantSearch(builder.Configuration);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

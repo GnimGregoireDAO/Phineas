@@ -614,4 +614,43 @@ public sealed class VehicleRepositoryTests(
             await act.Should().NotThrowAsync();
         }
     }
+
+    [PostgresFact]
+    public async Task SearchAsync_AssistantFilters_AreCombinedAndPagedThroughTheExistingQuery()
+    {
+        var match = CreateVehicle("Honda", "Civic");
+        match.Year = 2021;
+        match.Mileage = 32_000;
+        match.Color = "Dark red";
+        var outsideRange = CreateVehicle("Honda", "Civic");
+        outsideRange.Year = 2018;
+        outsideRange.Color = "Red";
+
+        await using (var context = await NewEmptyContextAsync(fixture))
+        {
+            var repository = new VehicleRepository(context);
+            await repository.AddAsync(match, CancellationToken.None);
+            await repository.AddAsync(outsideRange, CancellationToken.None);
+        }
+
+        await using var searchContext = fixture.CreateContext();
+        var results = await new VehicleRepository(searchContext).SearchAsync(
+            new VehicleSearchCriteria(
+                Search: null,
+                Status: VehicleStatus.Available,
+                SortBy: "year",
+                Descending: false,
+                Page: new PageRequest(1, 1),
+                Make: "Honda",
+                Model: "Civic",
+                YearFrom: 2020,
+                YearTo: 2022,
+                MileageFrom: 30_000,
+                MileageTo: 35_000,
+                Color: "red"),
+            CancellationToken.None);
+
+        results.TotalCount.Should().Be(1);
+        results.Items.Should().ContainSingle().Which.Id.Should().Be(match.Id);
+    }
 }

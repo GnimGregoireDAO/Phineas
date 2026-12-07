@@ -1,0 +1,15 @@
+flowchart LR
+    U[Authorized staff] --> UI[React assistant UI]
+    UI -->|Question or reviewed transcript| API[Phineas API: authentication, intent validation, role/field policy, bounded EF Core search]
+    API -->|Question plus fixed schema only| MODEL[Ollama intent model]
+    MODEL -->|Structured intent only| API
+    API -->|Durable start and outcome| AUDIT[(Assistant audit store)]
+    AUDIT -->|Persistence confirmation| API
+    API -->|Parameterized, paginated query| DB[(PostgreSQL via EF Core)]
+    DB -->|Paged records and count| API
+    API -->|Allowlisted fields and factual summary| UI
+    UI -->|Existing authorized detail link| DETAILS[Vehicle details]
+    U -. Explicit microphone action .-> STT[Browser speech recognition; processLocally=true]
+    STT -. Editable draft; no audio upload .-> UI
+    UI -. Explicit Play; localService=true voice only .-> TTS[Browser speech synthesis]
+    API -. Audit write failure: no vehicle data .-> STOP[Operational error]

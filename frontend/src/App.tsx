@@ -24,6 +24,8 @@ import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
 import VehicleEditPage from './features/vehicles/VehicleEditPage'
 import QrLabelPage from './features/vehicles/qr/QrLabelPage'
 import QrScanPage from './features/vehicles/qr/QrScanPage'
+import AnnouncementsPage from './features/listings/components/AnnouncementsPage'
+import AssistantPage from './features/assistant/AssistantPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
 function App() {
@@ -55,6 +57,9 @@ function App() {
               <Route path="/vehicles" element={<VehicleListPage />} />
               <Route path="/vehicles/new" element={<VehicleCreatePage />} />
               <Route path="/scan" element={<QrScanPage />} />
+              {import.meta.env.VITE_ASSISTANT_SEARCH_ENABLED === 'true' ? (
+                <Route path="/assistant" element={<AssistantPage />} />
+              ) : null}
               <Route
                 element={<ProtectedRoute roles={['Director']} />}
               >
@@ -68,6 +73,7 @@ function App() {
                   <Route path="/transactions" element={<TransactionListPage />} />
                   <Route path="/transactions/new" element={<TransactionCreatePage />} />
                   <Route path="/transactions/:transactionId" element={<TransactionDetailPage />} />
+                  <Route path="/announcements" element={<AnnouncementsPage />} />
               </Route>
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />

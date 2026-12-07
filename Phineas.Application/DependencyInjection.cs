@@ -29,6 +29,8 @@ using Phineas.Application.Vehicles.DTOs;
 using Phineas.Application.Vehicles.Interfaces;
 using Phineas.Application.Vehicles.Services;
 using Phineas.Application.Vehicles.Validators;
+using Phineas.Application.Assistant.Interfaces;
+using Phineas.Application.Assistant.Services;
 
 namespace Phineas.Application;
 
@@ -57,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<RejectTransactionRequest>, RejectTransactionRequestValidator>();
         services.AddScoped<IValidator<CreateTransactionRequest>, CreateTransactionRequestValidator>();
         services.AddScoped<IListingService, ListingService>();
+        services.AddScoped<IAssistantSearchService, AssistantSearchService>();
         services.AddScoped<IValidator<GenerateListingRequest>, GenerateListingRequestValidator>();
         services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<IValidator<SaveAnnouncementRequest>, SaveAnnouncementRequestValidator>();
