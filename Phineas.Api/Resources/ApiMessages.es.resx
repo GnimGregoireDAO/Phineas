@@ -88,4 +88,8 @@
   <data name="transaction.not_pending.detail" xml:space="preserve"><value>Solo se puede aprobar o rechazar una transacción pendiente.</value></data>
   <data name="payment.required.title" xml:space="preserve"><value>Pago requerido</value></data>
   <data name="payment.required.detail" xml:space="preserve"><value>Una venta directa debe pagarse antes de ser aprobada.</value></data>
+  <data name="messaging.conversation_not_found.title" xml:space="preserve"><value>Conversación no encontrada</value></data>
+  <data name="messaging.conversation_not_found.detail" xml:space="preserve"><value>No se pudo encontrar la conversación solicitada.</value></data>
+  <data name="messaging.access_denied.title" xml:space="preserve"><value>Acceso a la mensajería denegado</value></data>
+  <data name="messaging.access_denied.detail" xml:space="preserve"><value>No está autorizado para realizar esta operación de mensajería.</value></data>
 </root>

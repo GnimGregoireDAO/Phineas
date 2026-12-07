@@ -14,4 +14,16 @@ public class AppUser
     public ICollection<Announcement> Announcements { get; set; } = new HashSet<Announcement>();
     public ICollection<VehicleStatusHistory> VehicleStatusChanges { get; set; } = new HashSet<VehicleStatusHistory>();
     public ICollection<DocumentAccessLog> DocumentAccessLogs { get; set; } = new HashSet<DocumentAccessLog>();
+
+    public ICollection<Conversation> ConversationsAsFirstParticipant
+    { get; set; } = new HashSet<Conversation>();
+
+    public ICollection<Conversation> ConversationsAsSecondParticipant
+    { get; set; } = new HashSet<Conversation>();
+
+    public ICollection<Message> SentMessages
+    { get; set; } = new HashSet<Message>();
+
+    public ICollection<ConversationReadState> ConversationReadStates
+    { get; set; } = new HashSet<ConversationReadState>();
 }

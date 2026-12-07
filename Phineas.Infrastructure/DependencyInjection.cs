@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Phineas.Application.Clients.Interfaces;
+using Phineas.Application.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Announcements.Interfaces;
@@ -35,7 +36,8 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<Phineas.Application.Vehicles.Interfaces.IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
-
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
         return services;
     }
 }

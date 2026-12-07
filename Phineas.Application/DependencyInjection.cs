@@ -1,25 +1,26 @@
 using FluentValidation;
-using Phineas.Application.Clients.DTOs;
-using Phineas.Application.Clients.Interfaces;
-using Phineas.Application.Clients.Services;
-using Phineas.Application.Clients.Validators;
+using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Announcements.DTOs;
 using Phineas.Application.Announcements.Interfaces;
 using Phineas.Application.Announcements.Services;
 using Phineas.Application.Announcements.Validators;
+using Phineas.Application.Clients.DTOs;
+using Phineas.Application.Clients.Interfaces;
+using Phineas.Application.Clients.Services;
+using Phineas.Application.Clients.Validators;
+using Phineas.Application.Dashboard.Interfaces;
+using Phineas.Application.Dashboard.Services;
 using Phineas.Application.Documents.Interfaces;
-using Phineas.Application.Transactions.DTOs;
-using Phineas.Application.Transactions.Interfaces;
-using Phineas.Application.Transactions.Services;
-using Phineas.Application.Transactions.Validators;
+using Phineas.Application.Documents.Services;
 using Phineas.Application.Listings.DTOs;
 using Phineas.Application.Listings.Interfaces;
 using Phineas.Application.Listings.Services;
 using Phineas.Application.Listings.Validators;
-using Phineas.Application.Documents.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Phineas.Application.Dashboard.Interfaces;
-using Phineas.Application.Dashboard.Services;
+using Phineas.Application.Messaging;
+using Phineas.Application.Transactions.DTOs;
+using Phineas.Application.Transactions.Interfaces;
+using Phineas.Application.Transactions.Services;
+using Phineas.Application.Transactions.Validators;
 using Phineas.Application.Users.Interfaces;
 using Phineas.Application.Users.Services;
 using Phineas.Application.Vehicles.DTOs;
@@ -59,7 +60,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<SaveAnnouncementRequest>, SaveAnnouncementRequestValidator>();
         services.AddScoped<IValidator<UpdateAnnouncementRequest>, UpdateAnnouncementRequestValidator>();
         services.AddScoped<IValidator<PublishAnnouncementRequest>, PublishAnnouncementRequestValidator>();
-
+        services.AddScoped<IConversationService, ConversationService>();
+        services.AddScoped<IMessageNotifier, NullMessageNotifier>();
         return services;
     }
 }

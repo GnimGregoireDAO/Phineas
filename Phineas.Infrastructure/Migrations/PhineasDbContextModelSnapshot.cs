@@ -164,6 +164,81 @@ namespace Phineas.Infrastructure.Migrations
                     b.ToTable("clients", (string)null);
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("LastMessageSequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("last_message_sequence");
+
+                    b.Property<Guid>("UserOneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_one_id");
+
+                    b.Property<Guid>("UserTwoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_two_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
+
+                    b.HasIndex("UserTwoId")
+                        .HasDatabaseName("ix_conversations_user_two_id");
+
+                    b.HasIndex("UserOneId", "UserTwoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_conversations_participants");
+
+                    b.ToTable("conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversations_last_message_sequence", "last_message_sequence >= 0");
+
+                            t.HasCheckConstraint("ck_conversations_participants", "user_one_id < user_two_id");
+                        });
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.ConversationReadState", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("LastReadSequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("last_read_sequence");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ConversationId", "UserId")
+                        .HasName("pk_conversation_read_states");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_conversation_read_states_user_id");
+
+                    b.ToTable("conversation_read_states", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversation_read_states_sequence", "last_read_sequence >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.Document", b =>
                 {
                     b.Property<Guid>("Id")
@@ -311,6 +386,53 @@ namespace Phineas.Infrastructure.Migrations
                     b.ToTable("installments", null, t =>
                         {
                             t.HasCheckConstraint("ck_installments_number", "number > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("SenderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_id");
+
+                    b.Property<long>("SequenceNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_messages");
+
+                    b.HasIndex("SenderId")
+                        .HasDatabaseName("ix_messages_sender_id");
+
+                    b.HasIndex("ConversationId", "SequenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_messages_conversation_sequence");
+
+                    b.ToTable("messages", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_messages_content", "char_length(btrim(content)) > 0");
+
+                            t.HasCheckConstraint("ck_messages_sequence_number", "sequence_number > 0");
                         });
                 });
 
@@ -1043,6 +1165,48 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("Vehicle");
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.Conversation", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "UserOne")
+                        .WithMany("ConversationsAsFirstParticipant")
+                        .HasForeignKey("UserOneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversations_app_users_user_one_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "UserTwo")
+                        .WithMany("ConversationsAsSecondParticipant")
+                        .HasForeignKey("UserTwoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversations_app_users_user_two_id");
+
+                    b.Navigation("UserOne");
+
+                    b.Navigation("UserTwo");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.ConversationReadState", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.Conversation", "Conversation")
+                        .WithMany("ReadStates")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_read_states_conversations_conversation_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "User")
+                        .WithMany("ConversationReadStates")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_read_states_app_users_user_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.Document", b =>
                 {
                     b.HasOne("Phineas.Domain.Entities.Client", "Client")
@@ -1101,6 +1265,27 @@ namespace Phineas.Infrastructure.Migrations
                         .HasConstraintName("fk_installments_financing_transactions_financing_transaction_id");
 
                     b.Navigation("FinancingTransaction");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.Message", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_conversations_conversation_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "Sender")
+                        .WithMany("SentMessages")
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_messages_app_users_sender_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.Transaction", b =>
@@ -1324,11 +1509,19 @@ namespace Phineas.Infrastructure.Migrations
                 {
                     b.Navigation("Announcements");
 
+                    b.Navigation("ConversationReadStates");
+
+                    b.Navigation("ConversationsAsFirstParticipant");
+
+                    b.Navigation("ConversationsAsSecondParticipant");
+
                     b.Navigation("CreatedTransactions");
 
                     b.Navigation("DecidedTransactions");
 
                     b.Navigation("DocumentAccessLogs");
+
+                    b.Navigation("SentMessages");
 
                     b.Navigation("VehicleStatusChanges");
                 });
@@ -1338,6 +1531,13 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("Documents");
 
                     b.Navigation("Transactions");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.Conversation", b =>
+                {
+                    b.Navigation("Messages");
+
+                    b.Navigation("ReadStates");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.Document", b =>

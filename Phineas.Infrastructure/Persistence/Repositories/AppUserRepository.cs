@@ -11,11 +11,17 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
 {
     private const long DirectorBootstrapLockId = 7849419;
     public Task<AppUser?> GetByClerkUserIdAsync(
-        string clerkUserId,
-        CancellationToken cancellationToken) =>
-        dbContext.AppUsers
+        string? clerkUserId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(clerkUserId))
+        {
+            return Task.FromResult<AppUser?>(null);
+        }
+        return dbContext.AppUsers
             .Include(user => user.Roles)
             .SingleOrDefaultAsync(user => user.ClerkUserId == clerkUserId, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<AppUser>> ListAsync(CancellationToken cancellationToken) =>
         await dbContext.AppUsers
@@ -127,7 +133,14 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
 
         return userWithRole;
     }
-
+    public Task<AppUser?> GetByIdAsync(
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        dbContext.AppUsers
+            .Include(user => user.Roles)
+            .SingleOrDefaultAsync(
+                user => user.Id == userId,
+                cancellationToken);
     private static bool IsEmailConflict(DbUpdateException exception) =>
         exception.InnerException is PostgresException
         {
@@ -141,4 +154,5 @@ internal sealed class AppUserRepository(PhineasDbContext dbContext) : IAppUserRe
             SqlState: PostgresErrorCodes.UniqueViolation,
             ConstraintName: "ix_app_users_clerk_user_id"
         };
+
 }
