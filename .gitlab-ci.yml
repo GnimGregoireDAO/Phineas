@@ -177,6 +177,8 @@ deploy_frontend:
     # would override .env.development). Map them here, in the deploy job only.
     VITE_CLERK_PUBLISHABLE_KEY: "$PROD_VITE_CLERK_PUBLISHABLE_KEY"
     VITE_API_BASE_URL: "$PROD_VITE_API_BASE_URL"
+    # Show the Phineas assistant in the production UI (build-time inlined flag).
+    VITE_ASSISTANT_SEARCH_ENABLED: "true"
   before_script:
     - set +x
     - npm ci --prefix frontend --cache frontend/.npm --prefer-offline
