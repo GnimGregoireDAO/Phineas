@@ -22,6 +22,7 @@ import VehicleEditPage from './features/vehicles/VehicleEditPage'
 import QrLabelPage from './features/vehicles/qr/QrLabelPage'
 import QrScanPage from './features/vehicles/qr/QrScanPage'
 import AnnouncementsPage from './features/listings/components/AnnouncementsPage'
+import AssistantPage from './features/assistant/AssistantPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
 
@@ -42,6 +43,9 @@ function App() {
               <Route path="/vehicles" element={<VehicleListPage />} />
               <Route path="/vehicles/new" element={<VehicleCreatePage />} />
               <Route path="/scan" element={<QrScanPage />} />
+              {import.meta.env.VITE_ASSISTANT_SEARCH_ENABLED === 'true' ? (
+                <Route path="/assistant" element={<AssistantPage />} />
+              ) : null}
               <Route
                 element={<ProtectedRoute roles={['Director']} />}
               >

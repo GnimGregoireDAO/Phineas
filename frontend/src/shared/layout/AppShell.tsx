@@ -12,6 +12,7 @@ interface NavItem {
   to: string
   roles: RoleName[]
   icon: ReactNode
+  featureEnabled?: boolean
 }
 
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
@@ -50,6 +51,13 @@ const navItems: NavItem[] = [
     to: '/announcements',
     roles: ['Director', 'SalesAdvisor'],
     icon: icon(<path d="M4 5h16v14H4zM4 9h16M9 14h6M9 17h4" />),
+  },
+  {
+    labelKey: 'nav.assistant',
+    to: '/assistant',
+    roles: allRoles,
+    featureEnabled: import.meta.env.VITE_ASSISTANT_SEARCH_ENABLED === 'true',
+    icon: icon(<path d="M12 3v2M5 8h14M7 8v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8M9 12h6M10 15h4" />),
   },
   {
     labelKey: 'nav.scan',
@@ -153,7 +161,7 @@ function AppShell() {
         >
           <p className="app-nav-group">{t('operations')}</p>
           {navItems
-            .filter((item) => hasRole(...item.roles))
+            .filter((item) => item.featureEnabled !== false && hasRole(...item.roles))
             .map((item) => (
               <NavLink
                 className="app-nav-link"
