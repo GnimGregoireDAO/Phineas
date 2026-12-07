@@ -88,4 +88,8 @@
   <data name="transaction.not_pending.detail" xml:space="preserve"><value>Seule une transaction en attente peut être approuvée ou rejetée.</value></data>
   <data name="payment.required.title" xml:space="preserve"><value>Paiement requis</value></data>
   <data name="payment.required.detail" xml:space="preserve"><value>Une vente directe doit être payée avant d&apos;être approuvée.</value></data>
+  <data name="messaging.conversation_not_found.title" xml:space="preserve"><value>Conversation introuvable</value></data>
+  <data name="messaging.conversation_not_found.detail" xml:space="preserve"><value>La conversation demandée est introuvable.</value></data>
+  <data name="messaging.access_denied.title" xml:space="preserve"><value>Accès à la messagerie refusé</value></data>
+  <data name="messaging.access_denied.detail" xml:space="preserve"><value>Vous n’êtes pas autorisé à effectuer cette opération de messagerie.</value></data>
 </root>

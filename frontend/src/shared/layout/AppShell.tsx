@@ -3,6 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useCurrentProfile } from '../../features/auth/currentProfile'
+import { useMessaging } from '../../features/messaging/messagingContext'
+import { messagingMessages } from '../../features/messaging/messages'
+import { UnreadBadge } from '../../features/messaging/components/UnreadBadge'
 import LanguageSelector from '../../i18n/LanguageSelector'
 import { useApiClient } from '../api/useApiClient'
 import { roleLabels, type RoleName } from '../roles'
@@ -64,6 +67,14 @@ const navItems: NavItem[] = [
     icon: icon(<path d="M7 7h13l-4-4M17 17H4l4 4" />),
   },
   {
+    labelKey: 'nav.messaging',
+    to: '/messaging',
+    roles: allRoles,
+    icon: icon(
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />,
+    ),
+  },
+  {
     labelKey: 'nav.users',
     to: '/users',
     roles: ['Director'],
@@ -80,7 +91,9 @@ function initials(name: string) {
     .join('')
 }
 
+
 function AppShell() {
+  const { unreadCount } = useMessaging()
   const { t } = useTranslation()
   const { state, hasRole } = useCurrentProfile()
   const client = useApiClient()
@@ -156,7 +169,12 @@ function AppShell() {
                 to={item.to}
               >
                 {item.icon}
-                {t(item.labelKey)}
+                {item.to === '/messaging'
+                  ? messagingMessages.title
+                  : t(item.labelKey)}
+                {item.to === '/messaging' && unreadCount !== null && (
+                  <UnreadBadge count={unreadCount} />
+                )}
                 {pendingBadge(item.to) !== undefined ? (
                   <span className="app-nav-badge">{pendingBadge(item.to)}</span>
                 ) : null}

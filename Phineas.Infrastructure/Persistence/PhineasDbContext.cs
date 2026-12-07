@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic;
 using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
 
@@ -26,7 +27,12 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
     public DbSet<VehicleLocationHistory> VehicleLocationHistory => Set<VehicleLocationHistory>();
     public DbSet<VehicleDescriptionTranslation> VehicleDescriptionTranslations => Set<VehicleDescriptionTranslation>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
 
+    public DbSet<Message> Messages => Set<Message>();
+
+    public DbSet<ConversationReadState> ConversationReadStates
+        => Set<ConversationReadState>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureUsers(modelBuilder);
@@ -44,6 +50,9 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureVehicleLocations(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
         ConfigureVehicleDescriptionTranslations(modelBuilder);
+        ConfigureConversations(modelBuilder);
+        ConfigureMessages(modelBuilder);
+        ConfigureConversationReadStates(modelBuilder);
     }
 
     private static void ConfigureUsers(ModelBuilder modelBuilder)
@@ -456,5 +465,125 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         entity.HasIndex(translation => new { translation.VehicleId, translation.Language })
             .IsUnique()
             .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
+    }
+    private static void ConfigureConversations(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Conversation>();
+
+        entity.ToTable("conversations", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_conversations_participants",
+                "user_one_id < user_two_id");
+
+            table.HasCheckConstraint(
+                "ck_conversations_last_message_sequence",
+                "last_message_sequence >= 0");
+        });
+
+        entity.HasKey(conversation => conversation.Id);
+
+        entity.Property(conversation => conversation.CreatedAt)
+            .IsRequired();
+
+        entity.Property(conversation => conversation.LastMessageSequence)
+            .HasDefaultValue(0L);
+
+        entity.HasIndex(conversation => new
+        {
+            conversation.UserOneId,
+            conversation.UserTwoId
+        })
+            .IsUnique()
+            .HasDatabaseName("ux_conversations_participants");
+
+        entity.HasOne(conversation => conversation.UserOne)
+            .WithMany(user => user.ConversationsAsFirstParticipant)
+            .HasForeignKey(conversation => conversation.UserOneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(conversation => conversation.UserTwo)
+            .WithMany(user => user.ConversationsAsSecondParticipant)
+            .HasForeignKey(conversation => conversation.UserTwoId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+    private static void ConfigureMessages(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Message>();
+
+        entity.ToTable("messages", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_messages_sequence_number",
+                "sequence_number > 0");
+
+            table.HasCheckConstraint(
+                "ck_messages_content",
+                "char_length(btrim(content)) > 0");
+        });
+
+        entity.HasKey(message => message.Id);
+
+        entity.Property(message => message.Content)
+            .HasMaxLength(4000)
+            .IsRequired();
+
+        entity.Property(message => message.CreatedAt)
+            .IsRequired();
+
+        entity.Property(message => message.SequenceNumber)
+            .IsRequired();
+
+        entity.HasIndex(message => new
+        {
+            message.ConversationId,
+            message.SequenceNumber
+        })
+            .IsUnique()
+            .HasDatabaseName("ux_messages_conversation_sequence");
+
+        entity.HasOne(message => message.Conversation)
+            .WithMany(conversation => conversation.Messages)
+            .HasForeignKey(message => message.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(message => message.Sender)
+            .WithMany(user => user.SentMessages)
+            .HasForeignKey(message => message.SenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+    private static void ConfigureConversationReadStates(
+    ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<ConversationReadState>();
+
+        entity.ToTable("conversation_read_states", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_conversation_read_states_sequence",
+                "last_read_sequence >= 0");
+        });
+
+        entity.HasKey(readState => new
+        {
+            readState.ConversationId,
+            readState.UserId
+        });
+
+        entity.Property(readState => readState.LastReadSequence)
+            .HasDefaultValue(0L);
+
+        entity.Property(readState => readState.UpdatedAt)
+            .IsRequired();
+
+        entity.HasOne(readState => readState.Conversation)
+            .WithMany(conversation => conversation.ReadStates)
+            .HasForeignKey(readState => readState.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(readState => readState.User)
+            .WithMany(user => user.ConversationReadStates)
+            .HasForeignKey(readState => readState.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

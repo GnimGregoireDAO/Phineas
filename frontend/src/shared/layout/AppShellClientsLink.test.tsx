@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { CurrentProfileContext, type ProfileState } from '../../features/auth/currentProfile'
+import { MessagingContext } from '../../features/messaging/messagingContext'
 import AppShell from './AppShell'
 
 const get = vi.fn().mockResolvedValue([])
@@ -24,7 +25,18 @@ function renderShell(roles: string[]) {
     return render(
         <CurrentProfileContext.Provider value={{ state, reload: vi.fn() }}>
             <MemoryRouter initialEntries={['/dashboard']}>
-                <AppShell />
+                <MessagingContext.Provider
+                    value={{
+                        connectionState: 'connected',
+                        unreadCount: 0,
+                        revision: 0,
+                        messageRevision: 0,
+                        reconnect: vi.fn(),
+                        refresh: vi.fn(),
+                    }}
+                >
+                    <AppShell />
+                </MessagingContext.Provider>
             </MemoryRouter>
         </CurrentProfileContext.Provider>,
     )

@@ -9,6 +9,7 @@ using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Documents.Exceptions;
 using Phineas.Application.Listings.Exceptions;
+using Phineas.Application.Messaging;
 using Phineas.Application.Transactions.Exceptions;
 using Phineas.Application.Users.Exceptions;
 using Phineas.Application.Vehicles.Exceptions;
@@ -68,6 +69,10 @@ internal sealed class ApiExceptionHandler(
     internal static (int Status, string Code)? Map(Exception exception) => exception switch
     {
         ArgumentException => (StatusCodes.Status400BadRequest, "request.invalid"),
+        ConversationNotFoundException =>
+            (StatusCodes.Status404NotFound, "messaging.conversation_not_found"),
+        MessagingAccessDeniedException =>
+            (StatusCodes.Status403Forbidden, "messaging.access_denied"),
         AppUserConflictException => (StatusCodes.Status409Conflict, "user.account_conflict"),
         InvalidRoleException => (StatusCodes.Status400BadRequest, "user.invalid_role"),
         LastDirectorException => (StatusCodes.Status409Conflict, "user.last_director"),

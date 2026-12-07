@@ -23,7 +23,9 @@ internal sealed class RoleClaimsTransformation(IAppUserRepository userRepository
 
         // A role claim inside the token is never trusted: only the database authorizes.
         var sanitized = new ClaimsPrincipal(principal.Identities.Select(identity => new ClaimsIdentity(
-            identity.Claims.Where(claim => claim.Type != RoleClaimType),
+            identity.Claims.Where(claim =>
+              claim.Type != RoleClaimType &&
+              claim.Type != AppUserIdClaimType),
             identity.AuthenticationType,
             identity.NameClaimType,
             identity.RoleClaimType)));

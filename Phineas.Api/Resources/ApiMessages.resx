@@ -88,4 +88,8 @@
   <data name="transaction.not_pending.detail" xml:space="preserve"><value>Only a pending transaction can be approved or rejected.</value></data>
   <data name="payment.required.title" xml:space="preserve"><value>Payment required</value></data>
   <data name="payment.required.detail" xml:space="preserve"><value>A direct sale must be paid before it is approved.</value></data>
+  <data name="messaging.conversation_not_found.title" xml:space="preserve"><value>Conversation not found</value></data>
+  <data name="messaging.conversation_not_found.detail" xml:space="preserve"><value>The requested conversation could not be found.</value></data>
+  <data name="messaging.access_denied.title" xml:space="preserve"><value>Messaging access denied</value></data>
+  <data name="messaging.access_denied.detail" xml:space="preserve"><value>You are not authorized to perform this messaging operation.</value></data>
 </root>

@@ -10,9 +10,11 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
 using Phineas.Api.Endpoints.Listings;
+using Phineas.Api.Endpoints.Messaging;
 using Phineas.Api.Hubs;
 using Phineas.Api.Middleware;
 using Phineas.Application;
+using Phineas.Application.Messaging;
 using Phineas.Application.Users.Options;
 using Phineas.Application.Vehicles.Interfaces;
 using Phineas.Domain.Constants;
@@ -68,6 +70,7 @@ builder.Services.AddSingleton(new BootstrapDirectorSettings(
     builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
 builder.Services.AddPhineasApplication();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
+builder.Services.AddScoped<IMessageNotifier, SignalRMessageNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddPhineasListingGenerator(builder.Configuration);
@@ -81,6 +84,16 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy(ConversationsController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst("app_user_id")?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -170,6 +183,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapHub<VehicleStatusHub>("/hubs/vehicle-status");
+app.MapHub<MessagingHub>(
+    "/hubs/messaging",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    });
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
