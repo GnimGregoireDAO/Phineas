@@ -1,5 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Phineas.Application.Calling;
 using Phineas.Application.Announcements.DTOs;
 using Phineas.Application.Announcements.Interfaces;
 using Phineas.Application.Announcements.Services;
@@ -62,6 +64,10 @@ public static class DependencyInjection
         services.AddScoped<IValidator<PublishAnnouncementRequest>, PublishAnnouncementRequestValidator>();
         services.AddScoped<IConversationService, ConversationService>();
         services.AddScoped<IMessageNotifier, NullMessageNotifier>();
+        services.AddScoped<ICallService, CallService>();
+        services.TryAddScoped<ICallNotifier, NullCallNotifier>();
+        services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+
         return services;
     }
 }

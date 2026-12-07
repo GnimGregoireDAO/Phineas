@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Npgsql;
 using Phineas.Api.Resources;
 using Phineas.Application.Announcements.Exceptions;
+using Phineas.Application.Calling;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;
 using Phineas.Application.Documents.Exceptions;
@@ -53,6 +54,16 @@ internal sealed class ApiExceptionHandler(
                 ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
         }
 
+        if (exception is CallRateLimitedException callRateLimitedException)
+        {
+            httpContext.Response.Headers.RetryAfter =
+                Math.Max(
+                    1,
+                    (int)Math.Ceiling(
+                        callRateLimitedException.RetryAfter.TotalSeconds))
+                .ToString(CultureInfo.InvariantCulture);
+        }
+
         logger.LogWarning(
             exception,
             "Handled API request error {ErrorCode} with status {StatusCode}.",
@@ -73,6 +84,16 @@ internal sealed class ApiExceptionHandler(
             (StatusCodes.Status404NotFound, "messaging.conversation_not_found"),
         MessagingAccessDeniedException =>
             (StatusCodes.Status403Forbidden, "messaging.access_denied"),
+        CallNotFoundException =>
+            (StatusCodes.Status404NotFound, "calling.not_found"),
+        CallAccessDeniedException =>
+            (StatusCodes.Status403Forbidden, "calling.access_denied"),
+        CallConflictException =>
+            (StatusCodes.Status409Conflict, "calling.conflict"),
+        CallExpiredException =>
+            (StatusCodes.Status409Conflict, "calling.expired"),
+        CallRateLimitedException =>
+            (StatusCodes.Status429TooManyRequests, "calling.rate_limited"),
         AppUserConflictException => (StatusCodes.Status409Conflict, "user.account_conflict"),
         InvalidRoleException => (StatusCodes.Status400BadRequest, "user.invalid_role"),
         LastDirectorException => (StatusCodes.Status409Conflict, "user.last_director"),

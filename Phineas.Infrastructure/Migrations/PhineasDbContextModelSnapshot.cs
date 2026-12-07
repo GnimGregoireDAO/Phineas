@@ -22,6 +22,25 @@ namespace Phineas.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Phineas.Domain.Entities.ActiveCallReservation", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("CallSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("call_session_id");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_active_call_reservations");
+
+                    b.HasIndex("CallSessionId")
+                        .HasDatabaseName("ix_active_call_reservations_call_session_id");
+
+                    b.ToTable("active_call_reservations", (string)null);
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.Announcement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -120,6 +139,220 @@ namespace Phineas.Infrastructure.Migrations
                         .HasDatabaseName("ix_app_users_email");
 
                     b.ToTable("app_users", (string)null);
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.CallInvitationAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_call_invitation_attempts");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_call_invitation_attempts_created_at");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_call_invitation_attempts_user_created_at");
+
+                    b.ToTable("call_invitation_attempts", (string)null);
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.CallSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<string>("CallerEndpointHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("caller_endpoint_hash");
+
+                    b.Property<Guid>("CallerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("caller_id");
+
+                    b.Property<DateTimeOffset?>("CallerLastHeartbeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("caller_last_heartbeat_at");
+
+                    b.Property<bool>("CallerMediaConnected")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("caller_media_connected");
+
+                    b.Property<DateTimeOffset?>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connected_at");
+
+                    b.Property<DateTimeOffset?>("ConnectionExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("connection_expires_at");
+
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("DurationSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("duration_seconds");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<int>("MediaConnectionGeneration")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("media_connection_generation");
+
+                    b.Property<DateTimeOffset?>("MissedCallReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("missed_call_read_at");
+
+                    b.Property<string>("RecipientEndpointHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("recipient_endpoint_hash");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recipient_id");
+
+                    b.Property<DateTimeOffset?>("RecipientLastHeartbeatAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recipient_last_heartbeat_at");
+
+                    b.Property<bool>("RecipientMediaConnected")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("recipient_media_connected");
+
+                    b.Property<DateTimeOffset?>("ReconnectionExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reconnection_expires_at");
+
+                    b.Property<DateTimeOffset>("RingingExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ringing_expires_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("termination_reason");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("type");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_call_sessions");
+
+                    b.HasIndex("CallerId")
+                        .HasDatabaseName("ix_call_sessions_caller_id");
+
+                    b.HasIndex("CallerLastHeartbeatAt")
+                        .HasDatabaseName("ix_call_sessions_caller_heartbeat")
+                        .HasFilter("status = 'Active'");
+
+                    b.HasIndex("ConnectionExpiresAt")
+                        .HasDatabaseName("ix_call_sessions_connection_expiration")
+                        .HasFilter("status = 'Connecting'");
+
+                    b.HasIndex("RecipientLastHeartbeatAt")
+                        .HasDatabaseName("ix_call_sessions_recipient_heartbeat")
+                        .HasFilter("status = 'Active'");
+
+                    b.HasIndex("ReconnectionExpiresAt")
+                        .HasDatabaseName("ix_call_sessions_reconnection_expiration")
+                        .HasFilter("status = 'Reconnecting'");
+
+                    b.HasIndex("RingingExpiresAt")
+                        .HasDatabaseName("ix_call_sessions_ringing_expiration")
+                        .HasFilter("status = 'Ringing'");
+
+                    b.HasIndex("RecipientId", "MissedCallReadAt")
+                        .HasDatabaseName("ix_call_sessions_missed_calls")
+                        .HasFilter("status = 'Missed'");
+
+                    b.HasIndex("ConversationId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_call_sessions_conversation_history");
+
+                    b.ToTable("call_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_call_sessions_accepted_at", "accepted_at IS NULL OR (accepted_at >= created_at AND accepted_at < ringing_expires_at)");
+
+                            t.HasCheckConstraint("ck_call_sessions_active_media", "status <> 'Active' OR (caller_media_connected = TRUE AND recipient_media_connected = TRUE)");
+
+                            t.HasCheckConstraint("ck_call_sessions_connected_at", "connected_at IS NULL OR (accepted_at IS NOT NULL AND connected_at >= accepted_at)");
+
+                            t.HasCheckConstraint("ck_call_sessions_connection_expiration", "(status = 'Connecting' AND connection_expires_at IS NOT NULL) OR (status <> 'Connecting' AND connection_expires_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_call_sessions_duration", "duration_seconds >= 0");
+
+                            t.HasCheckConstraint("ck_call_sessions_ended_at", "ended_at IS NULL OR ended_at >= COALESCE(connected_at, accepted_at, created_at)");
+
+                            t.HasCheckConstraint("ck_call_sessions_heartbeat_state", "(status = 'Active' AND caller_last_heartbeat_at IS NOT NULL AND recipient_last_heartbeat_at IS NOT NULL) OR (status <> 'Active' AND caller_last_heartbeat_at IS NULL AND recipient_last_heartbeat_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_call_sessions_heartbeat_timestamp", "(caller_last_heartbeat_at IS NULL OR (connected_at IS NOT NULL AND caller_last_heartbeat_at >= connected_at)) AND (recipient_last_heartbeat_at IS NULL OR (connected_at IS NOT NULL AND recipient_last_heartbeat_at >= connected_at))");
+
+                            t.HasCheckConstraint("ck_call_sessions_inactive_media", "status IN ('Connecting', 'Active', 'Reconnecting') OR (caller_media_connected = FALSE AND recipient_media_connected = FALSE)");
+
+                            t.HasCheckConstraint("ck_call_sessions_media_generation", "media_connection_generation >= 0");
+
+                            t.HasCheckConstraint("ck_call_sessions_missed_read", "missed_call_read_at IS NULL OR (status = 'Missed' AND missed_call_read_at >= ended_at)");
+
+                            t.HasCheckConstraint("ck_call_sessions_participants", "caller_id <> recipient_id");
+
+                            t.HasCheckConstraint("ck_call_sessions_reconnection_expiration", "(status = 'Reconnecting' AND reconnection_expires_at IS NOT NULL) OR (status <> 'Reconnecting' AND reconnection_expires_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_call_sessions_ringing_expiration", "ringing_expires_at > created_at");
+
+                            t.HasCheckConstraint("ck_call_sessions_status", "status IN ('Ringing', 'Connecting', 'Active', 'Reconnecting', 'Completed', 'Missed', 'Declined', 'Cancelled', 'Failed')");
+
+                            t.HasCheckConstraint("ck_call_sessions_terminal_state", "(status IN ('Completed', 'Missed', 'Declined', 'Cancelled', 'Failed') AND ended_at IS NOT NULL AND termination_reason IS NOT NULL) OR (status IN ('Ringing', 'Connecting', 'Active', 'Reconnecting') AND ended_at IS NULL AND termination_reason IS NULL)");
+
+                            t.HasCheckConstraint("ck_call_sessions_type", "type IN ('Audio', 'Video')");
+                        });
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.Client", b =>
@@ -1144,6 +1377,27 @@ namespace Phineas.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Phineas.Domain.Entities.ActiveCallReservation", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.CallSession", "CallSession")
+                        .WithMany("Reservations")
+                        .HasForeignKey("CallSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_active_call_reservations_call_sessions_call_session_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "User")
+                        .WithOne("ActiveCallReservation")
+                        .HasForeignKey("Phineas.Domain.Entities.ActiveCallReservation", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_active_call_reservations_app_users_user_id");
+
+                    b.Navigation("CallSession");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Phineas.Domain.Entities.Announcement", b =>
                 {
                     b.HasOne("Phineas.Domain.Entities.AppUser", "CreatedByUser")
@@ -1163,6 +1417,48 @@ namespace Phineas.Infrastructure.Migrations
                     b.Navigation("CreatedByUser");
 
                     b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.CallInvitationAttempt", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_call_invitation_attempts_app_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.CallSession", b =>
+                {
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "Caller")
+                        .WithMany("OutgoingCalls")
+                        .HasForeignKey("CallerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_call_sessions_app_users_caller_id");
+
+                    b.HasOne("Phineas.Domain.Entities.Conversation", "Conversation")
+                        .WithMany("Calls")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_call_sessions_conversations_conversation_id");
+
+                    b.HasOne("Phineas.Domain.Entities.AppUser", "Recipient")
+                        .WithMany("IncomingCalls")
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_call_sessions_app_users_recipient_id");
+
+                    b.Navigation("Caller");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Recipient");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.Conversation", b =>
@@ -1507,6 +1803,8 @@ namespace Phineas.Infrastructure.Migrations
 
             modelBuilder.Entity("Phineas.Domain.Entities.AppUser", b =>
                 {
+                    b.Navigation("ActiveCallReservation");
+
                     b.Navigation("Announcements");
 
                     b.Navigation("ConversationReadStates");
@@ -1521,9 +1819,18 @@ namespace Phineas.Infrastructure.Migrations
 
                     b.Navigation("DocumentAccessLogs");
 
+                    b.Navigation("IncomingCalls");
+
+                    b.Navigation("OutgoingCalls");
+
                     b.Navigation("SentMessages");
 
                     b.Navigation("VehicleStatusChanges");
+                });
+
+            modelBuilder.Entity("Phineas.Domain.Entities.CallSession", b =>
+                {
+                    b.Navigation("Reservations");
                 });
 
             modelBuilder.Entity("Phineas.Domain.Entities.Client", b =>
@@ -1535,6 +1842,8 @@ namespace Phineas.Infrastructure.Migrations
 
             modelBuilder.Entity("Phineas.Domain.Entities.Conversation", b =>
                 {
+                    b.Navigation("Calls");
+
                     b.Navigation("Messages");
 
                     b.Navigation("ReadStates");

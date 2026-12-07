@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { useCalling } from '../calling/callingContext'
+import { useCallHistory } from '../calling/useCallHistory'
+import { callingMessages } from '../calling/messages'
 import { useCurrentProfile } from '../auth/currentProfile'
 import { useApiClient } from '../../shared/api/useApiClient'
 import { useApiResource } from '../../shared/api/useApiResource'
@@ -27,6 +30,8 @@ function ConversationPanel({
   onBack: () => void
 }) {
   const client = useApiClient()
+  const calling = useCalling()
+  const callHistory = useCallHistory(conversationId)
 
   const {
     messageRevision,
@@ -207,6 +212,16 @@ function ConversationPanel({
             </p>
           </div>
         )}
+        {conversation.status === 'ready' && calling && (
+          <div className="calling-controls">
+            <button type="button" disabled={calling.busy} onClick={() => calling.startCall(conversationId, 'Audio')}>
+              {callingMessages.type.Audio}
+            </button>
+            <button type="button" disabled={calling.busy} onClick={() => calling.startCall(conversationId, 'Video')}>
+              {callingMessages.type.Video}
+            </button>
+          </div>
+        )}
       </header>
 
       {conversation.status === 'loading' && (
@@ -232,8 +247,11 @@ function ConversationPanel({
 
       {conversation.status === 'ready' && (
         <>
+          {callHistory.error && <p role="alert">{callingMessages.historyError}</p>}
           <MessageList
             messages={messages}
+            calls={callHistory.calls}
+            onLoadOlderCalls={callHistory.hasOlder ? callHistory.loadOlder : undefined}
             currentUserId={currentUserId}
             recipientDisplayName={
               conversation.data.recipientDisplayName

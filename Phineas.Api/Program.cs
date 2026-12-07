@@ -9,11 +9,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
+using Phineas.Api.BackgroundServices;
+using Phineas.Api.Endpoints.Calling;
 using Phineas.Api.Endpoints.Listings;
 using Phineas.Api.Endpoints.Messaging;
 using Phineas.Api.Hubs;
+using Phineas.Api.Hubs.Calling;
 using Phineas.Api.Middleware;
 using Phineas.Application;
+using Phineas.Application.Calling;
 using Phineas.Application.Messaging;
 using Phineas.Application.Users.Options;
 using Phineas.Application.Vehicles.Interfaces;
@@ -65,12 +69,30 @@ builder.Services.AddLocalization();
 builder.Services.AddHealthChecks()
     .AddNpgSql(connectionString, name: "postgres", tags: ["ready"]);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddSignalR();
+builder.Services.AddSingleton<
+    CallSignalingRateLimitFilter>();
+builder.Services.AddSignalR()
+    .AddHubOptions<CallingHub>(options =>
+    {
+        options.AddFilter<CallSignalingRateLimitFilter>();
+
+        options.MaximumReceiveMessageSize = 64 * 1024;
+
+        options.MaximumParallelInvocationsPerClient = 1;
+
+        options.EnableDetailedErrors = false;
+    });
 builder.Services.AddSingleton(new BootstrapDirectorSettings(
     builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
 builder.Services.AddPhineasApplication();
+builder.Services.AddOptions<TurnOptions>()
+    .BindConfiguration("Calling:Turn")
+    .Validate(options => options.IsValid(), "Invalid TURN configuration.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddScoped<IMessageNotifier, SignalRMessageNotifier>();
+builder.Services.AddScoped<
+    ICallNotifier, SignalRCallNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);
 builder.Services.AddPhineasDocumentStorage(builder.Configuration);
 builder.Services.AddPhineasListingGenerator(builder.Configuration);
@@ -151,6 +173,30 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
+var callingOptions = builder.Configuration
+    .GetSection(CallingOptions.SectionName)
+    .Get<CallingOptions>()
+    ?? new CallingOptions();
+
+if (callingOptions.RingingTimeoutSeconds <= 0 ||
+    callingOptions.ConnectionTimeoutSeconds <= 0 ||
+    callingOptions.ReconnectionTimeoutSeconds <= 0 ||
+    callingOptions.HeartbeatIntervalSeconds <= 0 ||
+    callingOptions.HeartbeatTimeoutSeconds <=
+        callingOptions.HeartbeatIntervalSeconds ||
+    callingOptions.RateLimiting is null ||
+    callingOptions.RateLimiting.PermitLimit <= 0 ||
+    callingOptions.RateLimiting.WindowSeconds <= 0)
+{
+    throw new InvalidOperationException(
+        "Invalid Calling configuration.");
+}
+
+builder.Services.AddSingleton(callingOptions);
+
+builder.Services.AddHostedService<
+    CallExpirationBackgroundService>();
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -185,6 +231,12 @@ app.UseRateLimiter();
 app.MapHub<VehicleStatusHub>("/hubs/vehicle-status");
 app.MapHub<MessagingHub>(
     "/hubs/messaging",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    });
+app.MapHub<CallingHub>(
+    "/hubs/calling",
     options =>
     {
         options.CloseOnAuthenticationExpiration = true;

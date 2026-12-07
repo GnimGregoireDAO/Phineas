@@ -23,6 +23,9 @@ namespace Phineas.Domain.Entities
         public ICollection<Message> Messages { get; set; }
             = new HashSet<Message>();
 
+        public ICollection<CallSession> Calls { get; set; }
+            = new HashSet<CallSession>();
+
         public ICollection<ConversationReadState> ReadStates { get; set; }
             = new HashSet<ConversationReadState>();
     }

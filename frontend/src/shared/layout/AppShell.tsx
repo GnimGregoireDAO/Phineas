@@ -1,3 +1,4 @@
+import { useCalling } from '../../features/calling/callingContext'
 import { UserButton } from '@clerk/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -94,6 +95,7 @@ function initials(name: string) {
 
 function AppShell() {
   const { unreadCount } = useMessaging()
+  const missedCalls = useCalling()?.missedCount ?? 0
   const { t } = useTranslation()
   const { state, hasRole } = useCurrentProfile()
   const client = useApiClient()
@@ -172,8 +174,8 @@ function AppShell() {
                 {item.to === '/messaging'
                   ? messagingMessages.title
                   : t(item.labelKey)}
-                {item.to === '/messaging' && unreadCount !== null && (
-                  <UnreadBadge count={unreadCount} />
+                {item.to === '/messaging' && (unreadCount !== null || missedCalls > 0) && (
+                  <UnreadBadge count={(unreadCount ?? 0) + missedCalls} />
                 )}
                 {pendingBadge(item.to) !== undefined ? (
                   <span className="app-nav-badge">{pendingBadge(item.to)}</span>

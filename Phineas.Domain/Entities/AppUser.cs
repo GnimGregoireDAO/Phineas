@@ -26,4 +26,13 @@ public class AppUser
 
     public ICollection<ConversationReadState> ConversationReadStates
     { get; set; } = new HashSet<ConversationReadState>();
+
+    public ICollection<CallSession> OutgoingCalls
+    { get; set; } = new HashSet<CallSession>();
+
+    public ICollection<CallSession> IncomingCalls
+    { get; set; } = new HashSet<CallSession>();
+
+    public ActiveCallReservation? ActiveCallReservation
+    { get; set; }
 }

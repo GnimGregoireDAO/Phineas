@@ -92,4 +92,14 @@
   <data name="messaging.conversation_not_found.detail" xml:space="preserve"><value>La conversation demandée est introuvable.</value></data>
   <data name="messaging.access_denied.title" xml:space="preserve"><value>Accès à la messagerie refusé</value></data>
   <data name="messaging.access_denied.detail" xml:space="preserve"><value>Vous n’êtes pas autorisé à effectuer cette opération de messagerie.</value></data>
+  <data name="calling.not_found.title" xml:space="preserve"><value>Appel introuvable</value></data>
+  <data name="calling.not_found.detail" xml:space="preserve"><value>L&apos;appel demandé est introuvable.</value></data>
+  <data name="calling.access_denied.title" xml:space="preserve"><value>Accès à l&apos;appel refusé</value></data>
+  <data name="calling.access_denied.detail" xml:space="preserve"><value>Vous n&apos;êtes pas autorisé à effectuer cette opération.</value></data>
+  <data name="calling.conflict.title" xml:space="preserve"><value>Conflit d&apos;appel</value></data>
+  <data name="calling.conflict.detail" xml:space="preserve"><value>L&apos;opération demandée est incompatible avec l&apos;état de l&apos;appel ou la disponibilité des participants.</value></data>
+  <data name="calling.expired.title" xml:space="preserve"><value>Appel expiré</value></data>
+  <data name="calling.expired.detail" xml:space="preserve"><value>Le délai de l&apos;appel est dépassé.</value></data>
+  <data name="calling.rate_limited.title" xml:space="preserve"><value>Trop d&apos;invitations d&apos;appel</value></data>
+  <data name="calling.rate_limited.detail" xml:space="preserve"><value>Veuillez patienter avant d&apos;envoyer une nouvelle invitation d&apos;appel.</value></data>
 </root>

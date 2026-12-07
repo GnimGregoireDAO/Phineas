@@ -1,4 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { CallHistoryEntry } from '../../calling/CallHistoryEntry'
+import { callingMessages } from '../../calling/messages'
+import type { CallHistoryResponse } from '../../calling/types'
 import { currentLanguage } from '../../../i18n'
 import { messagingMessages } from '../messages'
 import type { Message } from '../types'
@@ -6,6 +9,8 @@ import { MessageBubble } from './MessageBubble'
 
 interface MessageListProps {
   messages: Message[]
+  calls?: CallHistoryResponse[]
+  onLoadOlderCalls?: () => void
   currentUserId: string
   recipientDisplayName: string
   isLoading: boolean
@@ -37,6 +42,8 @@ function getDayLabel(date: string): string {
 
 export function MessageList({
   messages,
+  calls = [],
+  onLoadOlderCalls,
   currentUserId,
   recipientDisplayName,
   isLoading,
@@ -51,8 +58,11 @@ export function MessageList({
 
   const previousScrollHeight = useRef<number | null>(null)
 
-  const lastMessageId =
-    messages[messages.length - 1]?.id ?? null
+  const entries = [
+    ...messages.map((message) => ({ kind: 'message' as const, item: message })),
+    ...calls.map((call) => ({ kind: 'call' as const, item: call })),
+  ].sort((left, right) => Date.parse(left.item.createdAt) - Date.parse(right.item.createdAt))
+  const lastMessageId = entries.at(-1)?.item.id ?? null
 
   useEffect(() => {
     const container = containerRef.current
@@ -101,6 +111,10 @@ export function MessageList({
         </button>
       )}
 
+      {onLoadOlderCalls && <button type="button" className="messaging-load-older" onClick={onLoadOlderCalls}>
+        {callingMessages.olderCalls}
+      </button>}
+
       {isLoading && (
         <p className="messaging-state" role="status">
           {messagingMessages.loadingMessages}
@@ -117,36 +131,35 @@ export function MessageList({
         </div>
       )}
 
-      {!isLoading && !error && messages.length === 0 && (
+      {!isLoading && !error && entries.length === 0 && (
         <p className="messaging-state">
           {messagingMessages.noMessages}
         </p>
       )}
 
-      {messages.map((message, index) => {
-        const previousMessage = messages[index - 1]
+      {entries.map(({ item, kind }, index) => {
+        const previousMessage = entries[index - 1]?.item
 
         const showDate =
           !previousMessage
           || new Date(previousMessage.createdAt).toDateString()
-            !== new Date(message.createdAt).toDateString()
+            !== new Date(item.createdAt).toDateString()
 
         return (
           <div
-            key={message.id}
+            key={kind + item.id}
             className="messaging-message-entry"
           >
             {showDate && (
               <div className="messaging-date-separator">
-                <span>{getDayLabel(message.createdAt)}</span>
+                <span>{getDayLabel(item.createdAt)}</span>
               </div>
             )}
 
-            <MessageBubble
-              message={message}
-              currentUserId={currentUserId}
-              recipientDisplayName={recipientDisplayName}
-            />
+            {kind === 'call'
+              ? <CallHistoryEntry entry={item} userId={currentUserId} />
+              : <MessageBubble message={item} currentUserId={currentUserId} recipientDisplayName={recipientDisplayName} />}
+
           </div>
         )
       })}

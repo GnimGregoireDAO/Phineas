@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CurrentProfileProvider } from './features/auth/CurrentProfileProvider'
 import DashboardPage from './features/dashboard/DashboardPage'
+import { CallingProvider } from './features/calling/CallingProvider'
 import MessagingPage from './features/messaging/MessagingPage'
 import { MessagingProvider } from './features/messaging/MessagingProvider'
 import LoginPage from './features/auth/LoginPage'
@@ -40,7 +41,9 @@ function App() {
             <Route
               element={
                 <MessagingProvider>
-                  <AppShell />
+                  <CallingProvider>
+                    <AppShell />
+                  </CallingProvider>
                 </MessagingProvider>
               }
             >

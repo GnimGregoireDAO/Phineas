@@ -25,6 +25,7 @@ tags:
   - name: Users
   - name: Listings
   - name: Messaging
+  - name: Calling
 security:
   - bearerAuth: []
 
@@ -1507,6 +1508,440 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /calls:
+    post:
+      tags: [Calling]
+      summary: Initiate a private call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateCall'
+      responses:
+        '201':
+          description: Initiate a private call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+        '429':
+          description: Invitation rate limit exceeded
+
+  /calls/current:
+    get:
+      tags: [Calling]
+      summary: Get the current call
+      responses:
+        '200':
+          description: Get the current call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '204':
+          description: No current call
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+
+  /calls/{callId}:
+    get:
+      tags: [Calling]
+      summary: Get a private call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Get a private call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+
+  /calls/{callId}/accept:
+    post:
+      tags: [Calling]
+      summary: Accept an incoming call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: Accept an incoming call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/decline:
+    post:
+      tags: [Calling]
+      summary: Decline an incoming call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Decline an incoming call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/cancel:
+    post:
+      tags: [Calling]
+      summary: Cancel an outgoing call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: Cancel an outgoing call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/end:
+    post:
+      tags: [Calling]
+      summary: End a call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: End a call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/media-connected:
+    post:
+      tags: [Calling]
+      summary: Confirm the media connection
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Confirm the media connection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/heartbeat:
+    post:
+      tags: [Calling]
+      summary: Record the endpoint heartbeat
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Record the endpoint heartbeat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/reconnect:
+    post:
+      tags: [Calling]
+      summary: Start media reconnection
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Start media reconnection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/media-failed:
+    post:
+      tags: [Calling]
+      summary: Report media recovery failure
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Report media recovery failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/ice-servers:
+    post:
+      tags: [Calling]
+      summary: Issue temporary TURN credentials
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Issue temporary TURN credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallTurnCredentials'
+        '204':
+          description: TURN relay is not configured
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/read:
+    post:
+      tags: [Calling]
+      summary: Mark a missed call as read
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Mark a missed call as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/missed/unread-count:
+    get:
+      tags: [Calling]
+      summary: Count unread missed calls
+      responses:
+        '200':
+          description: Count unread missed calls
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissedCallCount'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+
+  /conversations/{conversationId}/calls:
+    get:
+      tags: [Calling]
+      summary: List call history
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        '200':
+          description: List call history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallHistoryPage'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1621,6 +2056,86 @@ components:
             $ref: "#/components/schemas/Problem"
 
   schemas:
+    InitiateCall:
+      type: object
+      required: [conversationId, endpointId, type]
+      properties:
+        conversationId: { type: string, format: uuid }
+        endpointId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+    CallEndpoint:
+      type: object
+      required: [endpointId]
+      properties:
+        endpointId: { type: string, format: uuid }
+    CallMediaConnection:
+      type: object
+      required: [endpointId, generation]
+      properties:
+        endpointId: { type: string, format: uuid }
+        generation: { type: integer, minimum: 1 }
+    CallTurnCredentials:
+      type: object
+      required: [urls, username, credential, expiresAt]
+      properties:
+        urls:
+          type: array
+          items: { type: string }
+        username: { type: string }
+        credential: { type: string }
+        expiresAt: { type: string, format: date-time }
+    MissedCallCount:
+      type: object
+      properties:
+        count: { type: integer, minimum: 0 }
+    Call:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        callerId: { type: string, format: uuid }
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+        status: { type: string, enum: [Ringing, Connecting, Active, Reconnecting, Completed, Missed, Declined, Cancelled, Failed] }
+        terminationReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        ringingExpiresAt: { type: string, format: date-time }
+        acceptedAt: { type: string, format: date-time, nullable: true }
+        connectedAt: { type: string, format: date-time, nullable: true }
+        callerMediaConnected: { type: boolean }
+        recipientMediaConnected: { type: boolean }
+        mediaConnectionGeneration: { type: integer, minimum: 0 }
+        endedAt: { type: string, format: date-time, nullable: true }
+        connectionExpiresAt: { type: string, format: date-time, nullable: true }
+        reconnectionExpiresAt: { type: string, format: date-time, nullable: true }
+        missedCallReadAt: { type: string, format: date-time, nullable: true }
+        durationSeconds: { type: integer, minimum: 0, nullable: true }
+        serverTime: { type: string, format: date-time }
+    CallHistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallHistoryEntry'
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        totalCount: { type: integer, minimum: 0 }
+    CallHistoryEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        callerId: { type: string, format: uuid }
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+        status: { type: string, enum: [Completed, Missed, Declined, Cancelled, Failed] }
+        terminationReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        connectedAt: { type: string, format: date-time, nullable: true }
+        endedAt: { type: string, format: date-time, nullable: true }
+        durationSeconds: { type: integer, minimum: 0 }
+        isMissedCallUnread: { type: boolean }
     CreateConversationInput:
       type: object
       required:

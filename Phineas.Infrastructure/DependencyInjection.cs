@@ -10,7 +10,9 @@ using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Infrastructure.Persistence.Seeders;
+using Phineas.Infrastructure.Calling;
 using Phineas.Application.Vehicles.Interfaces;
+using Phineas.Application.Calling;
 namespace Phineas.Infrastructure;
 
 public static class DependencyInjection
@@ -38,6 +40,12 @@ public static class DependencyInjection
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
         services.AddScoped<IConversationRepository, ConversationRepository>();
         services.AddScoped<IMessageRepository, MessageRepository>();
+
+        services.AddScoped<ICallRepository, CallRepository>();
+        services.AddScoped<
+            ICallInvitationRateLimiter,
+            CallInvitationRateLimiter>();
+
         return services;
     }
 }
