@@ -7,6 +7,7 @@ const fr = {
   nav: {
     dashboard: 'Tableau de bord',
     inventory: 'Inventaire',
+    announcements: 'Annonces',
     assistant: 'Assistant inventaire',
     scan: 'Scanner un QR',
     clients: 'Clients',
@@ -117,6 +118,7 @@ const en: typeof fr = {
   nav: {
     dashboard: 'Dashboard',
     inventory: 'Inventory',
+    announcements: 'Announcements',
     assistant: 'Inventory assistant',
     scan: 'Scan a QR code',
     clients: 'Clients',
@@ -227,6 +229,7 @@ const es: typeof fr = {
   nav: {
     dashboard: 'Tablero',
     inventory: 'Inventario',
+    announcements: 'Anuncios',
     assistant: 'Asistente de inventario',
     scan: 'Escanear un QR',
     clients: 'Clientes',

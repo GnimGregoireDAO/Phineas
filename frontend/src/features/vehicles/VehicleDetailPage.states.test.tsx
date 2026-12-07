@@ -28,10 +28,17 @@ const vehicle: Vehicle = {
 }
 
 const emptyDocuments = { items: [], page: 1, pageSize: 50, totalCount: 0 }
+const emptyAnnouncements = { items: [], page: 1, pageSize: 20, totalCount: 0 }
 
 function respond() {
   client.get.mockImplementation((path: string) =>
-    Promise.resolve(path.startsWith('/documents') ? emptyDocuments : vehicle),
+    Promise.resolve(
+      path.startsWith('/documents')
+        ? emptyDocuments
+        : path.startsWith('/announcements')
+          ? emptyAnnouncements
+          : vehicle,
+    ),
   )
 }
 

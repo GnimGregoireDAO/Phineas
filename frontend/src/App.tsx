@@ -21,6 +21,7 @@ import VehicleCreatePage from './features/vehicles/VehicleCreatePage'
 import VehicleEditPage from './features/vehicles/VehicleEditPage'
 import QrLabelPage from './features/vehicles/qr/QrLabelPage'
 import QrScanPage from './features/vehicles/qr/QrScanPage'
+import AnnouncementsPage from './features/listings/components/AnnouncementsPage'
 import AssistantPage from './features/assistant/AssistantPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
@@ -58,6 +59,7 @@ function App() {
                   <Route path="/transactions" element={<TransactionListPage />} />
                   <Route path="/transactions/new" element={<TransactionCreatePage />} />
                   <Route path="/transactions/:transactionId" element={<TransactionDetailPage />} />
+                  <Route path="/announcements" element={<AnnouncementsPage />} />
               </Route>
               <Route path="/vehicles/:vehicleId" element={<VehicleDetailPage />} />
               <Route path="/vehicles/:vehicleId/edit" element={<VehicleEditPage />} />

@@ -60,9 +60,25 @@ const vehicle: Vehicle = {
 }
 
 const emptyDocuments = { items: [], page: 1, pageSize: 50, totalCount: 0 }
+const emptyAnnouncements = {
+  items: [],
+  page: 1,
+  pageSize: 20,
+  totalCount: 0,
+}
 
 function respondWith(value: Vehicle) {
-  return (path: string) => Promise.resolve(path.startsWith('/documents') ? emptyDocuments : value)
+  return (path: string) =>  {
+    if (path.startsWith('/documents')) {
+      return Promise.resolve(emptyDocuments)
+    }
+
+    if (path.startsWith('/announcements')) {
+      return Promise.resolve(emptyAnnouncements)
+    }
+
+    return Promise.resolve(value)
+  }
 }
 
 describe('VehicleDetailPage', () => {

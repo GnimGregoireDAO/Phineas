@@ -98,4 +98,20 @@ describe('AppShell', () => {
     expect(await screen.findByRole('link', { name: /Utilisateurs/ })).toBeInTheDocument()
     expect(document.querySelector('.app-nav-badge')).toBeNull()
   })
+
+  it('shows the announcements link to a SalesAdvisor', () => {
+    renderShell(['SalesAdvisor'])
+    expect(screen.getByRole('link', { name: /Annonces/ })).toBeInTheDocument()
+  })
+
+  it('shows the announcements link to a Director', () => {
+    get.mockResolvedValue([])
+    renderShell(['Director'])
+    expect(screen.getByRole('link', { name: /Annonces/ })).toBeInTheDocument()
+  })
+
+  it('hides the announcements link from a MechanicPreparer', () => {
+    renderShell(['MechanicPreparer'])
+    expect(screen.queryByRole('link', { name: /Annonces/ })).not.toBeInTheDocument()
+  })
 })

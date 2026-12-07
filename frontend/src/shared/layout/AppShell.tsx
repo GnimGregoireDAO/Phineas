@@ -47,6 +47,12 @@ const navItems: NavItem[] = [
     icon: icon(<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 13h.01M17 13h.01" />),
   },
   {
+    labelKey: 'nav.announcements',
+    to: '/announcements',
+    roles: ['Director', 'SalesAdvisor'],
+    icon: icon(<path d="M4 5h16v14H4zM4 9h16M9 14h6M9 17h4" />),
+  },
+  {
     labelKey: 'nav.assistant',
     to: '/assistant',
     roles: allRoles,
