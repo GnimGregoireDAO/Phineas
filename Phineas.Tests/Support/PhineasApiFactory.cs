@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Phineas.Application.Calling;
 using Phineas.Infrastructure;
 using Phineas.Infrastructure.Persistence;
 
@@ -58,6 +61,46 @@ public sealed class PhineasApiFactory : WebApplicationFactory<Program>, IAsyncLi
                 TestAuthHandler.SchemeName,
                 _ => { });
         });
+    }
+
+    public WebApplicationFactory<Program> CreateCallingTestFactory(
+        ManualTimeProvider clock)
+    {
+        return WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton<TimeProvider>(clock);
+
+                var expirationWorker = services.FirstOrDefault(
+                    descriptor =>
+                        descriptor.ServiceType == typeof(IHostedService)
+                        && descriptor.ImplementationType?.Name
+                            == "CallExpirationBackgroundService");
+
+                if (expirationWorker is not null)
+                {
+                    services.Remove(expirationWorker);
+                }
+
+                services.RemoveAll<CallingOptions>();
+                services.AddSingleton(new CallingOptions());
+            });
+        });
+    }
+
+    public static async Task<int> ExpireCallsAsync(
+        WebApplicationFactory<Program> testFactory)
+    {
+        await using var scope =
+            testFactory.Services.CreateAsyncScope();
+
+        var service = scope.ServiceProvider
+            .GetRequiredService<ICallService>();
+
+        return await service.ExpireCallsAsync(
+            CancellationToken.None);
     }
 
     public async Task InitializeAsync()

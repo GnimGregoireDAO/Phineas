@@ -31,15 +31,18 @@ const emptyDocuments = { items: [], page: 1, pageSize: 50, totalCount: 0 }
 const emptyAnnouncements = { items: [], page: 1, pageSize: 20, totalCount: 0 }
 
 function respond() {
-  client.get.mockImplementation((path: string) =>
-    Promise.resolve(
-      path.startsWith('/documents')
-        ? emptyDocuments
-        : path.startsWith('/announcements')
-          ? emptyAnnouncements
-          : vehicle,
-    ),
-  )
+  client.get.mockImplementation(async (path: string) => {
+    switch (path.split('?', 1)[0]) {
+      case '/vehicles/v1':
+        return vehicle
+      case '/documents':
+        return emptyDocuments
+      case '/announcements':
+        return emptyAnnouncements
+      default:
+        throw new Error(`Unexpected API request: ${path}`)
+    }
+  })
 }
 
 function renderDetail(roles: ('Director' | 'SalesAdvisor' | 'MechanicPreparer')[]) {
@@ -83,6 +86,7 @@ describe('VehicleDetailPage states and roles', () => {
 
     expect(await screen.findByRole('link', { name: messages.editAction })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: listingMessages.title })).toBeInTheDocument()
+    expect(await screen.findByText(listingMessages.announcementsEmpty)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: messages.deleteButton })).not.toBeInTheDocument()
   })
 })

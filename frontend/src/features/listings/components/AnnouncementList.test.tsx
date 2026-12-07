@@ -220,21 +220,4 @@ describe('AnnouncementList', () => {
       screen.getByText(listingMessages.pageLabel(1)),
     ).toBeInTheDocument()
   })
-
-  it('lists announcements across all vehicles when no vehicle is selected', async () => {
-    respond([announcement])
-    render(<AnnouncementList refreshVersion={0} />)
-
-    expect(await screen.findByRole('heading', { name: announcement.title })).toBeInTheDocument()
-    expect(get).toHaveBeenCalledWith(
-      '/announcements?page=1&pageSize=20',
-      { signal: expect.any(AbortSignal) },
-    )
-  })
-
-  it('shows the global empty message when there are no announcements', async () => {
-    render(<AnnouncementList refreshVersion={0} />)
-
-    expect(await screen.findByText(listingMessages.allAnnouncementsEmpty)).toBeInTheDocument()
-  })
 })

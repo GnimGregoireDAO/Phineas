@@ -88,4 +88,18 @@
   <data name="transaction.not_pending.detail" xml:space="preserve"><value>Only a pending transaction can be approved or rejected.</value></data>
   <data name="payment.required.title" xml:space="preserve"><value>Payment required</value></data>
   <data name="payment.required.detail" xml:space="preserve"><value>A direct sale must be paid before it is approved.</value></data>
+  <data name="messaging.conversation_not_found.title" xml:space="preserve"><value>Conversation not found</value></data>
+  <data name="messaging.conversation_not_found.detail" xml:space="preserve"><value>The requested conversation could not be found.</value></data>
+  <data name="messaging.access_denied.title" xml:space="preserve"><value>Messaging access denied</value></data>
+  <data name="messaging.access_denied.detail" xml:space="preserve"><value>You are not authorized to perform this messaging operation.</value></data>
+  <data name="calling.not_found.title" xml:space="preserve"><value>Call not found</value></data>
+  <data name="calling.not_found.detail" xml:space="preserve"><value>The requested call was not found.</value></data>
+  <data name="calling.access_denied.title" xml:space="preserve"><value>Call access denied</value></data>
+  <data name="calling.access_denied.detail" xml:space="preserve"><value>You are not authorized to perform this call operation.</value></data>
+  <data name="calling.conflict.title" xml:space="preserve"><value>Call conflict</value></data>
+  <data name="calling.conflict.detail" xml:space="preserve"><value>The requested operation conflicts with the current call state or participant availability.</value></data>
+  <data name="calling.expired.title" xml:space="preserve"><value>Call expired</value></data>
+  <data name="calling.expired.detail" xml:space="preserve"><value>The call timeout has elapsed.</value></data>
+  <data name="calling.rate_limited.title" xml:space="preserve"><value>Too many call invitations</value></data>
+  <data name="calling.rate_limited.detail" xml:space="preserve"><value>Please wait before sending another call invitation.</value></data>
 </root>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Phineas.Application.Clients.Interfaces;
+using Phineas.Application.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Phineas.Application.Dashboard.Interfaces;
 using Phineas.Application.Announcements.Interfaces;
@@ -9,8 +10,9 @@ using Phineas.Application.Users.Interfaces;
 using Phineas.Infrastructure.Persistence;
 using Phineas.Infrastructure.Persistence.Repositories;
 using Phineas.Infrastructure.Persistence.Seeders;
+using Phineas.Infrastructure.Calling;
 using Phineas.Application.Vehicles.Interfaces;
-using Phineas.Application.Assistant.Interfaces;
+using Phineas.Application.Calling;
 namespace Phineas.Infrastructure;
 
 public static class DependencyInjection
@@ -36,7 +38,13 @@ public static class DependencyInjection
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<Phineas.Application.Vehicles.Interfaces.IVehicleDescriptionTranslationRepository, VehicleDescriptionTranslationRepository>();
         services.AddScoped<IAnnouncementRepository, AnnouncementRepository>();
-        services.AddScoped<IAssistantAuditRepository, AssistantAuditRepository>();
+        services.AddScoped<IConversationRepository, ConversationRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
+
+        services.AddScoped<ICallRepository, CallRepository>();
+        services.AddScoped<
+            ICallInvitationRateLimiter,
+            CallInvitationRateLimiter>();
 
         return services;
     }

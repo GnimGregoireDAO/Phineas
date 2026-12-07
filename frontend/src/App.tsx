@@ -2,6 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CurrentProfileProvider } from './features/auth/CurrentProfileProvider'
 import DashboardPage from './features/dashboard/DashboardPage'
+import MessagingPage from './features/messaging/MessagingPage'
+import { CallingProvider } from './features/calling/CallingProvider'
+import { MessagingProvider } from './features/messaging/MessagingProvider'
 import LoginPage from './features/auth/LoginPage'
 import PendingAccessPage from './features/auth/PendingAccessPage'
 import AppShell from './shared/layout/AppShell'
@@ -25,7 +28,6 @@ import AnnouncementsPage from './features/listings/components/AnnouncementsPage'
 import AssistantPage from './features/assistant/AssistantPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
-
 function App() {
   useTranslation()
 
@@ -38,8 +40,20 @@ function App() {
           <Route path="/signup/*" element={<SignupPage />} />
           <Route path="/pending-access" element={<PendingAccessPage />} />
           <Route element={<ProtectedRoute />}>
-            <Route element={<AppShell />}>
+            <Route
+              element={
+                <CallingProvider>
+                  <MessagingProvider>
+                    <AppShell />
+                  </MessagingProvider>
+                </CallingProvider>
+              }
+            >
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route
+                path="/messaging"
+                element={<MessagingPage />}
+              />
               <Route path="/vehicles" element={<VehicleListPage />} />
               <Route path="/vehicles/new" element={<VehicleCreatePage />} />
               <Route path="/scan" element={<QrScanPage />} />

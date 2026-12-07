@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CurrentProfileContext } from '../../features/auth/currentProfile'
+import { MessagingContext } from '../../features/messaging/messagingContext'
 import type { User } from '../../features/users/types'
 import AppShell from './AppShell'
 
@@ -27,7 +28,10 @@ function user(overrides: Partial<User> = {}): User {
   }
 }
 
-function renderShell(roles: string[]) {
+function renderShell(
+  roles: string[],
+  unreadCount = 0,
+) {
   const state = {
     status: 'ready' as const,
     profile: {
@@ -42,7 +46,18 @@ function renderShell(roles: string[]) {
   return render(
     <CurrentProfileContext.Provider value={{ state, reload: vi.fn() }}>
       <MemoryRouter initialEntries={['/dashboard']}>
-        <AppShell />
+        <MessagingContext.Provider
+          value={{
+            connectionState: 'connected',
+            unreadCount,
+            revision: 0,
+            messageRevision: 0,
+            reconnect: vi.fn(),
+            refresh: vi.fn(),
+          }}
+        >
+          <AppShell />
+        </MessagingContext.Provider>
       </MemoryRouter>
     </CurrentProfileContext.Provider>,
   )
@@ -99,19 +114,52 @@ describe('AppShell', () => {
     expect(document.querySelector('.app-nav-badge')).toBeNull()
   })
 
-  it('shows the announcements link to a SalesAdvisor', () => {
-    renderShell(['SalesAdvisor'])
-    expect(screen.getByRole('link', { name: /Annonces/ })).toBeInTheDocument()
+  it.each([
+    'Director',
+    'SalesAdvisor',
+    'MechanicPreparer',
+  ])(
+    'shows the messaging link to a %s',
+    (role) => {
+      get.mockResolvedValue([])
+
+      renderShell([role])
+
+      expect(
+        screen.getByRole('link', {
+          name: /Messagerie/,
+        }),
+      ).toHaveAttribute('href', '/messaging')
+    },
+  )
+
+  it('shows the unread messaging badge', () => {
+    renderShell(['SalesAdvisor'], 5)
+
+    const link = screen.getByRole('link', {
+      name: /Messagerie/,
+    })
+
+    expect(link).toContainElement(
+      screen.getByText('5'),
+    )
   })
 
-  it('shows the announcements link to a Director', () => {
-    get.mockResolvedValue([])
-    renderShell(['Director'])
-    expect(screen.getByRole('link', { name: /Annonces/ })).toBeInTheDocument()
+  it('hides the messaging badge when there are no unread messages', () => {
+    renderShell(['SalesAdvisor'], 0)
+
+    expect(
+      document.querySelector(
+        '.messaging-unread-badge',
+      ),
+    ).toBeNull()
   })
 
-  it('hides the announcements link from a MechanicPreparer', () => {
-    renderShell(['MechanicPreparer'])
-    expect(screen.queryByRole('link', { name: /Annonces/ })).not.toBeInTheDocument()
+  it('caps the displayed unread count at 99+', () => {
+    renderShell(['SalesAdvisor'], 150)
+
+    expect(
+      screen.getByText('99+'),
+    ).toBeInTheDocument()
   })
 })

@@ -17,8 +17,8 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
   const [refreshVersion, setRefreshVersion] = useState(0)
 
   const draft = useListingDraft(vehicleId, () => {
-    setRefreshVersion((current) => current + 1)
-  })
+  setRefreshVersion((current) => current + 1)
+   })
   const [language, setLanguage] = useState<ListingLanguage>(() => currentLanguage())
   const [tone, setTone] = useState('')
   const headingId = useId()
@@ -152,11 +152,11 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
         </p>
       ) : null}
 
-      <AnnouncementList
-        key={vehicleId}
-        vehicleId={vehicleId}
-        refreshVersion={refreshVersion}
-      />
+   <AnnouncementList
+  key={vehicleId}
+  vehicleId={vehicleId}
+  refreshVersion={refreshVersion}
+/>
     </section>
   )
 }

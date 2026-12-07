@@ -1,4 +1,5 @@
-import { useState } from 'react'
+
+import {  useEffect, useRef, useState } from 'react'
 import { currentLanguage } from '../../../i18n'
 import { listingMessages } from '../messages'
 import type { Announcement } from '../types'
@@ -6,9 +7,10 @@ import { useAnnouncements } from '../useAnnouncements'
 import '../listings.css'
 
 interface AnnouncementListProps {
-  vehicleId?: string
+  vehicleId: string
   refreshVersion: number
 }
+
 
 function getStatusLabel(status: Announcement['status']) {
   switch (status) {
@@ -21,25 +23,36 @@ function getStatusLabel(status: Announcement['status']) {
   }
 }
 
-function AnnouncementList({ vehicleId, refreshVersion }: AnnouncementListProps) {
+function AnnouncementList({ vehicleId, refreshVersion, }: AnnouncementListProps) {
   const [page, setPage] = useState(1)
-  const { state, reload } = useAnnouncements(vehicleId, page, refreshVersion)
+  const { state, reload } = useAnnouncements(vehicleId, page)
+  const previousVersion = useRef(refreshVersion)
+   useEffect(() => {
+    if (previousVersion.current !== refreshVersion) {
+      previousVersion.current = refreshVersion
 
-  const scoped = Boolean(vehicleId)
-  const title = scoped ? listingMessages.announcementsTitle : listingMessages.allAnnouncementsTitle
-  const emptyMessage = scoped
-    ? listingMessages.announcementsEmpty
-    : listingMessages.allAnnouncementsEmpty
+      if (page !== 1) {
+        setPage(1)
+      } else {
+        reload()
+      }
+    }
+  }, [refreshVersion, reload, page])
 
   return (
     <section className="panel announcement-list">
-      <h2>{title}</h2>
+      <h2>{listingMessages.announcementsTitle}</h2>
 
-      {state.status === 'loading' && <p role="status">{listingMessages.announcementsLoading}</p>}
+      {state.status === 'loading' && (
+        <p role="status">
+          {listingMessages.announcementsLoading}
+        </p>
+      )}
 
       {state.status === 'error' && (
         <div className="form-banner" role="alert">
           <p>{listingMessages.announcementsError}</p>
+
           <button onClick={reload} type="button">
             {listingMessages.retry}
           </button>
@@ -49,21 +62,33 @@ function AnnouncementList({ vehicleId, refreshVersion }: AnnouncementListProps) 
       {state.status === 'ready' && (
         <>
           {state.data.items.length === 0 ? (
-            <p>{emptyMessage}</p>
+            <p>{listingMessages.announcementsEmpty}</p>
           ) : (
             <div className="announcement-items">
-              {state.data.items.map((item) => (
-                <article className="announcement-card" key={item.id}>
+              {state.data.items.map((announcement) => (
+                <article
+                  className="announcement-card"
+                  key={announcement.id}
+                >
                   <div className="announcement-header">
-                    <h3>{item.title}</h3>
-                    <span className={`announcement-status ${item.status.toLowerCase()}`}>
-                      {getStatusLabel(item.status)}
+                    <h3>{announcement.title}</h3>
+
+                    <span
+                      className={`announcement-status ${announcement.status.toLowerCase()}`}
+                    >
+                      {getStatusLabel(announcement.status)}
                     </span>
                   </div>
-                  <p className="announcement-description">{item.description}</p>
+
+                  <p className="announcement-description">
+                    {announcement.description}
+                  </p>
+
                   <p className="announcement-date">
                     {listingMessages.createdOn}{' '}
-                    {new Date(item.createdAt).toLocaleString(currentLanguage())}
+                    {new Date(
+                      announcement.createdAt,
+                    ).toLocaleString(currentLanguage())}
                   </p>
                 </article>
               ))}
@@ -71,12 +96,23 @@ function AnnouncementList({ vehicleId, refreshVersion }: AnnouncementListProps) 
           )}
 
           <div className="announcement-pagination">
-            <button disabled={page === 1} onClick={() => setPage(page - 1)} type="button">
+            <button
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
+              type="button"
+            >
               {listingMessages.previousPage}
             </button>
+
             <span>{listingMessages.pageLabel(page)}</span>
+
             <button
-              disabled={page >= Math.ceil(state.data.totalCount / state.data.pageSize)}
+              disabled={
+                page >=
+                Math.ceil(
+                  state.data.totalCount / state.data.pageSize,
+                )
+              }
               onClick={() => setPage(page + 1)}
               type="button"
             >

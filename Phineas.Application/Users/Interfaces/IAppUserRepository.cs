@@ -20,4 +20,8 @@ public interface IAppUserRepository
         string roleName,
         Guid actingUserId,
         CancellationToken cancellationToken);
+
+    Task<AppUser?> GetByIdAsync(
+    Guid userId,
+    CancellationToken cancellationToken);
 }
