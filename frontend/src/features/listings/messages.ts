@@ -33,6 +33,19 @@ const fr = {
   vehicleGone: 'Ce véhicule n’existe plus.',
   denied: 'Votre rôle ne permet pas cette action.',
   unexpected: 'Une erreur inattendue est survenue.',
+  announcementsTitle: 'Annonces enregistrées',
+  announcementsLoading: 'Chargement des annonces…',
+  announcementsError: 'Impossible de récupérer les annonces.',
+  announcementsEmpty: 'Aucune annonce enregistrée pour ce véhicule.',
+  allAnnouncementsTitle: 'Toutes les annonces',
+  allAnnouncementsEmpty: 'Aucune annonce enregistrée.',
+  statusDraft: 'Brouillon',
+  statusPublished: 'Publiée',
+  statusArchived: 'Archivée',
+  createdOn: 'Créée le',
+  previousPage: 'Précédent',
+  nextPage: 'Suivant',
+  pageLabel: (page: number) => `Page ${page}`,
 }
 
 const en: typeof fr = {
@@ -61,6 +74,19 @@ const en: typeof fr = {
   vehicleGone: 'This vehicle no longer exists.',
   denied: 'Your role does not allow this action.',
   unexpected: 'An unexpected error occurred.',
+  announcementsTitle: 'Saved announcements',
+  announcementsLoading: 'Loading announcements…',
+  announcementsError: 'Unable to load announcements.',
+  announcementsEmpty: 'No saved announcements for this vehicle.',
+  allAnnouncementsTitle: 'All announcements',
+  allAnnouncementsEmpty: 'No announcements yet.',
+  statusDraft: 'Draft',
+  statusPublished: 'Published',
+  statusArchived: 'Archived',
+  createdOn: 'Created on',
+  previousPage: 'Previous',
+  nextPage: 'Next',
+  pageLabel: (page: number) => `Page ${page}`,
 }
 
 const es: typeof fr = {
@@ -89,6 +115,19 @@ const es: typeof fr = {
   vehicleGone: 'Este vehículo ya no existe.',
   denied: 'Su rol no permite esta acción.',
   unexpected: 'Se produjo un error inesperado.',
+  announcementsTitle: 'Anuncios guardados',
+  announcementsLoading: 'Cargando anuncios…',
+  announcementsError: 'No se pudieron cargar los anuncios.',
+  announcementsEmpty: 'No hay anuncios guardados para este vehículo.',
+  allAnnouncementsTitle: 'Todos los anuncios',
+  allAnnouncementsEmpty: 'No hay anuncios guardados.',
+  statusDraft: 'Borrador',
+  statusPublished: 'Publicado',
+  statusArchived: 'Archivado',
+  createdOn: 'Creado el',
+  previousPage: 'Anterior',
+  nextPage: 'Siguiente',
+  pageLabel: (page: number) => `Página ${page}`,
 }
 
 export const listingMessages = localized({ fr, en, es })

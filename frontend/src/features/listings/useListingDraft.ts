@@ -12,7 +12,7 @@ export interface GenerationOptions {
 
 export type ListingPhase = 'idle' | 'generating' | 'saving'
 
-export function useListingDraft(vehicleId: string) {
+export function useListingDraft(vehicleId: string, onSaved?: () => void) {
   const client = useApiClient()
   const [title, setTitleValue] = useState('')
   const [description, setDescriptionValue] = useState('')
@@ -96,6 +96,7 @@ export function useListingDraft(vehicleId: string) {
       })
       setSaved(announcement)
       setReviewed(false)
+      onSaved?.()
     } catch (error) {
       setSaveError(describeSaveError(error))
     } finally {
