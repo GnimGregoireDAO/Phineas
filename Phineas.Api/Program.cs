@@ -66,9 +66,11 @@ builder.Services.AddHealthChecks()
     .AddNpgSql(connectionString, name: "postgres", tags: ["ready"]);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSignalR();
-builder.Services.AddSingleton(new BootstrapDirectorSettings(
+builder.Services.AddSingleton(BootstrapDirectorSettings.ForEnvironment(
     builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? [],
-    builder.Configuration["Bootstrap:DefaultSelfSignupRole"]));
+    builder.Configuration["Bootstrap:DefaultSelfSignupRole"],
+    builder.Configuration.GetValue<bool>("Bootstrap:DemoDataOnly"),
+    builder.Environment.IsProduction()));
 builder.Services.AddPhineasApplication();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);

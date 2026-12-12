@@ -20,7 +20,10 @@ public class AppUserServiceTests
     private AppUserService CreateServiceWithDefaultRole(
         string defaultSelfSignupRole,
         params string[] bootstrapEmails) =>
-        new(repository.Object, new BootstrapDirectorSettings(bootstrapEmails, defaultSelfSignupRole));
+        new(repository.Object, new BootstrapDirectorSettings(
+            bootstrapEmails,
+            defaultSelfSignupRole,
+            demoDataOnly: true));
 
     private static SyncCurrentUserRequest CreateRequest(string email) =>
         new() { ClerkUserId = "user_1", Email = email, DisplayName = "Test" };
@@ -191,12 +194,68 @@ public class AppUserServiceTests
     }
 
     [Fact]
-    public void BootstrapSettings_RejectsSelfSignupRoleThatCouldGrantElevatedAccess()
+    public void BootstrapSettings_RejectsRoleThatCouldGrantElevatedAccess()
     {
-        var action = () => new BootstrapDirectorSettings([], UserRoleNames.Director);
+        var action = () => new BootstrapDirectorSettings(
+            [],
+            UserRoleNames.Director,
+            demoDataOnly: true);
 
         action.Should().Throw<ArgumentException>()
             .WithMessage("*Only the SalesAdvisor role*");
+    }
+
+    [Fact]
+    public void BootstrapSettings_WithoutDefaultRoleLeavesNewUsersPending()
+    {
+        var settings = new BootstrapDirectorSettings([], null);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_ProductionDefaultsNewUsersToSalesAdvisorInDemoEnvironment()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: null,
+            demoDataOnly: false,
+            isProduction: true);
+
+        settings.DefaultSelfSignupRole.Should().Be(UserRoleNames.SalesAdvisor);
+    }
+
+    [Fact]
+    public void BootstrapSettings_NonProductionKeepsNewUsersPendingWithoutDemoConfiguration()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: null,
+            demoDataOnly: false,
+            isProduction: false);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_ProductionCanExplicitlyKeepNewUsersPending()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: "Pending",
+            demoDataOnly: false,
+            isProduction: true);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_RejectsSelfSignupRoleWithoutDemoDataDeclaration()
+    {
+        var action = () => new BootstrapDirectorSettings([], UserRoleNames.SalesAdvisor);
+
+        action.Should().Throw<ArgumentException>()
+            .WithMessage("*demo-only data declaration*");
     }
 
     [Fact]

@@ -1,25 +1,32 @@
 # Self-signup role for a demo deployment
 
-New accounts normally remain pending until a Director assigns a role. To let newly
-registered users enter a dedicated demo deployment as Sales Advisors, set:
+In the Production environment, new signups receive the Sales Advisor role. The production
+deployment is a demo instance whose database and document storage must contain synthetic
+data only. In other environments, new accounts remain pending by default; to configure a
+demo environment, set both values after verifying its data:
 
 ```text
+Bootstrap__DemoDataOnly=true
 Bootstrap__DefaultSelfSignupRole=SalesAdvisor
 ```
 
-For the production Heroku app, configure this only after loading synthetic demo data:
+To keep production signups pending instead, set the role value to `Pending`:
 
 ```powershell
-heroku config:set --app phineas-api Bootstrap__DefaultSelfSignupRole=SalesAdvisor
+heroku config:set --app phineas-api Bootstrap__DefaultSelfSignupRole=Pending
 ```
 
-This setting affects only newly synchronized accounts. It does not promote existing
-pending accounts; a Director must assign those roles in the Users page. Emails listed
-under `Bootstrap__DirectorEmails` still receive the Director role instead.
+This affects only newly synchronized accounts. It does not promote existing pending accounts;
+a Director must assign those roles in the Users page. Emails listed under
+`Bootstrap__DirectorEmails` still receive the Director role instead.
 
-The setting accepts only `SalesAdvisor`; it cannot grant Director or Mechanic/Preparer
-privileges. However, Sales Advisors can access and modify client profiles and transactions.
-Because application data is not isolated per signup, enabling this for a public deployment
-allows every new account to access the same client and transaction records. Use a dedicated
-demo deployment containing synthetic data only, and do not enable this on an instance that
-contains real customer, financial, or document data.
+The role setting accepts only `SalesAdvisor` or `Pending`; it cannot grant Director or
+Mechanic/Preparer privileges. The API refuses to start if a self-signup role is configured
+without the explicit `Bootstrap__DemoDataOnly=true` declaration in non-production. Production
+is treated as the owner's demo-only deployment; this is an operational assumption, not an
+automated scan of the database.
+
+Sales Advisors can access and modify all shared client profiles and transactions, and can
+read sensitive documents. The application does not isolate records by signup. Thus, public
+production signups can access the same demo records. Do not deploy this setting to an
+instance containing real customer, financial, or document data.
