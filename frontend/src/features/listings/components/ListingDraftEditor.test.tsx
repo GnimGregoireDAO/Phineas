@@ -6,7 +6,8 @@ import { listingMessages } from '../messages'
 import ListingDraftEditor from './ListingDraftEditor'
 
 const post = vi.fn()
-const client = { post }
+const get = vi.fn()
+const client = { post, get }
 
 vi.mock('../../../shared/api/useApiClient', () => ({
   useApiClient: () => client,
@@ -51,6 +52,14 @@ function renderEditor() {
 describe('ListingDraftEditor', () => {
   beforeEach(() => {
     post.mockReset()
+    get.mockReset()
+
+  get.mockResolvedValue({
+    items: [],
+    page: 1,
+    pageSize: 20,
+    totalCount: 0,
+  })
   })
 
   it('fills the editor with the generated draft', async () => {
@@ -158,4 +167,68 @@ describe('ListingDraftEditor', () => {
 
     expect(await screen.findByText(listingMessages.tooManyRequests)).toBeInTheDocument()
   })
+  it('displays the saved announcement immediately after saving', async () => {
+  const user = userEvent.setup()
+
+  respond()
+
+  get.mockResolvedValueOnce({
+    items: [],
+    page: 1,
+    pageSize: 20,
+    totalCount: 0,
+  })
+
+  renderEditor()
+
+  expect(
+    await screen.findByText(listingMessages.announcementsEmpty),
+  ).toBeInTheDocument()
+
+  get.mockResolvedValue({
+    items: [savedAnnouncement],
+    page: 1,
+    pageSize: 20,
+    totalCount: 1,
+  })
+
+  await user.click(
+    screen.getByRole('button', {
+      name: listingMessages.generate,
+    }),
+  )
+
+  await screen.findByDisplayValue(generated.title)
+
+  await user.click(
+    screen.getByLabelText(listingMessages.reviewedLabel),
+  )
+
+  await user.click(
+    screen.getByRole('button', {
+      name: listingMessages.save,
+    }),
+  )
+
+  expect(
+    await screen.findByText(listingMessages.saved),
+  ).toBeInTheDocument()
+
+  expect(
+    await screen.findByRole('heading', {
+      name: savedAnnouncement.title,
+    }),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.getByText(listingMessages.statusDraft),
+  ).toBeInTheDocument()
+
+  expect(
+    screen.queryByText(listingMessages.announcementsEmpty),
+  ).not.toBeInTheDocument()
+
+  expect(get).toHaveBeenCalledTimes(2)
 })
+})
+

@@ -24,6 +24,8 @@ tags:
   - name: Announcements
   - name: Users
   - name: Listings
+  - name: Messaging
+  - name: Calling
 security:
   - bearerAuth: []
 
@@ -1313,6 +1315,633 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
 
+  /conversations:
+    get:
+      tags:
+        - Messaging
+      summary: List private conversations
+      description: Lists only conversations belonging to the authenticated eligible user, ordered by latest activity.
+      operationId: ListConversations
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedConversationsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Messaging
+      summary: Create or retrieve a direct conversation
+      description: Returns the existing conversation for the same unordered pair, or creates one. Both users must
+        be eligible; self-conversations are rejected.
+      operationId: CreateConversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConversationInput'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /conversations/{conversationId}:
+    get:
+      tags:
+        - Messaging
+      summary: Get a private conversation
+      description: Only participants can access the conversation; non-members receive 404.
+      operationId: GetConversation
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /conversations/{conversationId}/messages:
+    get:
+      tags:
+        - Messaging
+      summary: List conversation messages
+      description: Participant-only history, ordered by descending sequence number.
+      operationId: GetConversationMessages
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedMessagesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+        - Messaging
+      summary: Send a private message
+      description: Persists plain text with authenticated sender identity and server timestamp before notifying the
+        recipient. Limited to 30 requests per minute per user.
+      operationId: SendConversationMessage
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageInput'
+      responses:
+        '201':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /conversations/{conversationId}/read:
+    put:
+      tags:
+        - Messaging
+      summary: Mark conversation messages as read
+      description: Updates only the authenticated participant read cursor. The cursor cannot move backwards or exceed
+        the latest message sequence.
+      operationId: MarkConversationAsRead
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkAsReadInput'
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkAsReadResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /messaging/users:
+    get:
+      tags:
+        - Messaging
+      summary: List eligible messaging recipients
+      description: Lists active users with an approved staff role, excluding the caller. Search matches display name.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedMessagingUsersResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /calls:
+    post:
+      tags: [Calling]
+      summary: Initiate a private call
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiateCall'
+      responses:
+        '201':
+          description: Initiate a private call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+        '429':
+          description: Invitation rate limit exceeded
+
+  /calls/current:
+    get:
+      tags: [Calling]
+      summary: Get the current call
+      responses:
+        '200':
+          description: Get the current call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '204':
+          description: No current call
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+
+  /calls/{callId}:
+    get:
+      tags: [Calling]
+      summary: Get a private call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Get a private call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+
+  /calls/{callId}/accept:
+    post:
+      tags: [Calling]
+      summary: Accept an incoming call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: Accept an incoming call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/decline:
+    post:
+      tags: [Calling]
+      summary: Decline an incoming call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Decline an incoming call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/cancel:
+    post:
+      tags: [Calling]
+      summary: Cancel an outgoing call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: Cancel an outgoing call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/end:
+    post:
+      tags: [Calling]
+      summary: End a call
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallEndpoint'
+      responses:
+        '200':
+          description: End a call
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/media-connected:
+    post:
+      tags: [Calling]
+      summary: Confirm the media connection
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Confirm the media connection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/heartbeat:
+    post:
+      tags: [Calling]
+      summary: Record the endpoint heartbeat
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Record the endpoint heartbeat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/reconnect:
+    post:
+      tags: [Calling]
+      summary: Start media reconnection
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Start media reconnection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/media-failed:
+    post:
+      tags: [Calling]
+      summary: Report media recovery failure
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Report media recovery failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/ice-servers:
+    post:
+      tags: [Calling]
+      summary: Issue temporary TURN credentials
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CallMediaConnection'
+      responses:
+        '200':
+          description: Issue temporary TURN credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallTurnCredentials'
+        '204':
+          description: TURN relay is not configured
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/{callId}/read:
+    post:
+      tags: [Calling]
+      summary: Mark a missed call as read
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Mark a missed call as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+        '400':
+          description: Invalid request
+        '409':
+          description: Call state or endpoint conflict
+
+  /calls/missed/unread-count:
+    get:
+      tags: [Calling]
+      summary: Count unread missed calls
+      responses:
+        '200':
+          description: Count unread missed calls
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MissedCallCount'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+
+  /conversations/{conversationId}/calls:
+    get:
+      tags: [Calling]
+      summary: List call history
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, default: 20 }
+      responses:
+        '200':
+          description: List call history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CallHistoryPage'
+        '401':
+          description: Authentication required
+        '403':
+          description: Call operation forbidden
+        '404':
+          description: Call or conversation not found
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1321,6 +1950,13 @@ components:
       bearerFormat: JWT
 
   parameters:
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     Page:
       name: page
       in: query
@@ -1420,6 +2056,271 @@ components:
             $ref: "#/components/schemas/Problem"
 
   schemas:
+    InitiateCall:
+      type: object
+      required: [conversationId, endpointId, type]
+      properties:
+        conversationId: { type: string, format: uuid }
+        endpointId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+    CallEndpoint:
+      type: object
+      required: [endpointId]
+      properties:
+        endpointId: { type: string, format: uuid }
+    CallMediaConnection:
+      type: object
+      required: [endpointId, generation]
+      properties:
+        endpointId: { type: string, format: uuid }
+        generation: { type: integer, minimum: 1 }
+    CallTurnCredentials:
+      type: object
+      required: [urls, username, credential, expiresAt]
+      properties:
+        urls:
+          type: array
+          items: { type: string }
+        username: { type: string }
+        credential: { type: string }
+        expiresAt: { type: string, format: date-time }
+    MissedCallCount:
+      type: object
+      properties:
+        count: { type: integer, minimum: 0 }
+    Call:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        callerId: { type: string, format: uuid }
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+        status: { type: string, enum: [Ringing, Connecting, Active, Reconnecting, Completed, Missed, Declined, Cancelled, Failed] }
+        terminationReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        ringingExpiresAt: { type: string, format: date-time }
+        acceptedAt: { type: string, format: date-time, nullable: true }
+        connectedAt: { type: string, format: date-time, nullable: true }
+        callerMediaConnected: { type: boolean }
+        recipientMediaConnected: { type: boolean }
+        mediaConnectionGeneration: { type: integer, minimum: 0 }
+        endedAt: { type: string, format: date-time, nullable: true }
+        connectionExpiresAt: { type: string, format: date-time, nullable: true }
+        reconnectionExpiresAt: { type: string, format: date-time, nullable: true }
+        missedCallReadAt: { type: string, format: date-time, nullable: true }
+        durationSeconds: { type: integer, minimum: 0, nullable: true }
+        serverTime: { type: string, format: date-time }
+    CallHistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CallHistoryEntry'
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        totalCount: { type: integer, minimum: 0 }
+    CallHistoryEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        callerId: { type: string, format: uuid }
+        recipientId: { type: string, format: uuid }
+        type: { type: string, enum: [Audio, Video] }
+        status: { type: string, enum: [Completed, Missed, Declined, Cancelled, Failed] }
+        terminationReason: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        connectedAt: { type: string, format: date-time, nullable: true }
+        endedAt: { type: string, format: date-time, nullable: true }
+        durationSeconds: { type: integer, minimum: 0 }
+        isMissedCallUnread: { type: boolean }
+    CreateConversationInput:
+      type: object
+      required:
+        - recipientId
+      properties:
+        recipientId:
+          type: string
+          format: uuid
+    SendMessageInput:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: Plain text; whitespace-only messages are rejected.
+    MarkAsReadInput:
+      type: object
+      required:
+        - lastReadSequence
+      properties:
+        lastReadSequence:
+          type: integer
+          format: int64
+          minimum: 0
+    MessageResponse:
+      type: object
+      required:
+        - id
+        - conversationId
+        - senderId
+        - content
+        - createdAt
+        - sequenceNumber
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        sequenceNumber:
+          type: integer
+          format: int64
+          minimum: 1
+    ConversationResponse:
+      type: object
+      required:
+        - id
+        - recipientId
+        - recipientDisplayName
+        - createdAt
+        - lastMessage
+        - lastReadSequence
+        - unreadCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipientId:
+          type: string
+          format: uuid
+        recipientDisplayName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastMessage:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MessageResponse'
+        lastReadSequence:
+          type: integer
+          format: int64
+          minimum: 0
+        unreadCount:
+          type: integer
+          format: int32
+          minimum: 0
+    MarkAsReadResponse:
+      type: object
+      required:
+        - conversationId
+        - lastReadSequence
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        lastReadSequence:
+          type: integer
+          format: int64
+          minimum: 0
+    MessagingUserResponse:
+      type: object
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+    PagedConversationsResponse:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversationResponse'
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
+    PagedMessagesResponse:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageResponse'
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
+    PagedMessagingUsersResponse:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagingUserResponse'
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalCount:
+          type: integer
+          format: int32
+          minimum: 0
     Problem:
       type: object
       description: Format d'erreur inspiré de RFC 7807.

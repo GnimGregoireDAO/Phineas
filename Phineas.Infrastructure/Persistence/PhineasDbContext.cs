@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualBasic;
 using Phineas.Domain.Constants;
 using Phineas.Domain.Entities;
+using Phineas.Domain.Enums;
 
 namespace Phineas.Infrastructure.Persistence;
 
@@ -26,7 +28,21 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
     public DbSet<VehicleLocationHistory> VehicleLocationHistory => Set<VehicleLocationHistory>();
     public DbSet<VehicleDescriptionTranslation> VehicleDescriptionTranslations => Set<VehicleDescriptionTranslation>();
-    public DbSet<AssistantAuditEvent> AssistantAuditEvents => Set<AssistantAuditEvent>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<Message> Messages => Set<Message>();
+
+    public DbSet<ConversationReadState> ConversationReadStates
+        => Set<ConversationReadState>();
+
+    public DbSet<CallSession> CallSessions
+        => Set<CallSession>();
+
+    public DbSet<ActiveCallReservation> ActiveCallReservations
+        => Set<ActiveCallReservation>();
+
+    public DbSet<CallInvitationAttempt> CallInvitationAttempts
+        => Set<CallInvitationAttempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,7 +61,12 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureVehicleLocations(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
         ConfigureVehicleDescriptionTranslations(modelBuilder);
-        ConfigureAssistantAuditEvents(modelBuilder);
+        ConfigureConversations(modelBuilder);
+        ConfigureMessages(modelBuilder);
+        ConfigureConversationReadStates(modelBuilder);
+        ConfigureCallSessions(modelBuilder);
+        ConfigureActiveCallReservations(modelBuilder);
+        ConfigureCallInvitationAttempts(modelBuilder);
     }
 
     private static void ConfigureUsers(ModelBuilder modelBuilder)
@@ -459,21 +480,412 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .IsUnique()
             .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
     }
-
-    private static void ConfigureAssistantAuditEvents(ModelBuilder modelBuilder)
+    private static void ConfigureConversations(ModelBuilder modelBuilder)
     {
-        var entity = modelBuilder.Entity<AssistantAuditEvent>();
-        entity.ToTable("assistant_audit_events");
-        entity.HasKey(entry => entry.CorrelationId);
-        entity.Property(entry => entry.Provider).HasMaxLength(32).IsRequired();
-        entity.Property(entry => entry.ActorRoles).HasMaxLength(256).IsRequired();
-        entity.Property(entry => entry.Scope).HasMaxLength(64).IsRequired();
-        entity.Property(entry => entry.Model).HasMaxLength(128).IsRequired();
-        entity.Property(entry => entry.Outcome).HasMaxLength(32).IsRequired();
-        entity.Property(entry => entry.SanitizedFilters).HasMaxLength(2000);
-        entity.HasIndex(entry => entry.CreatedAt)
-            .HasDatabaseName("ix_assistant_audit_events_created_at");
-        entity.HasIndex(entry => new { entry.ActorUserId, entry.CreatedAt })
-            .HasDatabaseName("ix_assistant_audit_events_actor_created_at");
+        var entity = modelBuilder.Entity<Conversation>();
+
+        entity.ToTable("conversations", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_conversations_participants",
+                "user_one_id < user_two_id");
+
+            table.HasCheckConstraint(
+                "ck_conversations_last_message_sequence",
+                "last_message_sequence >= 0");
+        });
+
+        entity.HasKey(conversation => conversation.Id);
+
+        entity.Property(conversation => conversation.CreatedAt)
+            .IsRequired();
+
+        entity.Property(conversation => conversation.LastMessageSequence)
+            .HasDefaultValue(0L);
+
+        entity.HasIndex(conversation => new
+        {
+            conversation.UserOneId,
+            conversation.UserTwoId
+        })
+            .IsUnique()
+            .HasDatabaseName("ux_conversations_participants");
+
+        entity.HasOne(conversation => conversation.UserOne)
+            .WithMany(user => user.ConversationsAsFirstParticipant)
+            .HasForeignKey(conversation => conversation.UserOneId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(conversation => conversation.UserTwo)
+            .WithMany(user => user.ConversationsAsSecondParticipant)
+            .HasForeignKey(conversation => conversation.UserTwoId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+    private static void ConfigureMessages(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<Message>();
+
+        entity.ToTable("messages", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_messages_sequence_number",
+                "sequence_number > 0");
+
+            table.HasCheckConstraint(
+                "ck_messages_content",
+                "char_length(btrim(content)) > 0");
+        });
+
+        entity.HasKey(message => message.Id);
+
+        entity.Property(message => message.Content)
+            .HasMaxLength(4000)
+            .IsRequired();
+
+        entity.Property(message => message.CreatedAt)
+            .IsRequired();
+
+        entity.Property(message => message.SequenceNumber)
+            .IsRequired();
+
+        entity.HasIndex(message => new
+        {
+            message.ConversationId,
+            message.SequenceNumber
+        })
+            .IsUnique()
+            .HasDatabaseName("ux_messages_conversation_sequence");
+
+        entity.HasOne(message => message.Conversation)
+            .WithMany(conversation => conversation.Messages)
+            .HasForeignKey(message => message.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(message => message.Sender)
+            .WithMany(user => user.SentMessages)
+            .HasForeignKey(message => message.SenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+    private static void ConfigureConversationReadStates(
+    ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<ConversationReadState>();
+
+        entity.ToTable("conversation_read_states", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_conversation_read_states_sequence",
+                "last_read_sequence >= 0");
+        });
+
+        entity.HasKey(readState => new
+        {
+            readState.ConversationId,
+            readState.UserId
+        });
+
+        entity.Property(readState => readState.LastReadSequence)
+            .HasDefaultValue(0L);
+
+        entity.Property(readState => readState.UpdatedAt)
+            .IsRequired();
+
+        entity.HasOne(readState => readState.Conversation)
+            .WithMany(conversation => conversation.ReadStates)
+            .HasForeignKey(readState => readState.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(readState => readState.User)
+            .WithMany(user => user.ConversationReadStates)
+            .HasForeignKey(readState => readState.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureCallSessions(
+        ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<CallSession>();
+
+        entity.ToTable("call_sessions", table =>
+        {
+            table.HasCheckConstraint(
+                "ck_call_sessions_participants",
+                "caller_id <> recipient_id");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_duration",
+                "duration_seconds >= 0");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_ringing_expiration",
+                "ringing_expires_at > created_at");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_accepted_at",
+                "accepted_at IS NULL OR " +
+                "(accepted_at >= created_at AND " +
+                "accepted_at < ringing_expires_at)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_connected_at",
+                "connected_at IS NULL OR " +
+                "(accepted_at IS NOT NULL AND " +
+                "connected_at >= accepted_at)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_ended_at",
+                "ended_at IS NULL OR " +
+                "ended_at >= COALESCE(" +
+                "connected_at, accepted_at, created_at)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_type",
+                "type IN ('Audio', 'Video')");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_status",
+                "status IN ('Ringing', 'Connecting', " +
+                "'Active', 'Reconnecting', 'Completed', " +
+                "'Missed', 'Declined', 'Cancelled', 'Failed')");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_terminal_state",
+                "(status IN ('Completed', 'Missed', " +
+                "'Declined', 'Cancelled', 'Failed') " +
+                "AND ended_at IS NOT NULL " +
+                "AND termination_reason IS NOT NULL) OR " +
+                "(status IN ('Ringing', 'Connecting', " +
+                "'Active', 'Reconnecting') " +
+                "AND ended_at IS NULL " +
+                "AND termination_reason IS NULL)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_missed_read",
+                "missed_call_read_at IS NULL OR " +
+                "(status = 'Missed' AND " +
+                "missed_call_read_at >= ended_at)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_connection_expiration",
+                "(status = 'Connecting' AND " +
+                "connection_expires_at IS NOT NULL) OR " +
+                "(status <> 'Connecting' AND " +
+                "connection_expires_at IS NULL)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_reconnection_expiration",
+                "(status = 'Reconnecting' AND " +
+                "reconnection_expires_at IS NOT NULL) OR " +
+                "(status <> 'Reconnecting' AND " +
+                "reconnection_expires_at IS NULL)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_media_generation",
+                "media_connection_generation >= 0");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_active_media",
+                "status <> 'Active' OR " +
+                "(caller_media_connected = TRUE AND " +
+                "recipient_media_connected = TRUE)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_inactive_media",
+                "status IN ('Connecting', 'Active', 'Reconnecting') OR " +
+                "(caller_media_connected = FALSE AND " +
+                "recipient_media_connected = FALSE)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_heartbeat_state",
+                "(status = 'Active' AND " +
+                "caller_last_heartbeat_at IS NOT NULL AND " +
+                "recipient_last_heartbeat_at IS NOT NULL) OR " +
+                "(status <> 'Active' AND " +
+                "caller_last_heartbeat_at IS NULL AND " +
+                "recipient_last_heartbeat_at IS NULL)");
+
+            table.HasCheckConstraint(
+                "ck_call_sessions_heartbeat_timestamp",
+                "(caller_last_heartbeat_at IS NULL OR " +
+                "(connected_at IS NOT NULL AND " +
+                "caller_last_heartbeat_at >= connected_at)) AND " +
+                "(recipient_last_heartbeat_at IS NULL OR " +
+                "(connected_at IS NOT NULL AND " +
+                "recipient_last_heartbeat_at >= connected_at))");
+        });
+
+        entity.HasKey(call => call.Id);
+
+        entity.Property(call => call.Type)
+            .HasConversion<string>()
+            .HasMaxLength(16)
+            .IsRequired();
+
+        entity.Property(call => call.Status)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .IsRequired();
+
+        entity.Property(call => call.TerminationReason)
+            .HasConversion<string>()
+            .HasMaxLength(32);
+
+        entity.Property(call => call.CreatedAt)
+            .IsRequired();
+
+        entity.Property(call => call.RingingExpiresAt)
+            .IsRequired();
+
+        entity.Property(call => call.DurationSeconds)
+            .HasDefaultValue(0L);
+
+        entity.Property(call => call.CallerMediaConnected)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        entity.Property(call => call.RecipientMediaConnected)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        entity.Property(call => call.MediaConnectionGeneration)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        entity.Property(call => call.CallerEndpointHash)
+            .HasMaxLength(64);
+
+        entity.Property(call => call.RecipientEndpointHash)
+            .HasMaxLength(64);
+
+        entity.Property(call => call.CallerLastHeartbeatAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
+
+        entity.Property(call => call.RecipientLastHeartbeatAt)
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
+
+        entity.HasOne(call => call.Conversation)
+            .WithMany(conversation => conversation.Calls)
+            .HasForeignKey(call => call.ConversationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(call => call.Caller)
+            .WithMany(user => user.OutgoingCalls)
+            .HasForeignKey(call => call.CallerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(call => call.Recipient)
+            .WithMany(user => user.IncomingCalls)
+            .HasForeignKey(call => call.RecipientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasIndex(call => new
+        {
+            call.ConversationId,
+            call.CreatedAt,
+            call.Id
+        })
+            .HasDatabaseName(
+                "ix_call_sessions_conversation_history");
+
+        entity.HasIndex(call => new
+        {
+            call.RecipientId,
+            call.MissedCallReadAt
+        })
+            .HasFilter("status = 'Missed'")
+            .HasDatabaseName(
+                "ix_call_sessions_missed_calls");
+
+        entity.HasIndex(call => call.RingingExpiresAt)
+            .HasFilter("status = 'Ringing'")
+            .HasDatabaseName(
+                "ix_call_sessions_ringing_expiration");
+
+        entity.HasIndex(call => call.ConnectionExpiresAt)
+            .HasFilter("status = 'Connecting'")
+            .HasDatabaseName(
+                "ix_call_sessions_connection_expiration");
+
+        entity.HasIndex(call => call.ReconnectionExpiresAt)
+            .HasFilter("status = 'Reconnecting'")
+            .HasDatabaseName(
+                "ix_call_sessions_reconnection_expiration");
+
+        entity.HasIndex(call => call.CallerLastHeartbeatAt)
+            .HasFilter("status = 'Active'")
+            .HasDatabaseName(
+                "ix_call_sessions_caller_heartbeat");
+
+        entity.HasIndex(call => call.RecipientLastHeartbeatAt)
+            .HasFilter("status = 'Active'")
+            .HasDatabaseName(
+                "ix_call_sessions_recipient_heartbeat");
+
+        // PostgreSQL optimistic concurrency.
+        entity.Property<uint>("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
+    }
+
+    private static void ConfigureActiveCallReservations(
+        ModelBuilder modelBuilder)
+    {
+        var entity =
+            modelBuilder.Entity<ActiveCallReservation>();
+
+        entity.ToTable("active_call_reservations");
+
+        entity.HasKey(reservation => reservation.UserId);
+
+        entity.HasOne(reservation => reservation.User)
+            .WithOne(user => user.ActiveCallReservation)
+            .HasForeignKey<ActiveCallReservation>(
+                reservation => reservation.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        entity.HasOne(reservation => reservation.CallSession)
+            .WithMany(call => call.Reservations)
+            .HasForeignKey(
+                reservation => reservation.CallSessionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasIndex(
+            reservation => reservation.CallSessionId)
+            .HasDatabaseName(
+                "ix_active_call_reservations_call_session_id");
+    }
+
+    private static void ConfigureCallInvitationAttempts(
+        ModelBuilder modelBuilder)
+    {
+        var entity =
+            modelBuilder.Entity<CallInvitationAttempt>();
+
+        entity.ToTable("call_invitation_attempts");
+
+        entity.HasKey(attempt => attempt.Id);
+
+        entity.Property(attempt => attempt.CreatedAt)
+            .IsRequired();
+
+        entity.HasOne(attempt => attempt.User)
+            .WithMany()
+            .HasForeignKey(attempt => attempt.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        entity.HasIndex(attempt => new
+        {
+            attempt.UserId,
+            attempt.CreatedAt
+        })
+            .HasDatabaseName(
+                "ix_call_invitation_attempts_user_created_at");
+
+        entity.HasIndex(attempt => attempt.CreatedAt)
+            .HasDatabaseName(
+                "ix_call_invitation_attempts_created_at");
     }
 }

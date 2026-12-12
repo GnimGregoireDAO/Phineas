@@ -52,3 +52,5 @@ Automatic 400 responses produced by data annotations before reaching the applica
 | `listing.invalid_response` | 502 | Invalid provider response |
 | `listing.unavailable` | 503 | Listing generation unavailable |
 | `data.conflict` | 409 | Data conflict |
+| `messaging.conversation_not_found` | 404 | Conversation not found |
+| `messaging.access_denied` | 403 | Messaging access denied |

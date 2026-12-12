@@ -107,8 +107,18 @@ internal sealed class AssistantSearchService(
 
         if (Validate(intent) is not null)
         {
+            // The model returned a structurally-valid but semantically-invalid intent
+            // (e.g. unfiltered search, inverted ranges, out-of-range paging). Answer with a
+            // clarification instead of failing the whole request with a 502.
             await CompleteAuditAsync(correlationId, "RejectedIntent", null, null, timer, CancellationToken.None);
-            throw new AssistantProviderException("The assistant returned an unsupported search intent.");
+            return new AssistantSearchResponse(
+                correlationId,
+                AssistantIntentOutcome.Clarification,
+                LocalizedMessage("clarification"),
+                [],
+                1,
+                20,
+                0);
         }
 
         intent = intent with

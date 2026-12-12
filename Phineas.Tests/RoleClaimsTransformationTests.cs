@@ -57,6 +57,43 @@ public class RoleClaimsTransformationTests
     }
 
     [Fact]
+    public async Task Transform_ClientSuppliedAppUserId_IsIgnored()
+    {
+        var user = new AppUser
+        {
+            ClerkUserId = "user_1",
+            Email = "a@example.com",
+            DisplayName = "A"
+        };
+
+        user.Roles.Add(new Role
+        {
+            Name = UserRoleNames.Director
+        });
+
+        repository
+            .Setup(repo => repo.GetByClerkUserIdAsync(
+                "user_1",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var fakeUserId = Guid.NewGuid();
+
+        var principal = CreatePrincipal(
+            new Claim("sub", "user_1"),
+            new Claim("app_user_id", fakeUserId.ToString()));
+
+        var result = await new RoleClaimsTransformation(
+                repository.Object)
+            .TransformAsync(principal);
+
+        result.FindAll("app_user_id")
+            .Should()
+            .ContainSingle()
+            .Which.Value.Should().Be(user.Id.ToString());
+    }
+
+    [Fact]
     public async Task Transform_InactiveUser_AddsNoRole()
     {
         var user = new AppUser { ClerkUserId = "user_1", Email = "a@example.com", DisplayName = "A", IsActive = false };

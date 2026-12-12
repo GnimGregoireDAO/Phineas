@@ -1,8 +1,12 @@
+import { useCalling } from '../../features/calling/callingContext'
 import { UserButton } from '@clerk/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useCurrentProfile } from '../../features/auth/currentProfile'
+import { useMessaging } from '../../features/messaging/messagingContext'
+import { messagingMessages } from '../../features/messaging/messages'
+import { UnreadBadge } from '../../features/messaging/components/UnreadBadge'
 import LanguageSelector from '../../i18n/LanguageSelector'
 import { useApiClient } from '../api/useApiClient'
 import { roleLabels, type RoleName } from '../roles'
@@ -14,6 +18,8 @@ interface NavItem {
   icon: ReactNode
   featureEnabled?: boolean
 }
+
+export const SIDEBAR_COLLAPSED_KEY = 'phineas.sidebarCollapsed'
 
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
 
@@ -33,6 +39,8 @@ const icon = (path: ReactNode) => (
   </svg>
 )
 
+const burgerIcon = icon(<path d="M4 6h16M4 12h16M4 18h16" />)
+
 const navItems: NavItem[] = [
   {
     labelKey: 'nav.dashboard',
@@ -45,6 +53,12 @@ const navItems: NavItem[] = [
     to: '/vehicles',
     roles: allRoles,
     icon: icon(<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7 13h.01M17 13h.01" />),
+  },
+  {
+    labelKey: 'nav.announcements',
+    to: '/announcements',
+    roles: ['Director', 'SalesAdvisor'],
+    icon: icon(<path d="M4 5h16v14H4zM4 9h16M9 14h6M9 17h4" />),
   },
   {
     labelKey: 'nav.assistant',
@@ -72,6 +86,14 @@ const navItems: NavItem[] = [
     icon: icon(<path d="M7 7h13l-4-4M17 17H4l4 4" />),
   },
   {
+    labelKey: 'nav.messaging',
+    to: '/messaging',
+    roles: allRoles,
+    icon: icon(
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />,
+    ),
+  },
+  {
     labelKey: 'nav.users',
     to: '/users',
     roles: ['Director'],
@@ -88,15 +110,40 @@ function initials(name: string) {
     .join('')
 }
 
+
 function AppShell() {
+  const { unreadCount } = useMessaging()
+  const missedCalls = useCalling()?.missedCount ?? 0
   const { t } = useTranslation()
   const { state, hasRole } = useCurrentProfile()
   const client = useApiClient()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [pendingCount, setPendingCount] = useState<number | null>(null)
   const isDirector = hasRole('Director')
   const profile = state.status === 'ready' ? state.profile : null
   const roleText = profile?.roles.map((role) => roleLabels[role] ?? role).join(', ') ?? ''
+
+  useEffect(() => {
+    storeCollapsed(collapsed)
+  }, [collapsed])
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault()
+        setCollapsed((current) => !current)
+      }
+
+      if (event.key === 'Escape') {
+        setDrawerOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   useEffect(() => {
     if (!isDirector) {
@@ -124,14 +171,42 @@ function AppShell() {
   const pendingBadge = (to: string) =>
     to === '/users' && isDirector && pendingCount !== null && pendingCount > 0 ? pendingCount : undefined
 
+  const shellClassName = [
+    'app-shell',
+    collapsed ? 'app-shell-collapsed' : '',
+    drawerOpen ? 'app-shell-drawer-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <div className="app-shell">
+    <div className={shellClassName}>
       <a className="skip-link" href="#main-content">
         {t('skipToContent')}
       </a>
-      <aside className="app-sidebar">
+      <div className="app-rail">
+        <button
+          aria-controls="app-sidebar"
+          aria-expanded={drawerOpen}
+          aria-label={t('showMenu')}
+          className="app-rail-button"
+          onClick={() => setDrawerOpen(true)}
+          type="button"
+        >
+          {burgerIcon}
+        </button>
+        <span aria-hidden="true" className="app-rail-name">Phineas</span>
+      </div>
+      <button
+        aria-label={t('closeMenu')}
+        className="app-drawer-backdrop"
+        onClick={() => setDrawerOpen(false)}
+        tabIndex={-1}
+        type="button"
+      />
+      <aside className="app-sidebar" id="app-sidebar">
         <div className="app-sidebar-top">
-          <Link className="app-brand" to="/dashboard">
+          <Link className="app-brand" onClick={() => setDrawerOpen(false)} to="/dashboard">
             <span className="auth-brand-mark" aria-hidden="true">P</span>
             <span>
               <span className="app-brand-name">Phineas</span>
@@ -139,20 +214,18 @@ function AppShell() {
             </span>
           </Link>
           <button
-            aria-controls="app-nav"
-            aria-expanded={menuOpen}
-            className="app-menu-toggle"
-            onClick={() => setMenuOpen((open) => !open)}
+            aria-controls="app-sidebar"
+            aria-expanded={!collapsed}
+            aria-label={t('hideMenu')}
+            className="app-sidebar-hide"
+            onClick={() => setCollapsed(true)}
+            title={t('hideMenu')}
             type="button"
           >
-            {t('menu')}
+            {icon(<path d="M15 18l-6-6 6-6M20 18l-6-6 6-6" />)}
           </button>
         </div>
-        <nav
-          aria-label={t('mainNavigation')}
-          className={menuOpen ? 'app-nav app-nav-open' : 'app-nav'}
-          id="app-nav"
-        >
+        <nav aria-label={t('mainNavigation')} className="app-nav" id="app-nav">
           <p className="app-nav-group">{t('operations')}</p>
           {navItems
             .filter((item) => item.featureEnabled !== false && hasRole(...item.roles))
@@ -160,11 +233,16 @@ function AppShell() {
               <NavLink
                 className="app-nav-link"
                 key={item.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => setDrawerOpen(false)}
                 to={item.to}
               >
                 {item.icon}
-                {t(item.labelKey)}
+                {item.to === '/messaging'
+                  ? messagingMessages.title
+                  : t(item.labelKey)}
+                {item.to === '/messaging' && (unreadCount !== null || missedCalls > 0) && (
+                  <UnreadBadge count={(unreadCount ?? 0) + missedCalls} />
+                )}
                 {pendingBadge(item.to) !== undefined ? (
                   <span className="app-nav-badge">{pendingBadge(item.to)}</span>
                 ) : null}
@@ -185,6 +263,17 @@ function AppShell() {
           </div>
         ) : null}
       </aside>
+      <button
+        aria-controls="app-sidebar"
+        aria-expanded={false}
+        className="app-sidebar-show"
+        onClick={() => setCollapsed(false)}
+        title={t('showMenu')}
+        type="button"
+      >
+        {burgerIcon}
+        {t('menu')}
+      </button>
       <main className="app-main" id="main-content">
         <Outlet />
       </main>
