@@ -18,14 +18,16 @@ export function saveAnnouncementDraft(client: ApiClient, input: AnnouncementDraf
 }
 export function listAnnouncements(
   client: ApiClient,
-  vehicleId: string,
+  vehicleId?: string,
   page = 1,
   pageSize = 20,
   signal?: AbortSignal,
 ): Promise<PagedResult<Announcement>> {
   const query = new URLSearchParams()
 
-  query.set('vehicleId', vehicleId)
+  if (vehicleId) {
+    query.set('vehicleId', vehicleId)
+  }
   query.set('page', String(page))
   query.set('pageSize', String(pageSize))
 

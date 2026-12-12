@@ -7,7 +7,7 @@ import type { Announcement } from './types'
 
 export const ANNOUNCEMENT_PAGE_SIZE = 20
 
-export function useAnnouncements(vehicleId: string, page = 1) {
+export function useAnnouncements(vehicleId?: string, page = 1) {
   const client = useApiClient()
 
   const resource = useApiResource<PagedResult<Announcement>>(

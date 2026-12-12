@@ -39,7 +39,7 @@ internal sealed class AppUserService(
 
         var initialRole = bootstrapSettings.Emails.Contains(email, StringComparer.OrdinalIgnoreCase)
             ? UserRoleNames.Director
-            : null;
+            : bootstrapSettings.DefaultSelfSignupRole;
 
         var (savedUser, wasCreated) = await repository.UpsertAsync(
             user,

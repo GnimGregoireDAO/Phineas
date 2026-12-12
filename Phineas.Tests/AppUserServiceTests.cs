@@ -17,6 +17,14 @@ public class AppUserServiceTests
     private AppUserService CreateService(params string[] bootstrapEmails) =>
         new(repository.Object, new BootstrapDirectorSettings(bootstrapEmails));
 
+    private AppUserService CreateServiceWithDefaultRole(
+        string defaultSelfSignupRole,
+        params string[] bootstrapEmails) =>
+        new(repository.Object, new BootstrapDirectorSettings(
+            bootstrapEmails,
+            defaultSelfSignupRole,
+            demoDataOnly: true));
+
     private static SyncCurrentUserRequest CreateRequest(string email) =>
         new() { ClerkUserId = "user_1", Email = email, DisplayName = "Test" };
 
@@ -131,6 +139,123 @@ public class AppUserServiceTests
 
         repository.Verify(repo => repo.UpsertAsync(
             It.IsAny<AppUser>(), null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Synchronize_NewUser_RequestsConfiguredSalesAdvisorRole()
+    {
+        var user = new AppUser
+        {
+            ClerkUserId = "user_1",
+            Email = "other@example.com",
+            DisplayName = "Other"
+        };
+        repository
+            .Setup(repo => repo.UpsertAsync(
+                It.IsAny<AppUser>(),
+                UserRoleNames.SalesAdvisor,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((user, true));
+
+        await CreateServiceWithDefaultRole(UserRoleNames.SalesAdvisor)
+            .SynchronizeCurrentUserAsync(CreateRequest("other@example.com"), CancellationToken.None);
+
+        repository.Verify(repo => repo.UpsertAsync(
+            It.IsAny<AppUser>(),
+            UserRoleNames.SalesAdvisor,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Synchronize_BootstrapDirectorEmail_TakesPrecedenceOverDefaultRole()
+    {
+        var user = new AppUser
+        {
+            ClerkUserId = "user_1",
+            Email = "director@example.com",
+            DisplayName = "Director"
+        };
+        repository
+            .Setup(repo => repo.UpsertAsync(
+                It.IsAny<AppUser>(),
+                UserRoleNames.Director,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((user, true));
+
+        await CreateServiceWithDefaultRole(
+                UserRoleNames.SalesAdvisor,
+                "director@example.com")
+            .SynchronizeCurrentUserAsync(CreateRequest("director@example.com"), CancellationToken.None);
+
+        repository.Verify(repo => repo.UpsertAsync(
+            It.IsAny<AppUser>(),
+            UserRoleNames.Director,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void BootstrapSettings_RejectsRoleThatCouldGrantElevatedAccess()
+    {
+        var action = () => new BootstrapDirectorSettings(
+            [],
+            UserRoleNames.Director,
+            demoDataOnly: true);
+
+        action.Should().Throw<ArgumentException>()
+            .WithMessage("*Only the SalesAdvisor role*");
+    }
+
+    [Fact]
+    public void BootstrapSettings_WithoutDefaultRoleLeavesNewUsersPending()
+    {
+        var settings = new BootstrapDirectorSettings([], null);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_ProductionDefaultsNewUsersToSalesAdvisorInDemoEnvironment()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: null,
+            demoDataOnly: false,
+            isProduction: true);
+
+        settings.DefaultSelfSignupRole.Should().Be(UserRoleNames.SalesAdvisor);
+    }
+
+    [Fact]
+    public void BootstrapSettings_NonProductionKeepsNewUsersPendingWithoutDemoConfiguration()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: null,
+            demoDataOnly: false,
+            isProduction: false);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_ProductionCanExplicitlyKeepNewUsersPending()
+    {
+        var settings = BootstrapDirectorSettings.ForEnvironment(
+            [],
+            defaultSelfSignupRole: "Pending",
+            demoDataOnly: false,
+            isProduction: true);
+
+        settings.DefaultSelfSignupRole.Should().BeNull();
+    }
+
+    [Fact]
+    public void BootstrapSettings_RejectsSelfSignupRoleWithoutDemoDataDeclaration()
+    {
+        var action = () => new BootstrapDirectorSettings([], UserRoleNames.SalesAdvisor);
+
+        action.Should().Throw<ArgumentException>()
+            .WithMessage("*demo-only data declaration*");
     }
 
     [Fact]

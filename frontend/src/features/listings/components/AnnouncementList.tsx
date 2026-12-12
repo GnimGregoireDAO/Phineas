@@ -7,7 +7,7 @@ import { useAnnouncements } from '../useAnnouncements'
 import '../listings.css'
 
 interface AnnouncementListProps {
-  vehicleId: string
+  vehicleId?: string
   refreshVersion: number
 }
 
