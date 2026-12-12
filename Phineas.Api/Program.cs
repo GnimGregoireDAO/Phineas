@@ -67,7 +67,8 @@ builder.Services.AddHealthChecks()
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton(new BootstrapDirectorSettings(
-    builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? []));
+    builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? [],
+    builder.Configuration["Bootstrap:DefaultSelfSignupRole"]));
 builder.Services.AddPhineasApplication();
 builder.Services.AddScoped<IVehicleStatusNotifier, SignalRVehicleStatusNotifier>();
 builder.Services.AddPhineasInfrastructure(connectionString);

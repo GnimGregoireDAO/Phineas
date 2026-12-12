@@ -17,6 +17,11 @@ public class AppUserServiceTests
     private AppUserService CreateService(params string[] bootstrapEmails) =>
         new(repository.Object, new BootstrapDirectorSettings(bootstrapEmails));
 
+    private AppUserService CreateServiceWithDefaultRole(
+        string defaultSelfSignupRole,
+        params string[] bootstrapEmails) =>
+        new(repository.Object, new BootstrapDirectorSettings(bootstrapEmails, defaultSelfSignupRole));
+
     private static SyncCurrentUserRequest CreateRequest(string email) =>
         new() { ClerkUserId = "user_1", Email = email, DisplayName = "Test" };
 
@@ -131,6 +136,67 @@ public class AppUserServiceTests
 
         repository.Verify(repo => repo.UpsertAsync(
             It.IsAny<AppUser>(), null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Synchronize_NewUser_RequestsConfiguredSalesAdvisorRole()
+    {
+        var user = new AppUser
+        {
+            ClerkUserId = "user_1",
+            Email = "other@example.com",
+            DisplayName = "Other"
+        };
+        repository
+            .Setup(repo => repo.UpsertAsync(
+                It.IsAny<AppUser>(),
+                UserRoleNames.SalesAdvisor,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((user, true));
+
+        await CreateServiceWithDefaultRole(UserRoleNames.SalesAdvisor)
+            .SynchronizeCurrentUserAsync(CreateRequest("other@example.com"), CancellationToken.None);
+
+        repository.Verify(repo => repo.UpsertAsync(
+            It.IsAny<AppUser>(),
+            UserRoleNames.SalesAdvisor,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Synchronize_BootstrapDirectorEmail_TakesPrecedenceOverDefaultRole()
+    {
+        var user = new AppUser
+        {
+            ClerkUserId = "user_1",
+            Email = "director@example.com",
+            DisplayName = "Director"
+        };
+        repository
+            .Setup(repo => repo.UpsertAsync(
+                It.IsAny<AppUser>(),
+                UserRoleNames.Director,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((user, true));
+
+        await CreateServiceWithDefaultRole(
+                UserRoleNames.SalesAdvisor,
+                "director@example.com")
+            .SynchronizeCurrentUserAsync(CreateRequest("director@example.com"), CancellationToken.None);
+
+        repository.Verify(repo => repo.UpsertAsync(
+            It.IsAny<AppUser>(),
+            UserRoleNames.Director,
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void BootstrapSettings_RejectsSelfSignupRoleThatCouldGrantElevatedAccess()
+    {
+        var action = () => new BootstrapDirectorSettings([], UserRoleNames.Director);
+
+        action.Should().Throw<ArgumentException>()
+            .WithMessage("*Only the SalesAdvisor role*");
     }
 
     [Fact]
