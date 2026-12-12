@@ -150,6 +150,17 @@ describe('AnnouncementList', () => {
     )
   })
 
+  it('lists announcements across vehicles when no vehicle filter is selected', async () => {
+    render(<AnnouncementList refreshVersion={0} />)
+
+    await screen.findByText(listingMessages.announcementsEmpty)
+
+    expect(get).toHaveBeenCalledWith(
+      '/announcements?page=1&pageSize=20',
+      { signal: expect.any(AbortSignal) },
+    )
+  })
+
   it('navigates between announcement pages', async () => {
     const user = userEvent.setup()
 

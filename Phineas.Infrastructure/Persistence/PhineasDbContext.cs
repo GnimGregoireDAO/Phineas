@@ -28,6 +28,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
     public DbSet<DocumentAccessLog> DocumentAccessLogs => Set<DocumentAccessLog>();
     public DbSet<VehicleLocationHistory> VehicleLocationHistory => Set<VehicleLocationHistory>();
     public DbSet<VehicleDescriptionTranslation> VehicleDescriptionTranslations => Set<VehicleDescriptionTranslation>();
+    public DbSet<AssistantAuditEvent> AssistantAuditEvents => Set<AssistantAuditEvent>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
 
     public DbSet<Message> Messages => Set<Message>();
@@ -61,6 +62,7 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
         ConfigureVehicleLocations(modelBuilder);
         ConfigureDocumentAccessLogs(modelBuilder);
         ConfigureVehicleDescriptionTranslations(modelBuilder);
+        ConfigureAssistantAuditEvents(modelBuilder);
         ConfigureConversations(modelBuilder);
         ConfigureMessages(modelBuilder);
         ConfigureConversationReadStates(modelBuilder);
@@ -480,6 +482,24 @@ public sealed class PhineasDbContext(DbContextOptions<PhineasDbContext> options)
             .IsUnique()
             .HasDatabaseName("ux_vehicle_description_translations_vehicle_language");
     }
+
+    private static void ConfigureAssistantAuditEvents(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<AssistantAuditEvent>();
+        entity.ToTable("assistant_audit_events");
+        entity.HasKey(entry => entry.CorrelationId);
+        entity.Property(entry => entry.Provider).HasMaxLength(32).IsRequired();
+        entity.Property(entry => entry.ActorRoles).HasMaxLength(256).IsRequired();
+        entity.Property(entry => entry.Scope).HasMaxLength(64).IsRequired();
+        entity.Property(entry => entry.Model).HasMaxLength(128).IsRequired();
+        entity.Property(entry => entry.Outcome).HasMaxLength(32).IsRequired();
+        entity.Property(entry => entry.SanitizedFilters).HasMaxLength(2000);
+        entity.HasIndex(entry => entry.CreatedAt)
+            .HasDatabaseName("ix_assistant_audit_events_created_at");
+        entity.HasIndex(entry => new { entry.ActorUserId, entry.CreatedAt })
+            .HasDatabaseName("ix_assistant_audit_events_actor_created_at");
+    }
+
     private static void ConfigureConversations(ModelBuilder modelBuilder)
     {
         var entity = modelBuilder.Entity<Conversation>();

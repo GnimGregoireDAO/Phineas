@@ -21,6 +21,14 @@ interface NavItem {
 
 export const SIDEBAR_COLLAPSED_KEY = 'phineas.sidebarCollapsed'
 
+function readCollapsed() {
+  return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'
+}
+
+function storeCollapsed(collapsed: boolean) {
+  window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0')
+}
+
 const allRoles: RoleName[] = ['Director', 'SalesAdvisor', 'MechanicPreparer']
 
 const icon = (path: ReactNode) => (

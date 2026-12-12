@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Npgsql;
 using Phineas.Api.Resources;
 using Phineas.Application.Announcements.Exceptions;
+using Phineas.Application.Assistant.Exceptions;
 using Phineas.Application.Calling;
 using Phineas.Application.Clients.Exceptions;
 using Phineas.Application.Common.Exceptions;

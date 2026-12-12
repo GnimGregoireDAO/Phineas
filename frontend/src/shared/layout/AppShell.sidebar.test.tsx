@@ -11,6 +11,14 @@ vi.mock('@clerk/react', () => ({
   UserButton: () => null,
 }))
 
+vi.mock('../../features/messaging/messagingContext', () => ({
+  useMessaging: () => ({ unreadCount: 0 }),
+}))
+
+vi.mock('../../features/calling/callingContext', () => ({
+  useCalling: () => ({ missedCount: 0 }),
+}))
+
 vi.mock('../api/useApiClient', () => ({
   useApiClient: () => client,
 }))
