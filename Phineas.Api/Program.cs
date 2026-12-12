@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Phineas.Api.Authorization;
 using Phineas.Api.BackgroundServices;
+using Phineas.Api.Endpoints.Assistant;
 using Phineas.Api.Endpoints.Calling;
 using Phineas.Api.Endpoints.Listings;
 using Phineas.Api.Endpoints.Messaging;
@@ -70,7 +71,12 @@ builder.Services.AddLocalization();
 builder.Services.AddHealthChecks()
     .AddNpgSql(connectionString, name: "postgres", tags: ["ready"]);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddSignalR();
+builder.Services.AddSingleton<CallSignalingRateLimitFilter>();
+builder.Services.AddSignalR()
+    .AddHubOptions<CallingHub>(options =>
+    {
+        options.AddFilter<CallSignalingRateLimitFilter>();
+    });
 builder.Services.AddSingleton(BootstrapDirectorSettings.ForEnvironment(
     builder.Configuration.GetSection("Bootstrap:DirectorEmails").Get<string[]>() ?? [],
     builder.Configuration["Bootstrap:DefaultSelfSignupRole"],
@@ -99,6 +105,16 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy(AssistantSearchController.RateLimitPolicy, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst("app_user_id")?.Value ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
