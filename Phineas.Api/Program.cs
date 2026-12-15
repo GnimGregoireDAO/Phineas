@@ -32,6 +32,13 @@ using Phineas.Infrastructure.Assistant;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsProduction()
+    || !builder.Configuration.GetValue<bool>("AiFeatures:Enabled"))
+{
+    builder.Configuration["ListingGenerator:Enabled"] = "false";
+    builder.Configuration["AssistantSearch:Enabled"] = "false";
+}
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
         "Configure ConnectionStrings:DefaultConnection in appsettings.Development.json for local development.");
@@ -217,12 +224,19 @@ if (app.Environment.IsDevelopment())
             "Clerk:Authority is not configured. " +
             "Authenticated API requests will be rejected");
     }
+}
 
+if (app.Environment.IsDevelopment()
+    || app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+{
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<PhineasDbContext>();
     await dbContext.Database.MigrateAsync();
-    // Idempotent: the search query relies on this extension being present.
-    await DatabaseInitializer.EnsureExtensionsAsync(dbContext);
+    if (app.Environment.IsDevelopment())
+    {
+        // Idempotent: the search query relies on this extension being present.
+        await DatabaseInitializer.EnsureExtensionsAsync(dbContext);
+    }
 }
 
 var supportedCultures = new[] { "fr", "en", "es" };

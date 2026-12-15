@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { currentLanguage } from '../../i18n'
 import { useApiClient } from '../../shared/api/useApiClient'
+import { FeatureUnavailableDialog } from '../../shared/ui/FeatureUnavailableDialog'
 import type { VehicleStatus } from '../vehicles/types'
 import './assistant.css'
 
@@ -65,7 +66,7 @@ function assistantLocale(): string {
   }
 }
 
-function AssistantPage() {
+function AssistantSearchPage() {
   const { t } = useTranslation()
   const client = useApiClient()
   const [question, setQuestion] = useState('')
@@ -431,4 +432,21 @@ function AssistantPage() {
   )
 }
 
-export default AssistantPage
+function AssistantUnavailablePage() {
+  const navigate = useNavigate()
+
+  return (
+    <FeatureUnavailableDialog
+      feature="assistant"
+      onClose={() => navigate('/vehicles', { replace: true })}
+    />
+  )
+}
+
+export default function AssistantPage() {
+  if (import.meta.env.VITE_AI_FEATURES_ENABLED === 'false') {
+    return <AssistantUnavailablePage />
+  }
+
+  return <AssistantSearchPage />
+}

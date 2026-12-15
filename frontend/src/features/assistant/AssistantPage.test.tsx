@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AssistantPage from './AssistantPage'
 
 const api = vi.hoisted(() => ({ post: vi.fn() }))
@@ -30,6 +30,25 @@ describe('AssistantPage', () => {
       configurable: true,
       value: undefined,
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('explains that the production AI service is unavailable without sending a request', async () => {
+    vi.stubEnv('VITE_AI_FEATURES_ENABLED', 'false')
+    render(<MemoryRouter><AssistantPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('dialog', { name: 'Assistant inventaire indisponible' }))
+      .toBeInTheDocument()
+    expect(api.post).not.toHaveBeenCalled()
+    expect(screen.getByText(/Aucune question ne sera envoyée/)).toBeInTheDocument()
+
+    await userEvent.setup().click(
+      screen.getByRole('button', { name: 'Ouvrir l’inventaire' }),
+    )
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('requires local recognition and transcript review before submitting', async () => {

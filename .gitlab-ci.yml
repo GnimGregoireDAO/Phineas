@@ -179,6 +179,8 @@ deploy_frontend:
     VITE_API_BASE_URL: "$PROD_VITE_API_BASE_URL"
     # Show the Phineas assistant in the production UI (build-time inlined flag).
     VITE_ASSISTANT_SEARCH_ENABLED: "true"
+    # The school project's external AI server is not kept online.
+    VITE_AI_FEATURES_ENABLED: "false"
   before_script:
     - set +x
     - npm ci --prefix frontend --cache frontend/.npm --prefer-offline

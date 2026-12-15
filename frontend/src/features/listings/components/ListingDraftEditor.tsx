@@ -1,5 +1,6 @@
 import { currentLanguage } from '../../../i18n'
 import { useId, useState } from 'react'
+import { FeatureUnavailableDialog } from '../../../shared/ui/FeatureUnavailableDialog'
 import { languageLabels, listingMessages } from '../messages'
 import type { ListingLanguage } from '../types'
 import { useListingDraft } from '../useListingDraft'
@@ -15,6 +16,7 @@ interface ListingDraftEditorProps {
 
 function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
   const [refreshVersion, setRefreshVersion] = useState(0)
+  const [unavailableDialogOpen, setUnavailableDialogOpen] = useState(false)
 
   const draft = useListingDraft(vehicleId, () => {
   setRefreshVersion((current) => current + 1)
@@ -30,6 +32,7 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
   const errors = validateListingText(draft.title, draft.description)
   const generating = draft.phase === 'generating'
   const saving = draft.phase === 'saving'
+  const aiEnabled = import.meta.env.VITE_AI_FEATURES_ENABLED !== 'false'
 
   return (
     <section aria-labelledby={headingId} className="panel listing-editor">
@@ -62,7 +65,17 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
             value={tone}
           />
         </div>
-        <button disabled={generating || saving} onClick={() => draft.generate({ language, tone })} type="button">
+        <button
+          disabled={generating || saving}
+          onClick={() => {
+            if (!aiEnabled) {
+              setUnavailableDialogOpen(true)
+              return
+            }
+            void draft.generate({ language, tone })
+          }}
+          type="button"
+        >
           {generating
             ? listingMessages.generating
             : draft.hasGenerated
@@ -150,6 +163,13 @@ function ListingDraftEditor({ vehicleId }: ListingDraftEditorProps) {
         <p className="listing-saved" role="status">
           {listingMessages.saved}
         </p>
+      ) : null}
+
+      {unavailableDialogOpen ? (
+        <FeatureUnavailableDialog
+          feature="listing"
+          onClose={() => setUnavailableDialogOpen(false)}
+        />
       ) : null}
 
    <AnnouncementList

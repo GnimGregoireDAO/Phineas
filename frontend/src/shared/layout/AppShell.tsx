@@ -7,6 +7,7 @@ import { useCurrentProfile } from '../../features/auth/currentProfile'
 import { useMessaging } from '../../features/messaging/messagingContext'
 import { messagingMessages } from '../../features/messaging/messages'
 import { UnreadBadge } from '../../features/messaging/components/UnreadBadge'
+import { privacyMessages } from '../../features/privacy/privacyMessages'
 import LanguageSelector from '../../i18n/LanguageSelector'
 import { useApiClient } from '../api/useApiClient'
 import { roleLabels, type RoleName } from '../roles'
@@ -257,6 +258,9 @@ function AppShell() {
               </NavLink>
             ))}
         </nav>
+        <Link className="app-privacy-link" onClick={() => setDrawerOpen(false)} to="/privacy">
+          {privacyMessages.title}
+        </Link>
         <LanguageSelector />
         {profile ? (
           <div className="app-user">

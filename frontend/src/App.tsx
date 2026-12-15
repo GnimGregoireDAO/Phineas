@@ -26,6 +26,7 @@ import QrLabelPage from './features/vehicles/qr/QrLabelPage'
 import QrScanPage from './features/vehicles/qr/QrScanPage'
 import AnnouncementsPage from './features/listings/components/AnnouncementsPage'
 import AssistantPage from './features/assistant/AssistantPage'
+import PrivacyPage from './features/privacy/PrivacyPage'
 import './features/vehicles/vehicles.css'
 import './App.css'
 function App() {
@@ -39,6 +40,7 @@ function App() {
           <Route path="/login/*" element={<LoginPage />} />
           <Route path="/signup/*" element={<SignupPage />} />
           <Route path="/pending-access" element={<PendingAccessPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route element={<ProtectedRoute />}>
             <Route
               element={
