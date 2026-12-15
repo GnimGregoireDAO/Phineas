@@ -36,7 +36,8 @@ function AuthLayout({ children }: AuthLayoutProps) {
 
         <p className="auth-brand-footer">
           {t('auth.footerInternal')} <span aria-hidden="true">·</span> {t('auth.footerEncrypted')}
-          <span aria-hidden="true"> · </span> {t('auth.footerPrivacy')}
+          <span aria-hidden="true"> · </span>
+          <Link className="auth-privacy-link" to="/privacy">{t('auth.footerPrivacy')}</Link>
         </p>
       </aside>
 

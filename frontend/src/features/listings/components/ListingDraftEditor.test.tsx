@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/api/ApiError'
 import { listingMessages } from '../messages'
 import ListingDraftEditor from './ListingDraftEditor'
@@ -50,6 +50,10 @@ function renderEditor() {
 }
 
 describe('ListingDraftEditor', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     post.mockReset()
     get.mockReset()
@@ -60,6 +64,19 @@ describe('ListingDraftEditor', () => {
     pageSize: 20,
     totalCount: 0,
   })
+  })
+
+  it('explains that AI generation is unavailable without sending vehicle data', async () => {
+    vi.stubEnv('VITE_AI_FEATURES_ENABLED', 'false')
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.click(screen.getByRole('button', { name: listingMessages.generate }))
+
+    expect(await screen.findByRole('dialog', { name: 'Génération d’annonces indisponible' }))
+      .toBeInTheDocument()
+    expect(screen.getByText(/Aucune donnée de véhicule ne sera envoyée/)).toBeInTheDocument()
+    expect(callsTo('/listings/generate')).toHaveLength(0)
   })
 
   it('fills the editor with the generated draft', async () => {

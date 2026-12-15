@@ -46,9 +46,42 @@ Setting the API secrets (values between angle brackets are placeholders):
 
     heroku config:set --app phineas-api ConnectionStrings__DefaultConnection="<connection string>" Clerk__Authority="https://<clerk-production-domain>" Clerk__AuthorizedParties__0="https://<frontend-host>" Cors__AllowedOrigins__0="https://<frontend-host>" Bootstrap__DirectorEmails__0="<first director e-mail>"
 
-The document volume is created once (only if you use the local provider):
+Production requires `DocumentStorage__Provider=S3` and valid `DocumentStorage__S3__ServiceUrl`,
+`DocumentStorage__S3__Bucket`, `DocumentStorage__S3__AccessKeyId` and
+`DocumentStorage__S3__SecretAccessKey` configuration. Startup fails with a configuration
+validation error if the provider is Local, missing, or incomplete. Keep the S3 credentials
+in Heroku config vars; never commit them.
 
-    heroku config:set DocumentStorage__Provider="Local" DocumentStorage__LocalRootPath="/tmp/documents"
+## Assistant inventory search
+
+The inventory assistant and AI listing generation are disabled in production in this
+version. The API forces both provider flags off in the Production environment, and the
+frontend build sets `VITE_AI_FEATURES_ENABLED=false`; the interface displays an
+unavailability dialog and keeps manual listing edits available. Do not re-enable either
+feature until the server is available and the team has approved the information processing,
+provider privacy, and role/field access.
+
+| Name | Where it is stored | Secret / constraint |
+|---|---|---|
+| `AssistantSearch__Endpoint` | Heroku config var | Remote endpoints must use HTTPS; never expose Ollama directly |
+| `AssistantSearch__Model` | Heroku config var (`qwen2.5:3b` default) | No |
+| `AssistantSearch__BasicAuthUsername`, `AssistantSearch__BasicAuthPassword` | Heroku config vars | Yes; required for a remote HTTPS provider |
+| `AssistantSearch__AllowedRoles__0` and subsequent entries | Heroku config vars | Configure only after the role-field matrix is approved |
+| `AssistantSearch__AuditRetentionDays` | Heroku config var (`90` default) | Validated range: 1–3650 days |
+| `AssistantSearch__AuditPolicyApproved` | Heroku config var | Keep false until the audit policy is approved |
+
+Audit cleanup runs once at startup and then daily only when
+`AssistantSearch__AuditPolicyApproved=true`; it deletes audit events older than the configured
+retention period. Confirm the audit-table migration is applied and the retention policy is
+approved before enabling cleanup in production. Provider privacy approval is a separate gate.
+
+## Database migrations
+
+`Phineas.Api/appsettings.Production.json` enables `Database:ApplyMigrationsOnStartup`.
+The API applies pending Entity Framework migrations before serving requests, including the
+messaging schema migration. A migration failure prevents the API from starting and should
+fail the deployment smoke test. Verify the migration behavior in a non-production
+environment and keep a recoverable database backup before production releases.
 
 ## Health checks
 
