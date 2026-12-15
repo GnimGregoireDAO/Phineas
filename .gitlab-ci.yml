@@ -135,6 +135,7 @@ deploy_api:
     - set +x
     - npm install -g heroku
     - heroku --version
+    - heroku config:set Database__ApplyMigrationsOnStartup=true --app "$HEROKU_APP_NAME"
     - heroku apps:info --app "$HEROKU_APP_NAME"
   script:
     # buildpacks:set is not idempotent: guard it so a redeploy does not abort.
